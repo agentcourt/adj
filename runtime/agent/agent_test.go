@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPrepareSubscriptionDefaults(t *testing.T) {
@@ -500,7 +501,7 @@ func TestPreparePiSubscriptionUsesCodexCredentials(t *testing.T) {
 	if !ok {
 		t.Fatalf("Pi credentials lack openai-codex entry: %#v", document)
 	}
-	if credentials.Type != "oauth" || credentials.Access != testPiAccessToken(t, 4_102_444_800) || credentials.Refresh != "test-refresh" || credentials.Expires != 4_102_444_800_000 || credentials.AccountID != "test-account" {
+	if credentials.Type != "oauth" || credentials.Access != testPiAccessToken(t, 4_102_444_800) || credentials.Refresh != "" || credentials.Expires != 4_102_444_800_000 || credentials.AccountID != "test-account" {
 		t.Fatalf("Pi OAuth credential fields = %#v", credentials)
 	}
 	info, err := os.Stat(authPath)
@@ -523,6 +524,7 @@ func TestPreparePiSubscriptionUsesCodexCredentials(t *testing.T) {
 
 func TestValidatePiSubscriptionCredentials(t *testing.T) {
 	validToken := testPiAccessToken(t, 4_102_444_800)
+	shortToken := testPiAccessToken(t, time.Now().Add(time.Hour).Unix())
 	tests := []struct {
 		name string
 		data string
@@ -531,7 +533,7 @@ func TestValidatePiSubscriptionCredentials(t *testing.T) {
 		{name: "malformed JSON", data: `{`, want: "decode JSON"},
 		{name: "API authentication", data: `{"auth_mode":"apikey","tokens":{}}`, want: "subscription authentication requires"},
 		{name: "missing access token", data: `{"auth_mode":"chatgpt","tokens":{"refresh_token":"refresh","account_id":"account"}}`, want: "tokens.access_token is required"},
-		{name: "missing refresh token", data: `{"auth_mode":"chatgpt","tokens":{"access_token":"` + validToken + `","account_id":"account"}}`, want: "tokens.refresh_token is required"},
+		{name: "short lifetime", data: `{"auth_mode":"chatgpt","tokens":{"access_token":"` + shortToken + `","refresh_token":"refresh","account_id":"account"}}`, want: "less than 24h0m0s from now; renew it with codex login"},
 		{name: "missing account ID", data: `{"auth_mode":"chatgpt","tokens":{"access_token":"` + validToken + `","refresh_token":"refresh"}}`, want: "tokens.account_id is required"},
 		{name: "access token is not JWT", data: `{"auth_mode":"chatgpt","tokens":{"access_token":"token","refresh_token":"refresh","account_id":"account"}}`, want: "must be a JWT"},
 		{name: "missing expiration", data: `{"auth_mode":"chatgpt","tokens":{"access_token":"e30.e30.signature","refresh_token":"refresh","account_id":"account"}}`, want: "exp claim"},

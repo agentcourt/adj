@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/agentcourt/adj/internal/piadapter"
 )
@@ -274,7 +275,7 @@ func ValidateProfile(profile Profile, baseEnv []string) error {
 		if err != nil {
 			return fmt.Errorf("read credentials %q for Pi subscription authentication: %w", source, err)
 		}
-		if _, err := piCodexCredentials(data); err != nil {
+		if _, err := piCodexCredentials(data, time.Now()); err != nil {
 			return fmt.Errorf("validate credentials %q for Pi subscription authentication: %w", source, err)
 		}
 		return nil
@@ -397,7 +398,7 @@ func preparePi(invocation *Invocation, profile Profile, assignment Assignment, m
 		if err != nil {
 			return fmt.Errorf("read Pi subscription credentials %q: %w", source, err)
 		}
-		credentials, err := piCodexCredentials(data)
+		credentials, err := piCodexCredentials(data, time.Now())
 		if err != nil {
 			return fmt.Errorf("convert Pi subscription credentials %q: %w", source, err)
 		}
@@ -919,13 +920,21 @@ func validateCodexCredentials(data []byte) error {
 	return nil
 }
 
-func piCodexCredentials(data []byte) ([]byte, error) {
+// piCodexMinimumLifetime is the shortest remaining access-token lifetime that
+// Pi subscription authentication accepts.  Pi receives no refresh token, so the
+// access token must outlast the run.
+const piCodexMinimumLifetime = 24 * time.Hour
+
+// piCodexCredentials converts a Codex auth.json document to the Pi auth.json
+// document for the openai-codex provider.  The refresh token is empty, so Pi
+// cannot refresh the credential and cannot rotate the refresh token of the
+// operator's Codex login.
+func piCodexCredentials(data []byte, now time.Time) ([]byte, error) {
 	var source struct {
 		AuthMode string `json:"auth_mode"`
 		Tokens   struct {
-			AccessToken  string `json:"access_token"`
-			RefreshToken string `json:"refresh_token"`
-			AccountID    string `json:"account_id"`
+			AccessToken string `json:"access_token"`
+			AccountID   string `json:"account_id"`
 		} `json:"tokens"`
 	}
 	if err := json.Unmarshal(data, &source); err != nil {
@@ -935,14 +944,12 @@ func piCodexCredentials(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("auth_mode is %q; subscription authentication requires %q", source.AuthMode, "chatgpt")
 	}
 	accessToken := strings.TrimSpace(source.Tokens.AccessToken)
-	refreshToken := strings.TrimSpace(source.Tokens.RefreshToken)
 	accountID := strings.TrimSpace(source.Tokens.AccountID)
 	for _, field := range []struct {
 		name  string
 		value string
 	}{
 		{name: "tokens.access_token", value: accessToken},
-		{name: "tokens.refresh_token", value: refreshToken},
 		{name: "tokens.account_id", value: accountID},
 	} {
 		if field.value == "" {
@@ -952,6 +959,9 @@ func piCodexCredentials(data []byte) ([]byte, error) {
 	expires, err := jwtExpirationMilliseconds(accessToken)
 	if err != nil {
 		return nil, fmt.Errorf("tokens.access_token: %w", err)
+	}
+	if expiresAt := time.UnixMilli(expires); expiresAt.Sub(now) < piCodexMinimumLifetime {
+		return nil, fmt.Errorf("Codex access token expires at %s, less than %s from now; renew it with codex login", expiresAt.UTC().Format(time.RFC3339), piCodexMinimumLifetime)
 	}
 	type oauthCredentials struct {
 		Type      string `json:"type"`
@@ -964,7 +974,7 @@ func piCodexCredentials(data []byte) ([]byte, error) {
 		"openai-codex": {
 			Type:      "oauth",
 			Access:    accessToken,
-			Refresh:   refreshToken,
+			Refresh:   "",
 			Expires:   expires,
 			AccountID: accountID,
 		},
