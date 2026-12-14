@@ -20,6 +20,7 @@ import (
 
 	openai "github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
+	"github.com/openai/openai-go/v3/packages/param"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
 )
@@ -77,9 +78,13 @@ type Client struct {
 	defaultTemperature *float64
 	retryDelays        []time.Duration
 	accounting         AccountingRecorder
+	conversationMu     sync.Mutex
+	conversations      map[string]responseConversation
+}
 
-	openRouterMu      sync.Mutex
-	openRouterHistory map[string]responses.ResponseInputParam
+type responseConversation struct {
+	model string
+	input responses.ResponseInputParam
 }
 
 func New(apiKey string, baseURL string, online bool, timeout time.Duration) (*Client, error) {
@@ -123,7 +128,6 @@ func New(apiKey string, baseURL string, online bool, timeout time.Duration) (*Cl
 		online:             online,
 		defaultTemperature: defaultTemperature,
 		retryDelays:        append([]time.Duration(nil), defaultRetryDelays...),
-		openRouterHistory:  map[string]responses.ResponseInputParam{},
 	}, nil
 }
 
@@ -233,13 +237,17 @@ func (c *Client) createResponse(
 	if err != nil {
 		return Response{}, err
 	}
-	convertedInput, previousResponseID, err = c.prepareOpenRouterInput(convertedInput, previousResponseID)
-	if err != nil {
-		return Response{}, err
-	}
 	convertedTools, err := convertTools(tools, c.online, isOpenRouterBaseURL(c.baseURL))
 	if err != nil {
 		return Response{}, err
+	}
+	stateless := isOpenRouterBaseURL(c.baseURL)
+	if stateless {
+		convertedInput, err = c.continuedInput(model, convertedInput, previousResponseID)
+		if err != nil {
+			return Response{}, err
+		}
+		previousResponseID = ""
 	}
 	defer func() {
 		c.accounting.Record(response)
@@ -256,10 +264,24 @@ func (c *Client) createResponse(
 			if err != nil {
 				return Response{}, &ProviderError{Class: ProviderErrorProtocol, Err: err}
 			}
-			if isOpenRouterBaseURL(c.baseURL) {
-				if err := c.rememberOpenRouterResponse(parsed.ResponseID, convertedInput, res.Output); err != nil {
-					return Response{}, &ProviderError{Class: ProviderErrorProtocol, Err: err}
+			if stateless {
+				if parsed.ResponseID == "" {
+					return Response{}, &ProviderError{Class: ProviderErrorProtocol, Err: fmt.Errorf("OpenRouter response omitted an id")}
 				}
+				history := append(responses.ResponseInputParam(nil), convertedInput...)
+				for index, item := range res.Output {
+					raw := item.RawJSON()
+					if strings.TrimSpace(raw) == "" {
+						return Response{}, &ProviderError{Class: ProviderErrorProtocol, Err: fmt.Errorf("OpenRouter response output item %d omitted its source JSON", index)}
+					}
+					history = append(history, param.Override[responses.ResponseInputItemUnionParam](json.RawMessage(raw)))
+				}
+				c.conversationMu.Lock()
+				if c.conversations == nil {
+					c.conversations = make(map[string]responseConversation)
+				}
+				c.conversations[parsed.ResponseID] = responseConversation{model: model, input: history}
+				c.conversationMu.Unlock()
 			}
 			if spec != nil && strings.EqualFold(spec.Endpoint, "openrouter") {
 				c.attachOpenRouterGeneration(ctx, &parsed)
@@ -297,45 +319,21 @@ func (c *Client) createResponse(
 	return Response{}, &ProviderError{Class: ProviderErrorTransient, Err: fmt.Errorf("responses failed after retries")}
 }
 
-func (c *Client) prepareOpenRouterInput(input responses.ResponseInputParam, previousResponseID string) (responses.ResponseInputParam, string, error) {
-	if !isOpenRouterBaseURL(c.baseURL) || strings.TrimSpace(previousResponseID) == "" {
-		return input, previousResponseID, nil
+func (c *Client) continuedInput(model string, input responses.ResponseInputParam, previousResponseID string) (responses.ResponseInputParam, error) {
+	if previousResponseID == "" {
+		return input, nil
 	}
-	c.openRouterMu.Lock()
-	history, ok := c.openRouterHistory[previousResponseID]
-	c.openRouterMu.Unlock()
+	c.conversationMu.Lock()
+	conversation, ok := c.conversations[previousResponseID]
+	c.conversationMu.Unlock()
 	if !ok {
-		return nil, "", &ProviderError{
-			Class: ProviderErrorRequest,
-			Err:   fmt.Errorf("previous OpenRouter response %q is unknown", previousResponseID),
-		}
+		return nil, &ProviderError{Class: ProviderErrorRequest, Err: fmt.Errorf("unknown OpenRouter response %q", previousResponseID)}
 	}
-	continued := make(responses.ResponseInputParam, 0, len(history)+len(input))
-	continued = append(continued, history...)
-	continued = append(continued, input...)
-	return continued, "", nil
-}
-
-func (c *Client) rememberOpenRouterResponse(responseID string, input responses.ResponseInputParam, output []responses.ResponseOutputItemUnion) error {
-	outputInput := make(responses.ResponseInputParam, 0, len(output))
-	for index, item := range output {
-		raw := item.RawJSON()
-		if strings.TrimSpace(raw) == "" {
-			return fmt.Errorf("OpenRouter response output item %d omitted its source JSON", index)
-		}
-		var converted responses.ResponseInputItemUnionParam
-		if err := json.Unmarshal([]byte(raw), &converted); err != nil {
-			return fmt.Errorf("convert OpenRouter response output item %d: %w", index, err)
-		}
-		outputInput = append(outputInput, converted)
+	if conversation.model != model {
+		return nil, &ProviderError{Class: ProviderErrorRequest, Err: fmt.Errorf("previous OpenRouter response belongs to another model")}
 	}
-	history := make(responses.ResponseInputParam, 0, len(input)+len(outputInput))
-	history = append(history, input...)
-	history = append(history, outputInput...)
-	c.openRouterMu.Lock()
-	c.openRouterHistory[responseID] = history
-	c.openRouterMu.Unlock()
-	return nil
+	history := append(responses.ResponseInputParam(nil), conversation.input...)
+	return append(history, input...), nil
 }
 
 func responseParams(

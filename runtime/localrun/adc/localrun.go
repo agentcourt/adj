@@ -123,6 +123,7 @@ type Options struct {
 	Court                     string
 	Model                     string
 	DigestModel               string
+	DigestReasoningEffort     string
 	NonJurorModel             string
 	PlaintiffModel            string
 	DefendantModel            string
@@ -762,6 +763,7 @@ func corePropositionArgs(opts Options, caseAPIAddr string) []string {
 	args = addCoreString(args, "--judge-model", opts.JudgeModel)
 	args = addCoreString(args, "--clerk-model", opts.ClerkModel)
 	args = addCoreString(args, "--report-model", opts.DigestModel)
+	args = addCoreString(args, "--report-reasoning-effort", opts.DigestReasoningEffort)
 	args = addCoreString(args, "--non-juror-temperature", opts.NonJurorTemperature)
 	args = addCoreString(args, "--trial-mode", opts.TrialMode)
 	if opts.SkipVoirDire {
@@ -789,6 +791,7 @@ func coreComplaintArgs(opts Options, caseAPIAddr string) []string {
 	args = addCoreString(args, "--clerk-model", opts.ClerkModel)
 	args = addCoreString(args, "--planner-model", opts.PlannerModel)
 	args = addCoreString(args, "--report-model", opts.DigestModel)
+	args = addCoreString(args, "--report-reasoning-effort", opts.DigestReasoningEffort)
 	args = addCoreString(args, "--non-juror-temperature", opts.NonJurorTemperature)
 	args = addCoreString(args, "--trial-mode", opts.TrialMode)
 	if opts.SkipVoirDire {
@@ -815,6 +818,7 @@ func coreScenarioArgs(opts Options, caseAPIAddr string) []string {
 	args = appendCoreRoleArgs(args)
 	args = appendCoreCommonArgs(args, opts)
 	args = addCoreString(args, "--report-model", opts.DigestModel)
+	args = addCoreString(args, "--report-reasoning-effort", opts.DigestReasoningEffort)
 	if opts.Offline {
 		args = append(args, "--offline")
 	}
@@ -1087,6 +1091,11 @@ func lawyerWebSearchEnabled(configured *bool) bool {
 }
 
 func validateOptions(opts Options) error {
+	if strings.TrimSpace(opts.DigestReasoningEffort) != "" {
+		if _, err := modelrequest.ParseReasoningEffort(opts.DigestReasoningEffort); err != nil {
+			return fmt.Errorf("report reasoning effort: %w", err)
+		}
+	}
 	participantEnvironment := opts.ParticipantEnvironment
 	hasComplaint := strings.TrimSpace(opts.ComplaintPath) != ""
 	hasProposition := strings.TrimSpace(opts.Proposition) != ""
@@ -1900,6 +1909,21 @@ func (s *runState) lawyerStatus(ctx context.Context, roleID string) (status lawy
 
 func (s *runState) handleLawyerExit(ctx context.Context, roleID, name string) error {
 	status, err := s.lawyerStatus(ctx, roleID)
+	if isConnectionRefused(err) {
+		raw, stateErr := os.ReadFile(filepath.Join(s.opts.CoreOutputDir, "state.json"))
+		if stateErr == nil {
+			var finalState struct {
+				Case map[string]any `json:"case"`
+			}
+			stateErr = json.Unmarshal(raw, &finalState)
+			if stateErr == nil && lawyerExitAllowed(lawyerStatusResponse{CaseStatus: finalState.Case}) {
+				return nil
+			}
+		}
+		if stateErr != nil {
+			err = errors.Join(err, fmt.Errorf("read terminal case state: %w", stateErr))
+		}
+	}
 	if err != nil {
 		return fmt.Errorf("check lawyer status after %s exit: %w", name, err)
 	}
@@ -2108,20 +2132,11 @@ func (s *runState) activeJurorOpportunity(ctx context.Context) (*activeJurorOppo
 	if principalID == "" || opportunityID == "" {
 		return nil, fmt.Errorf("active juror turn missing principal_id or opportunity_id")
 	}
-	getURL := s.caseBase + "/roleapi/v1/get?case_id=" + url.QueryEscape(s.opts.CaseID) + "&role_id=juror&principal_id=" + url.QueryEscape(principalID)
-	detail, err := getJSON(ctx, getURL)
-	if err != nil {
-		return nil, err
+	stateVersion, err := strconv.Atoi(mapString(currentTurn["state_version"]))
+	if err != nil || stateVersion < 0 {
+		return nil, fmt.Errorf("active juror %s has invalid state_version", principalID)
 	}
-	opportunity, _ := detail["opportunity"].(map[string]any)
-	if strings.TrimSpace(mapString(detail["status"])) != "active" || opportunity == nil {
-		return nil, nil
-	}
-	opportunityID = strings.TrimSpace(mapString(opportunity["opportunity_id"]))
-	stateVersion, err := strconv.Atoi(mapString(opportunity["state_version"]))
-	if err != nil || stateVersion < 0 || opportunityID == "" {
-		return nil, fmt.Errorf("active juror %s has invalid state_version or opportunity_id", principalID)
-	}
+	opportunity, _ := status["opportunity"].(map[string]any)
 	agent, _ := opportunity["agent"].(map[string]any)
 	rawSpec, _ := agent["request_spec"].(map[string]any)
 	if rawSpec == nil {
@@ -2865,14 +2880,19 @@ func (s *runState) stopAgents() error {
 
 func stopContainerProcess(proc *processRecord) error {
 	alreadyExited := proc.isExited()
+	containerIDRequired := !alreadyExited
 	containerFound, removeErr := removeProcessContainer(proc)
 	if proc.command == nil || proc.command.Process == nil {
 		return errors.Join(removeErr, cleanupProcessContainerID(proc))
 	}
 	var killErr error
 	if (!containerFound || removeErr != nil) && !alreadyExited {
-		if err := proc.command.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
-			killErr = fmt.Errorf("kill %s after container ownership lookup or removal failure: %w", proc.name, err)
+		if err := proc.command.Process.Kill(); err != nil {
+			if errors.Is(err, os.ErrProcessDone) {
+				containerIDRequired = false
+			} else {
+				killErr = fmt.Errorf("kill %s after container ownership lookup or removal failure: %w", proc.name, err)
+			}
 		}
 	}
 	exit, waitErr := waitProcessExit(proc, agentStopWait)
@@ -2880,7 +2900,7 @@ func stopContainerProcess(proc *processRecord) error {
 		var retryErr error
 		containerFound, retryErr = removeProcessContainer(proc)
 		removeErr = errors.Join(removeErr, retryErr)
-		if !containerFound && !alreadyExited {
+		if !containerFound && containerIDRequired {
 			removeErr = errors.Join(removeErr, fmt.Errorf("container ID for %s was not recorded before the runtime client exited", proc.name))
 		}
 	}

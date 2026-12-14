@@ -26,6 +26,8 @@ func TestADCRunnerBuildsJuryRequest(t *testing.T) {
 	}}
 	request := adcTestRequest()
 	request.Settings.Procedure.ADC.CourtSubmissionErrorLimit = 7
+	request.Settings.Procedure.ADC.ReportModel = "gpt-6-astra"
+	request.Settings.Procedure.ADC.ReportReasoningEffort = "high"
 	outcome, err := runner.Run(context.Background(), request)
 	if err != nil {
 		t.Fatal(err)
@@ -59,6 +61,9 @@ func TestADCRunnerBuildsJuryRequest(t *testing.T) {
 	}
 	if received.CourtSubmissionErrorLimit != 7 {
 		t.Fatalf("court submission error limit = %d", received.CourtSubmissionErrorLimit)
+	}
+	if received.DigestModel != "gpt-6-astra" || received.DigestReasoningEffort != "high" {
+		t.Fatalf("digest options = %q, %q", received.DigestModel, received.DigestReasoningEffort)
 	}
 	if received.LauncherPromptDir != "/launcher/adc" || received.LauncherPromptFiles["juror.pi"] != "/launcher/juror.md" {
 		t.Fatalf("launcher prompt options = %#v", received)

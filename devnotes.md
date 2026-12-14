@@ -1,5 +1,98 @@
 # Development Notes
 
+## Zelenskyy suit ADC case
+
+The [case configuration](examples/zelenskyy-suit-condition-adc-open-record/README.md) preserves the factual proposition and begins with zero imported evidence files.  Both lawyers use Codex with `gpt-6-astra`, `xhigh` reasoning, native search, fresh sessions, and subscription credentials from `~/.codex/auth.json`.  The proof standard is preponderance of the evidence.  The user selected ADC's existing jury rule after learning that five concurring votes were unsupported.  Nine jurors therefore use default unanimity, with ADC's existing failed-juror handling.
+
+ADC's unified settings now accept `report_model` and `report_reasoning_effort`.  The launcher and core carry the selected effort into the digest's initial and repair requests.  This case selects `gpt-6-astra` with `high` reasoning.  Digest requests omit a fixed temperature, following the [Astra request documentation](https://developers.openai.com/api/docs/guides/latest-model#update-api-and-model-parameters).  The shared client's `OPENAI_TEMPERATURE` environment setting still applies if configured.
+
+- [x] Create the proposition and settings without importing evidence.
+- [x] Preserve ADC's existing jury procedure.
+- [x] Add digest model and reasoning controls through the unified launcher and ADC commands.
+- [x] Test digest initial and repair requests, settings validation, and launcher arguments.
+- [x] Validate the new case settings and document the result.
+
+The digest, unified-settings, launcher-argument, and CLI validation tests passed.  The complete report, unified-runner, and `adc-run` package tests passed.  Go vet passed for the five affected packages, and the `adc`, `adc-run`, and `adjudicate` commands built.  The case settings loaded through the production loader with both lawyers resolving to `/home/somebody/.codex/auth.json`, nine required votes, and an Astra/high digest.  The case directory contains the proposition, settings, and README.
+
+The initial broader ADC launcher suite failed `TestValidateLawyerProfileAuthentication`: its Pi profile omitted a provider-qualified model, so validation returned the model error before the expected authentication error.  The same test failed with the original launcher source and test from `HEAD` supplied through a Go overlay.  The initial sandboxed test run also rejected loopback listeners.  The permitted run outside the sandbox completed the HTTP tests.  Go reported the existing shared `GOPATH`/`GOROOT` warning, and the successful sandboxed build reported a read-only module-stat cache write.
+
+The case commit was rebased onto remote `main` at `1c7f5d6`, incorporating the Pi test corrections, provider-neutral juror execution, and the revised ADC opportunity loop.  Conflict resolution preserved the remote removal of fixed digest temperature and added the configurable reasoning effort.  The report, ADC CLI, unified runner, ADC and ARB launcher, shared agent, shared lawyer, and `adc-run` package tests passed after integration.  Case execution remains pending.
+
+The merge review compared all 1,696 files outside the original 18-file change against remote Git objects, including executable modes.  All matched.  The three new case files matched the original commit byte for byte.  The two digest calls were the only remotely added lines replaced during integration.  Their replacements preserve the remote request defaults while carrying the selected reasoning effort.  The original commit remains at `backup/zelenskyy-adc-9d4ef76`.  Review diffs and the complete remote file list are under `/tmp/adj-merge-review-9bomx5cx`.  Tests passed across the ADC runtime, shared provider executor, council selector, Pi model adapter, all runtime packages, and all command packages.  Local Lean runner builds of `adcengine` and `Proofs` passed with 4 GiB memory high, 6 GiB memory maximum, 1 GiB swap, 100% CPU, and a 900-second timeout per build.
+
+## Pi juror continuation failures
+
+The first live Zelenskyy ADC run, `case-40cb2cde0c3905f4e3bf1aba37ba2ca7/run-4d703b1f864b8ed8463cbbd691371481`, reached voir dire after both Astra lawyers completed pleadings and discovery.  Candidate jurors then exited after their first MCP call.  OpenRouter rejected `previous_response_id`, and the gateway rejected Pi's serialization of prior tool arguments.  The controller received SIGINT, stopped its participants, and recorded cancellation.  Core shutdown required termination, so the interrupted record lacks a completed core result.  Its existing files remain under the configured output root.  No participant containers remained after shutdown.
+
+The [OpenRouter Responses documentation](https://openrouter.ai/docs/api_reference/responses/basic-usage) requires full conversation history and rejects stateful continuation parameters.  The shared Responses client now retains each OpenRouter response's input and complete raw output, including provider reasoning fields, and appends new input for continuation.  Other Responses services retain their previous-response behavior.  This follows the existing native adapters' ownership of provider conversation state.
+
+Pi 0.84.3's installed `pi-ai/dist/providers/openai-completions.js` constructs repeated tool arguments with `JSON.stringify(tc.arguments)`.  The gateway formerly compared that string with the provider's original formatting.  It now compares decoded JSON argument values and retains the checks for changed message content, call identifiers, and argument values.
+
+- [x] Test three-turn OpenRouter history, retained reasoning fields, branching continuations, unknown response identifiers, and model mismatches.
+- [x] Test stateful Responses behavior and Pi argument serialization.
+- [x] Test live Pi through ADC's gateway configuration and container arguments with multiple MCP calls.
+- [x] Run affected procedure tests and vet.
+- [x] Commit, push, and restart the clean case.
+
+The live test used ADC's production `writePiConfig`, `piRunArgs`, `jurorModelEnvironment`, gateway, executor, and installed Pi container.  OpenRouter `openai/gpt-4.1` and `anthropic/claude-opus-4.6` each completed four provider requests and two MCP calls, including submission of a nonce available only in the first tool result.  The test and records remain under `/tmp/adj-pi-continuation-g2db97ei`.  Tests passed for all common packages, ADC runtime packages, local runners, unified runtime, and commands.  Vet passed for the two changed code packages.  A fresh fetch found no remote commits beyond the pushed case configuration.
+
+Commit `078b433` contains the continuation fixes.  The restarted case is `case-e36cd0b9cea687972e07ccd9715b7f15/run-867060e188769f6723929db9c84df50a`.  Its lawyers began fresh sessions with the original clean settings.
+
+### Completed Pi process cleanup
+
+A second live test exercised ADC's process supervisor and cleanup after a Pi-image container exited.  It reproduced the missing-container-ID errors from the interrupted case.  [Podman removes the `--cidfile` with its container](https://docs.podman.io/en/latest/markdown/podman-run.1.html#cidfile-file), so `--rm` can remove that file before ADC stops an exited process.  ARB already accounts for this behavior.  ADC now applies the same rule: require a recorded container ID when stopping an active runtime client, and accept an absent ID after the client has exited.  Cleanup continues to return process and finalization errors and removes a container only by its recorded ID.
+
+The new test checks successful and failed process exits with an absent ID file.  The existing ownership test still rejects an active client with no recorded container ID.  The live Podman test failed before the change and passed after it.  The active case continues with its original process image, so its eventual adjudication result and cleanup result require separate inspection.
+
+### Pi whitespace normalization
+
+The restarted case accepted 13 completed questionnaires after replacing J10 and J11.  J10's provider emitted an assistant message containing only two newline characters beside a tool call.  Pi drops whitespace-only text when it reconstructs Chat Completions messages, so the gateway's comparison rejected the next request.  The gateway now omits whitespace-only assistant text from the Pi response and expected history.  The provider conversation retains its original output.  Adding this response to the existing two-request server test reproduced the failure before the correction.
+
+J11 received malformed provider tool arguments, which the gateway rejected when Pi attempted another request.  ADC recorded both candidate replacements through its existing failed-juror procedure.  J14 and J15 completed their questionnaires before connection-reset errors appeared on their subsequent model calls during shutdown.
+
+### Juror opportunity polling
+
+The restarted case later replaced J8 after an empty model response during voir dire.  It stopped at turn 68 with `active juror J12 has no request_spec in role API response`.  The launcher read the current juror from the observer status endpoint, then issued a separate role-specific request for the opportunity.  The API constructs both the current-turn metadata and the complete opportunity, including the juror request specification, under one lock in the observer status response.  The second request could therefore combine different snapshots and was unnecessary.
+
+The launcher now reads the turn and request specification from that one response.  A test that returns an active juror first and a waiting state on a subsequent request reproduced the failure.  It now passes with one request.  A missing specification in the active snapshot still returns an error.  The failed run and its accepted actions remain in its original output directory.
+
+## Completed Zelenskyy ADC and report review
+
+The third substantive run, `case-57ebb03fff3533f36c714f97b03156ce/run-8d796d8eb479051937f4f70b099fd231`, reached `judgment_entered` with resolution `demonstrated`.  It ran from 14:33:37 to 15:44:01 UTC on September 22, 2026.  Both Astra/xhigh lawyers used fresh Codex subscription sessions and native search.  The input document manifest contains zero documents.  Both lawyers retrieved and inspected the same June 25 photograph, submitted technical reports, and litigated discovery admissions.  Neither submitted the image as a separate trial exhibit.  The judgment rests on the trial record, including the binding pretrial findings and admissions.
+
+Nine jurors were sworn.  Round one split six to three for the plaintiff, and round two split eight to one.  In round three, J2, J4, and J8 ended their agent turns without submitting the required vote.  J2 announced that it would wait, J4 asked for a voting instruction, and J8 stated a plaintiff vote in prose.  ADC applied its existing failure rule and derived a unanimous six-vote plaintiff verdict from the remaining jurors, with zero damages.  All earlier votes remain in the native record.  The Lean certificate replay passed all 188 transitions with final-state hash `b2cd2dff11fe0b3088511fd6fb8efdac2d3b69fdb3c02d7961a5542c9f8adec0`.
+
+The core completed with exit code zero and wrote its Astra/high digest.  The unified launcher reported `procedure_run` because both lawyers exited after the Role API closed but before digest generation finished.  Their status checks received connection-refused errors.  The launcher now checks the atomically written terminal `state.json` when the API connection is refused.  Its core output directory must be empty at startup, so that state belongs to the current invocation.  Missing, malformed, or nonterminal state continues to return an error.  A closed-server test reproduced the defect and passed after the correction.  The original common result retains its shutdown error.
+
+Report review found that round tables excluded earlier votes from jurors whose final status was `timed_out`, and that summaries called the original configured minimum the required vote count even after failures changed the verdict threshold.  Reports now retain every recorded round vote, label juror status as final status, distinguish configured concurrence, and show the recorded verdict's concurrence and requirement.  A focused test reproduced both display errors before the correction.  Reviewed digest and transcript files were generated beside the run directory, preserving the original reports.  The reviewed digest used the production report generator with `gpt-6-astra` and `high` reasoning.
+
+The case directory contains a certificate-verification result, hashes of the original terminal artifacts, reviewed reports, and a case-record index with 303 docket entries and 926 artifacts.  Both retained lawyer sessions are available.  All failed runs remain under the configured output root.  The repository preservation review also survives under `out/repository-preservation-review`, including the original case diff, remote commits and file list, resolved diff, and follow-up Git-object comparison.
+
+Report, ADC CLI, ADC launcher, unified-runner, and `adc-run` tests passed, as did vet for the changed code packages.  No participant containers remained after case completion.  The live reviewed-report test and harness remain under `/tmp/adj-adc-closeout-ohra1z0p`.
+
+- [x] Run the clean case through judgment and digest generation.
+- [x] Verify the replay certificate and retain the complete record.
+- [x] Correct the completed-case lawyer status check.
+- [x] Preserve failed jurors' earlier votes in the reports.
+- [x] Generate reviewed reports without replacing the originals.
+
+## Pi authentication test diagnosis
+
+At `36316f3`, ADC and ARB contained the same invalid negative fixture in `TestValidateLawyerProfileAuthentication`: `LawyerProfile{Runner: LawyerPi}` had no model, but the assertion expected an `explicit API-key` error.  Provider resolution rejected the missing model before credential validation.  The expected authentication rule also conflicted with the [participant profile documentation](adjudication-cli.md#participant-profiles): Pi supports OpenAI subscription credentials, and an omitted authentication mode selects subscription authentication.
+
+Both failures reproduce against the committed implementation.  The shared agent-runtime suite passes, including Pi API-key isolation and Codex subscription credential conversion.  A temporary Go overlay replaces each invalid assertion with checks that a valid OpenRouter model in API-key mode requires a named key source and that a valid OpenAI model with default authentication requires subscription credentials despite an ambient key.  Both complete launcher suites pass with that overlay.  Repository tests and runtime code remain unchanged by this diagnosis.
+
+### Live Pi inference
+
+Live tests used Pi 0.84.3 from the installed `agentcourt-pi-sandbox` image through the shared lawyer supervisor, agent preparation, container launch, response verification, usage parsing, and cleanup.  A temporary Go overlay supplied the test without changing repository test or runtime files.  The prompt requested the product of 19 and 23 with the prefix `PI_INFERENCE_OK`.  Both completed tests returned `PI_INFERENCE_OK 437`.
+
+| Authentication | Model | Elapsed | Total tokens |
+| --- | --- | --- | --- |
+| Codex subscription from `~/.codex/auth.json` | `openai/gpt-6-astra`, `xhigh` requested | 8.592 seconds | 2,481 |
+| OpenRouter API key from `~/keys.txt` | `openrouter/anthropic/claude-sonnet-4` | 5.024 seconds | 3,867 |
+
+The first subscription request completed inference, but the temporary MCP fixture marked Pi's optional `server/discover` request as a test error.  The fixture now returns JSON-RPC method-not-found for unsupported methods, matching the repository MCP bridge.  The repeated subscription test and the API-key test passed.  Both test containers exited, and the launcher removed staged authentication and MCP credential files.  The records and temporary harness are under `/tmp/adj-pi-live-14r2foas`, with passing results under `verified/`.
+
 ## Repository Scope
 
 This repository owns complete one-case execution for ADC, ARB, AARD, simple, and quick.  It contains the unified `adjudicate` command, the formal `adc-run`, `aar-run`, and `aard-run` commands, local participant launchers, MCP adapters, prompt catalogs, retained participant state, and native case records.  ADC, ARB, and AARD also include their Lean engines and proofs.

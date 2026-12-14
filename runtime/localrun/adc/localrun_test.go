@@ -191,6 +191,8 @@ func (failedLocalRunWriter) Write([]byte) (int, error) {
 
 func TestCoreCaseArgsUseProcessInterface(t *testing.T) {
 	propositionArgs := coreCaseArgs(Options{
+		DigestModel:             "gpt-6-astra",
+		DigestReasoningEffort:   "high",
 		Proposition:             "The sky is blue.",
 		DocumentsDir:            "/case/documents",
 		EvidenceStandard:        "clear_and_convincing",
@@ -211,6 +213,7 @@ func TestCoreCaseArgsUseProcessInterface(t *testing.T) {
 	joined := strings.Join(propositionArgs, "\x00")
 	for _, want := range []string{
 		"case", "--proposition\x00The sky is blue.", "--documents\x00/case/documents",
+		"--report-model\x00gpt-6-astra", "--report-reasoning-effort\x00high",
 		"--evidence-standard\x00clear_and_convincing", "--out-dir\x00/out/adc-output",
 		"--case-id\x00case-proposition", "--run-id\x00run-proposition",
 		"--caseapi-addr\x00127.0.0.1:9000", "--max-document-files\x0012",
@@ -645,6 +648,40 @@ func TestPiContainerOwnership(t *testing.T) {
 	}
 }
 
+func TestStopExitedContainerWithoutID(t *testing.T) {
+	for _, command := range []string{"true", "false"} {
+		t.Run(command, func(t *testing.T) {
+			idPath, idDir, err := createContainerIDPath(t.TempDir(), "completed-juror")
+			if err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(command)
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			exit := processExit{waitErr: cmd.Wait()}
+			proc := &processRecord{
+				name: "completed-juror", kind: "podman", command: cmd,
+				done: make(chan processExit, 1), finished: make(chan struct{}),
+				stopCommand:     filepath.Join(idDir, "must-not-run"),
+				containerIDPath: idPath, containerIDDir: idDir,
+			}
+			proc.markExited()
+			proc.done <- exit
+			err = stopContainerProcess(proc)
+			if command == "true" && err != nil {
+				t.Fatalf("stop completed juror: %v", err)
+			}
+			if command == "false" && (err == nil || !strings.Contains(err.Error(), "exit status 1")) {
+				t.Fatalf("failed juror error = %v", err)
+			}
+			if _, err := os.Stat(idDir); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("container ID directory remains: %v", err)
+			}
+		})
+	}
+}
+
 func TestAutoLawyerRoles(t *testing.T) {
 	t.Parallel()
 
@@ -794,6 +831,87 @@ func TestHandleLawyerExitUsesADCStatus(t *testing.T) {
 	}
 	if err := state.handleLawyerExit(context.Background(), "plaintiff", "codex-plaintiff"); err != nil {
 		t.Fatalf("terminal exit: %v", err)
+	}
+}
+
+func TestHandleLawyerExitAfterCaseAPICloses(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close()
+	for _, test := range []struct {
+		name    string
+		state   string
+		wantErr bool
+	}{
+		{name: "judgment", state: `{"case":{"status":"judgment_entered"}}`},
+		{name: "closed", state: `{"case":{"status":"closed"}}`},
+		{name: "unfinished", state: `{"case":{"status":"trial"}}`, wantErr: true},
+		{name: "missing", wantErr: true},
+		{name: "malformed", state: `{`, wantErr: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if test.state != "" {
+				if err := os.WriteFile(filepath.Join(dir, "state.json"), []byte(test.state), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			state := &runState{opts: Options{CaseID: "case-1", CoreOutputDir: dir}, caseBase: server.URL}
+			err := state.handleLawyerExit(context.Background(), "plaintiff", "codex-plaintiff")
+			if (err != nil) != test.wantErr {
+				t.Fatalf("exit error = %v, want error %t", err, test.wantErr)
+			}
+			if test.wantErr && !isConnectionRefused(err) {
+				t.Fatalf("lost connection error: %v", err)
+			}
+		})
+	}
+}
+
+func TestActiveJurorOpportunityUsesOneSnapshot(t *testing.T) {
+	for _, includeSpec := range []bool{true, false} {
+		t.Run(fmt.Sprintf("request_spec_%t", includeSpec), func(t *testing.T) {
+			calls := 0
+			opportunity := map[string]any{"phase": "voir_dire", "opportunity_id": "turn-12", "state_version": 16}
+			if includeSpec {
+				opportunity["agent"] = map[string]any{"request_spec": map[string]any{"endpoint": "openrouter", "model": "example/model"}}
+			}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				w.Header().Set("Content-Type", "application/json")
+				response := map[string]any{"status": "waiting"}
+				if calls == 1 {
+					if r.URL.Path != "/roleapi/v1/status" || r.URL.Query().Get("role_id") != "observer" {
+						t.Errorf("unexpected first request: %s", r.URL)
+					}
+					response = map[string]any{
+						"status":       "active",
+						"current_turn": map[string]any{"role_id": "juror", "principal_id": "J12", "opportunity_id": "turn-12", "state_version": 16},
+						"opportunity":  opportunity,
+					}
+				}
+				if err := json.NewEncoder(w).Encode(response); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+			state := &runState{opts: Options{CaseID: "case-1"}, caseBase: server.URL}
+			active, err := state.activeJurorOpportunity(context.Background())
+			if calls != 1 {
+				t.Errorf("read %d snapshots, want 1", calls)
+			}
+			if !includeSpec {
+				if err == nil || !strings.Contains(err.Error(), "no request_spec") {
+					t.Fatalf("missing request specification error = %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if active == nil || active.principalID != "J12" || active.opportunityID != "turn-12" || active.stateVersion != 16 || active.phase != "voir_dire" || active.requestSpec.Model != "example/model" {
+				t.Fatalf("active opportunity = %#v", active)
+			}
+		})
 	}
 }
 

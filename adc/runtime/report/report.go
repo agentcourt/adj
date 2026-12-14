@@ -13,14 +13,16 @@ import (
 
 	adcprompts "github.com/agentcourt/adj/adc/runtime/prompts"
 	"github.com/agentcourt/adj/adc/runtime/runner"
+	"github.com/agentcourt/adj/common/modelrequest"
 	"github.com/agentcourt/adj/common/openai"
 )
 
 type DigestOptions struct {
-	Model       string
-	Client      *openai.Client
-	PromptDir   string
-	PromptFiles map[string]string
+	Model           string
+	ReasoningEffort string
+	Client          *openai.Client
+	PromptDir       string
+	PromptFiles     map[string]string
 }
 
 func WriteTranscript(path string, result runner.Result) error {
@@ -84,6 +86,11 @@ func WriteDigestWithClient(path string, result runner.Result, model string, clie
 func WriteDigestWithOptions(path string, result runner.Result, opts DigestOptions) error {
 	if strings.TrimSpace(path) == "" {
 		return nil
+	}
+	if strings.TrimSpace(opts.ReasoningEffort) != "" {
+		if _, err := modelrequest.ParseReasoningEffort(opts.ReasoningEffort); err != nil {
+			return fmt.Errorf("digest reasoning effort: %w", err)
+		}
 	}
 	promptCatalog, err := adcprompts.Load(adcprompts.Options{PromptDir: opts.PromptDir, PromptFiles: opts.PromptFiles})
 	if err != nil {
@@ -178,7 +185,7 @@ func WriteDigestWithOptions(path string, result runner.Result, opts DigestOption
 	}
 
 	b.WriteString("\n## Side Argument Summaries\n\n")
-	summary, err := summarizeArgumentsBySide(caseObj, docket, opts.Model, opts.Client, promptCatalog)
+	summary, err := summarizeArgumentsBySide(caseObj, docket, opts, promptCatalog)
 	if err != nil {
 		return fmt.Errorf("generate side argument summaries: %w", err)
 	}
@@ -257,7 +264,7 @@ type sideSummaryResult struct {
 
 const noSideArguments = "No courtroom argument text was available for summary."
 
-func summarizeArgumentsBySide(caseObj map[string]any, docket []any, model string, client *openai.Client, promptCatalog *adcprompts.Catalog) (sideSummaryResult, error) {
+func summarizeArgumentsBySide(caseObj map[string]any, docket []any, opts DigestOptions, promptCatalog *adcprompts.Catalog) (sideSummaryResult, error) {
 	plaintiffText, defendantText := collectSideArguments(docket)
 	courtroomContext := collectCourtroomContext(docket)
 	evidenceContext := collectEvidenceContext(caseObj, docket)
@@ -269,7 +276,7 @@ func summarizeArgumentsBySide(caseObj map[string]any, docket []any, model string
 		}, nil
 	}
 
-	plaintiffLLM, defendantLLM, err := summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext, evidenceContext, model, client, promptCatalog)
+	plaintiffLLM, defendantLLM, err := summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext, evidenceContext, opts, promptCatalog)
 	if err == nil {
 		return sideSummaryResult{
 			Plaintiff: plaintiffLLM,
@@ -368,8 +375,9 @@ func collectEvidenceContext(caseObj map[string]any, docket []any) string {
 	return strings.Join(lines, "\n")
 }
 
-func summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext, evidenceContext, model string, client *openai.Client, promptCatalog *adcprompts.Catalog) (string, string, error) {
+func summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext, evidenceContext string, opts DigestOptions, promptCatalog *adcprompts.Catalog) (string, string, error) {
 	var err error
+	client := opts.Client
 	if client == nil {
 		client, err = openai.NewFromEnv(false, 90*time.Second)
 		if err != nil {
@@ -379,7 +387,14 @@ func summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext,
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	model = resolveSummaryModel(model)
+	request := modelrequest.Spec{Model: resolveSummaryModel(opts.Model)}
+	if strings.TrimSpace(opts.ReasoningEffort) != "" {
+		effort, err := modelrequest.ParseReasoningEffort(opts.ReasoningEffort)
+		if err != nil {
+			return "", "", err
+		}
+		request = request.WithReasoningEffort(effort)
+	}
 	systemPrompt, err := promptCatalog.Text(adcprompts.ReportSummarySystemID)
 	if err != nil {
 		return "", "", err
@@ -403,7 +418,7 @@ func summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext,
 			"content": userPrompt,
 		},
 	}
-	resp, err := client.CreateResponse(ctx, model, input, nil, "", nil)
+	resp, err := client.CreateResponseWithRequestSpec(ctx, request, input, nil, "")
 	if err != nil {
 		return "", "", fmt.Errorf("request summary: %w", err)
 	}
@@ -427,7 +442,7 @@ func summarizeArgumentsBySideLLM(plaintiffText, defendantText, courtroomContext,
 				"content": repairUser,
 			},
 		}
-		fixResp, fixErr := client.CreateResponse(ctx, model, fixPrompt, nil, "", nil)
+		fixResp, fixErr := client.CreateResponseWithRequestSpec(ctx, request, fixPrompt, nil, "")
 		if fixErr != nil {
 			return "", "", fmt.Errorf("summary parse failed (%v) and repair failed: %w", err, fixErr)
 		}
@@ -1124,14 +1139,11 @@ func renderJurorRounds(caseObj map[string]any) string {
 		}
 		b.WriteString(renderJurorRoundSummary(caseObj, rounds, round, votesByRound))
 		b.WriteString("\n")
-		b.WriteString("| # | Juror ID | Status | Model | Persona file | Vote | Damages | Confidence | Explanation |\n")
+		b.WriteString("| # | Juror ID | Final status | Model | Persona file | Vote | Damages | Confidence | Explanation |\n")
 		b.WriteString("|---:|---|---|---|---|---|---:|---|---|\n")
 		row := 0
 		for _, raw := range jurors {
 			j := getMap(raw)
-			if strOr(j["status"], "") != "sworn" {
-				continue
-			}
 			jid := strOr(j["juror_id"], "")
 			if strings.TrimSpace(jid) == "" {
 				jid = fmt.Sprintf("J%d", row+1)
@@ -1172,7 +1184,7 @@ func renderJurorRoundSummary(caseObj map[string]any, rounds []int, round int, vo
 	tally := tallyJurorRound(votesByRound[round])
 	parts := []string{
 		fmt.Sprintf(
-			"Summary: %d for plaintiff, %d for defendant, required votes %d.",
+			"Summary: %d for plaintiff, %d for defendant. Configured minimum concurrence: %d.",
 			tally.plaintiff,
 			tally.defendant,
 			requiredVotes,
@@ -1197,6 +1209,7 @@ func renderJurorRoundSummary(caseObj map[string]any, rounds []int, round int, vo
 			emptyNA(strOr(juryVerdict["verdict_for"], "")),
 			juryVerdict["damages"],
 		))
+		parts = append(parts, fmt.Sprintf("Recorded verdict concurrence: %v, required: %v.", juryVerdict["votes_for_verdict"], juryVerdict["required_votes"]))
 	case lastRound && len(hungJury) > 0:
 		parts = append(parts, "This round ended in a hung jury.")
 	default:

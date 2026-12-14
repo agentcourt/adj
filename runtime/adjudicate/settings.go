@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/agentcourt/adj/common/modelgateway"
+	"github.com/agentcourt/adj/common/modelrequest"
 )
 
 type SettingsFile struct {
@@ -100,6 +101,8 @@ type ADCSettings struct {
 	PlaintiffProfile          string          `json:"plaintiff_profile"`
 	DefendantProfile          string          `json:"defendant_profile"`
 	TrialMode                 string          `json:"trial_mode,omitempty"`
+	ReportModel               string          `json:"report_model,omitempty"`
+	ReportReasoningEffort     string          `json:"report_reasoning_effort,omitempty"`
 	WebSearch                 *bool           `json:"web_search,omitempty"`
 	PromptDir                 string          `json:"prompt_dir,omitempty"`
 	PromptFiles               PromptFilePaths `json:"prompt_files,omitempty"`
@@ -952,6 +955,13 @@ func resolveARBD(s *ARBDSettings, profiles map[string]ResolvedAgentProfile, base
 func resolveADC(s *ADCSettings, profiles map[string]ResolvedAgentProfile, baseDir, homeDir string) error {
 	if s.CourtSubmissionErrorLimit < 0 {
 		return fmt.Errorf("court_submission_error_limit must be non-negative")
+	}
+	s.ReportModel = strings.TrimSpace(s.ReportModel)
+	s.ReportReasoningEffort = strings.TrimSpace(s.ReportReasoningEffort)
+	if s.ReportReasoningEffort != "" {
+		if _, err := modelrequest.ParseReasoningEffort(s.ReportReasoningEffort); err != nil {
+			return fmt.Errorf("report_reasoning_effort: %w", err)
+		}
 	}
 	s.WebSearch = defaultEnabled(s.WebSearch)
 	s.CoreCommand = resolveCommand(baseDir, homeDir, s.CoreCommand, "adc")
