@@ -98,3 +98,55 @@ func Parse(fs *flag.FlagSet, args []string, output *ErrorWriter) (help bool, err
 	}
 	return help, err
 }
+
+// SplitExample separates option arguments from the one example name a run
+// command accepts, so that options may come before or after the name.  An
+// option that takes a value consumes the next argument, and every argument
+// after "--" is an example name.
+func SplitExample(fs *flag.FlagSet, args []string) ([]string, string, error) {
+	flagArgs := make([]string, 0, len(args))
+	example := ""
+	setExample := func(value string) error {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return nil
+		}
+		if example != "" {
+			return fmt.Errorf("%s accepts at most one example name", fs.Name())
+		}
+		example = value
+		return nil
+	}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			for _, rest := range args[i+1:] {
+				if err := setExample(rest); err != nil {
+					return nil, "", err
+				}
+			}
+			break
+		}
+		if !strings.HasPrefix(arg, "-") || arg == "-" {
+			if err := setExample(arg); err != nil {
+				return nil, "", err
+			}
+			continue
+		}
+		flagArgs = append(flagArgs, arg)
+		name, _, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
+		if hasValue {
+			continue
+		}
+		if f := fs.Lookup(name); f != nil && !isBoolFlag(f) && i+1 < len(args) {
+			i++
+			flagArgs = append(flagArgs, args[i])
+		}
+	}
+	return flagArgs, example, nil
+}
+
+func isBoolFlag(f *flag.Flag) bool {
+	value, ok := f.Value.(interface{ IsBoolFlag() bool })
+	return ok && value.IsBoolFlag()
+}

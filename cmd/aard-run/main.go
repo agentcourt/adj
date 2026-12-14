@@ -157,7 +157,7 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		fmt.Fprintf(flagOutput, "Usage: aard-run [EXAMPLE] [options]\n\n")
 		fs.PrintDefaults()
 	}
-	flagArgs, example, err := splitRunArgs(fs, args)
+	flagArgs, example, err := cliio.SplitExample(fs, args)
 	if err != nil {
 		return err
 	}
@@ -171,10 +171,8 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	if fs.NArg() != 0 {
 		return fmt.Errorf("aard-run accepts at most one example name")
 	}
-	if example != "" {
-		if example == "" || strings.Contains(example, "/") || strings.HasPrefix(example, ".") || strings.Contains(example, "..") {
-			return fmt.Errorf("invalid example name: %s", example)
-		}
+	if example != "" && (strings.Contains(example, "/") || strings.HasPrefix(example, ".") || strings.Contains(example, "..")) {
+		return fmt.Errorf("invalid example name: %s", example)
 	}
 	now := time.Now().UTC().Format("20060102150405")
 	if example != "" {
@@ -278,67 +276,6 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		return fmt.Errorf("write run result: %w", err)
 	}
 	return nil
-}
-
-func splitRunArgs(fs *flag.FlagSet, args []string) ([]string, string, error) {
-	flagArgs := make([]string, 0, len(args))
-	example := ""
-	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		if arg == "--" {
-			for _, rest := range args[i+1:] {
-				rest = strings.TrimSpace(rest)
-				if rest == "" {
-					continue
-				}
-				if example != "" {
-					return nil, "", fmt.Errorf("aard-run accepts at most one example name")
-				}
-				example = rest
-			}
-			break
-		}
-		if strings.HasPrefix(arg, "-") && arg != "-" {
-			flagArgs = append(flagArgs, arg)
-			name, hasInlineValue := flagArgName(arg)
-			if hasInlineValue {
-				continue
-			}
-			if f := fs.Lookup(name); f != nil && !flagIsBool(f) {
-				if i+1 < len(args) {
-					i++
-					flagArgs = append(flagArgs, args[i])
-				}
-			}
-			continue
-		}
-		arg = strings.TrimSpace(arg)
-		if arg == "" {
-			continue
-		}
-		if example != "" {
-			return nil, "", fmt.Errorf("aard-run accepts at most one example name")
-		}
-		example = arg
-	}
-	return flagArgs, example, nil
-}
-
-func flagArgName(arg string) (string, bool) {
-	arg = strings.TrimLeft(arg, "-")
-	if name, _, ok := strings.Cut(arg, "="); ok {
-		return name, true
-	}
-	return arg, false
-}
-
-type boolFlag interface {
-	IsBoolFlag() bool
-}
-
-func flagIsBool(f *flag.Flag) bool {
-	bf, ok := f.Value.(boolFlag)
-	return ok && bf.IsBoolFlag()
 }
 
 func agentAuthMode(value string) headless.AuthMode {

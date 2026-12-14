@@ -159,22 +159,22 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		fmt.Fprintf(flagOutput, "Usage: aar-run [EXAMPLE] [options]\n\n")
 		fs.PrintDefaults()
 	}
-	help, err := cliio.Parse(fs, args, flagOutput)
+	flagArgs, example, err := cliio.SplitExample(fs, args)
+	if err != nil {
+		return err
+	}
+	help, err := cliio.Parse(fs, flagArgs, flagOutput)
 	if err != nil {
 		return err
 	}
 	if help {
 		return nil
 	}
-	example := ""
-	if fs.NArg() > 1 {
+	if fs.NArg() != 0 {
 		return fmt.Errorf("aar-run accepts at most one example name")
 	}
-	if fs.NArg() == 1 {
-		example = strings.TrimSpace(fs.Arg(0))
-		if example == "" || strings.Contains(example, "/") || strings.HasPrefix(example, ".") || strings.Contains(example, "..") {
-			return fmt.Errorf("invalid example name: %s", example)
-		}
+	if example != "" && (strings.Contains(example, "/") || strings.HasPrefix(example, ".") || strings.Contains(example, "..")) {
+		return fmt.Errorf("invalid example name: %s", example)
 	}
 	now := time.Now().UTC().Format("20060102150405")
 	if example != "" {
