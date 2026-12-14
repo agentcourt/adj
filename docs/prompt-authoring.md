@@ -40,15 +40,18 @@ Launcher resolution has four levels, listed from lowest to highest precedence: t
 | AAR | `participant.openclaw` | `participants/openclaw.md` |
 | AAR | `participant.headless` | `participants/headless.md` |
 | AAR | `participant.pi` | `participants/pi.md` |
+| AAR | `continue.pi` | `participants/pi-continue.md` |
 | AAR | `skill.openclaw` | `skills/openclaw-remote.md` |
 | AAR | `council.pi` | `council/pi.md` |
 | AARD | `participant.openclaw` | `participants/openclaw.md` |
 | AARD | `participant.headless` | `participants/headless.md` |
 | AARD | `participant.pi` | `participants/pi.md` |
+| AARD | `continue.pi` | `participants/pi-continue.md` |
 | AARD | `skill.openclaw` | `skills/openclaw-remote.md` |
 | AARD | `council.pi` | `council/pi.md` |
 | ADC | `participant.openclaw` | `participants/openclaw.md` |
 | ADC | `participant.pi` | `participants/pi.md` |
+| ADC | `continue.pi` | `participants/pi-continue.md` |
 | ADC | `skill.openclaw` | `skills/openclaw-remote.md` |
 | ADC | `juror.pi` | `jurors/pi.md` |
 | AAR, AARD, ADC | `search.local.enabled` | `search/local-enabled.md` |
@@ -67,10 +70,11 @@ Search entries follow the same fallback, working-directory, complete-directory, 
 | AARD `participant.openclaw`, `participant.headless`, `participant.pi` | `{{CASE_ID}}`, `{{ROLE_ID}}`, `{{MCP_SERVER}}`, `{{WORKSPACE}}`, `{{SEARCH_INSTRUCTIONS}}` |
 | ADC `participant.openclaw`, `participant.pi` | `{{CASE_ID}}`, `{{ROLE_ID}}`, `{{MCP_SERVER}}`, `{{WORKSPACE}}`, `{{SEARCH_INSTRUCTIONS}}` |
 | Quick, AAR, AARD, and ADC `skill.openclaw` | `{{CASE_ID}}`, `{{ROLE_ID}}`, `{{MCP_SERVER}}`, `{{MCP_URL}}`, `{{MCP_JSON}}`, `{{SEARCH_INSTRUCTIONS}}` |
-| AAR and AARD `council.pi` | `{{CASE_ID}}`, `{{MEMBER_ID}}`, `{{MCP_SERVER}}` |
-| ADC `juror.pi` | `{{CASE_ID}}`, `{{PRINCIPAL_ID}}`, `{{OPPORTUNITY_ID}}`, `{{OPPORTUNITY_PHASE}}`, `{{MCP_SERVER}}` |
+| AAR, AARD, and ADC `continue.pi` | `{{MCP_SERVER}}` |
+| AAR and AARD `council.pi` | `{{CASE_ID}}`, `{{MEMBER_ID}}`, `{{MCP_SERVER}}`, `{{MAX_OUTPUT_TOKENS}}` |
+| ADC `juror.pi` | `{{CASE_ID}}`, `{{PRINCIPAL_ID}}`, `{{OPPORTUNITY_ID}}`, `{{OPPORTUNITY_PHASE}}`, `{{MCP_SERVER}}`, `{{MAX_OUTPUT_TOKENS}}` |
 
-The formal participant entries require `{{WORKSPACE}}` and `{{SEARCH_INSTRUCTIONS}}`, and every `skill.openclaw` entry requires `{{SEARCH_INSTRUCTIONS}}`.  Other declared tokens may be omitted.  Quick's participant entries use absolute retained-work and staged-evidence paths for Codex and Claude, `/home/user/work` and `/home/user/evidence` for Pi, and `/home/node/work` and `/home/node/evidence` for OpenClaw.  Formal participant entries use the same runner-specific workspace paths.
+The formal participant entries require `{{WORKSPACE}}` and `{{SEARCH_INSTRUCTIONS}}`, every `skill.openclaw` entry requires `{{SEARCH_INSTRUCTIONS}}`, `continue.pi` requires `{{MCP_SERVER}}`, and `council.pi` and `juror.pi` require `{{MAX_OUTPUT_TOKENS}}`.  `continue.pi` is the user message for a Pi lawyer session that the launcher continues after the model ended a reply without a tool call.  Other declared tokens may be omitted.  Quick's participant entries use absolute retained-work and staged-evidence paths for Codex and Claude, `/home/user/work` and `/home/user/evidence` for Pi, and `/home/node/work` and `/home/node/evidence` for OpenClaw.  Formal participant entries use the same runner-specific workspace paths.
 
 The `auto_lawyers` setting accepts `both`, `plaintiff`, `defendant`, or `none` and defaults to `both`.  The launcher starts the selected automatic roles and writes a mode-`0600` `skill.openclaw` file for each other lawyer, using a capability bound to that role.  For a manual lawyer on the same host, `mcp_listen` should use `127.0.0.1:0`.  The generated skill contains the selected loopback port.  For a remote manual lawyer, `mcp_listen` must bind an address that accepts the intended connection, and `mcp_public_base_url` must supply the externally reachable HTTP or HTTPS base URL placed in the skill.  A wildcard listener with a manual lawyer requires `mcp_public_base_url`.  The direct formal commands expose these values as `--auto-lawyers`, `--mcp-listen`, and `--mcp-public-base-url`.
 

@@ -37,6 +37,8 @@ A Pi lawyer profile selects its own provider and authentication.  OpenAI lawyers
 
 ADC observes Pi's streamed execution events to enforce its per-opportunity court-submission error limit.  The default is 10, configurable through `adc-run --court-submission-error-limit` or `procedures.adc.court_submission_error_limit`.  The [ADC manual](../../adc/manual.md#local-pi-submission-errors) defines which failures count.
 
+Pi in JSON print mode ends its session and exits with status 0 when the model writes a reply without a tool call.  When a Pi lawyer started by `aar-run`, `aard-run`, or `adc-run` exits that way before the case ends, the launcher reads the stop reason of the last assistant message in the lawyer's output.  If the model stopped normally, the launcher starts Pi again with `--continue`, which resumes the session saved in the lawyer's state directory, and sends the `continue.pi` launcher prompt, which tells the lawyer to call the wait tool.  It continues a lawyer at most 3 times per case, records each continuation as a separate participant process, and writes its output to `logs/pi-ROLE-continue-N.stdout`.  A stop for an error, an abort, or the output limit, a nonzero exit, or a fourth normal stop fails the case.  In ADC, a continued session keeps the court-submission error count of the opportunity it continues.  Quick does not continue its Pi lawyers.
+
 ## Lawyer Web Search
 
 Quick, AAR, AARD, and ADC enable lawyer search by default through their procedure settings.  For a Pi lawyer, the launcher loads the exact Pi Web Access entry point and preserves extension and skill discovery from the retained Pi state.  An explicit false setting omits Pi Web Access and records `enabled: false` for that participant.

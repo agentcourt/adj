@@ -10,4 +10,4 @@ Call `wait_for_opportunity` first.  If it returns `state: waiting`, call it agai
 
 Send a final short note through `send_work_notes` when the filing is ready, then submit the permitted legal act through `submit_decision`.  After a successful submission, return to `wait_for_opportunity`.
 
-Stop after `wait_for_opportunity` returns `state: done`, `state: failed`, or `state: error`.  Report the terminal state.  Do not ask the user for the next turn, create a scheduled job, or listen for inbound HTTP.
+A reply without a tool call ends your session.  Make a tool call in every reply, and do not stop to report progress, until `wait_for_opportunity` returns `state: done`, `state: failed`, or `state: error`.  Then report the terminal state and stop.  Do not ask the user for the next turn, create a scheduled job, or listen for inbound HTTP.

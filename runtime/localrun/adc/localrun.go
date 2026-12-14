@@ -648,7 +648,9 @@ func (s *runState) appendPiToolActivity() error {
 	var logs []report.PiToolLog
 	for _, role := range []string{"plaintiff", "defendant"} {
 		if autoLawyerEnabled(s.opts.AutoLawyers, role) && lawyerProfile(s.opts, role).Runner == LawyerPi {
-			logs = append(logs, report.PiToolLog{Participant: role, Path: filepath.Join(s.logDir, "pi-"+role+".stdout")})
+			for _, path := range s.lawyers.StdoutLogs(role) {
+				logs = append(logs, report.PiToolLog{Participant: role, Path: path})
+			}
 		}
 	}
 	logs = append(logs, s.jurorLogs...)
@@ -1853,6 +1855,13 @@ func (s *runState) startLawyer(ctx context.Context, role, mcpPort string) error 
 	if err != nil {
 		return fmt.Errorf("resolve ADC file-import command: %w", err)
 	}
+	continuePrompt := ""
+	if profile.Runner == LawyerPi {
+		continuePrompt, err = s.renderLauncherPrompt("continue.pi", instructionData{MCPServer: server})
+		if err != nil {
+			return err
+		}
+	}
 	return s.lawyers.Start(ctx, launchProfile, lawyerlaunch.Assignment{
 		CaseID:      s.opts.CaseID,
 		RunID:       s.opts.RunID,
@@ -1871,6 +1880,7 @@ func (s *runState) startLawyer(ctx context.Context, role, mcpPort string) error 
 		},
 		VerifyExit:     s.handleLawyerExit,
 		ObservePiEvent: s.lawyerCourtSubmissionObserver(ctx, role, server),
+		ContinuePrompt: continuePrompt,
 	})
 }
 
@@ -1932,7 +1942,7 @@ func (s *runState) handleLawyerExit(ctx context.Context, roleID, name string) er
 	if lawyerExitAllowed(status) {
 		return nil
 	}
-	return fmt.Errorf("lawyer process %s exited before case completion", name)
+	return fmt.Errorf("lawyer process %s %w", name, lawyerlaunch.ErrExitedBeforeCompletion)
 }
 
 func lawyerExitAllowed(status lawyerStatusResponse) bool {

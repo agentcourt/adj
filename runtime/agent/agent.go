@@ -79,6 +79,9 @@ type Assignment struct {
 	Prompt      string    `json:"prompt"`
 	MCP         MCPServer `json:"mcp"`
 	WebSearch   *bool     `json:"web_search,omitempty"`
+	// Continue resumes the latest Pi session in the state directory with
+	// the prompt as the next user message.  Only Pi supports it.
+	Continue bool `json:"continue,omitempty"`
 }
 
 // Invocation describes a command prepared for os/exec.
@@ -162,6 +165,9 @@ func Prepare(profile Profile, assignment Assignment, baseEnv []string) (*Invocat
 	if err := validateAssignment(assignment); err != nil {
 		return nil, err
 	}
+	if assignment.Continue && profile.Runner != RunnerPi {
+		return nil, fmt.Errorf("%s does not support continuing a session", profile.Runner)
+	}
 	if err := ValidateProfile(profile, baseEnv); err != nil {
 		return nil, err
 	}
@@ -201,6 +207,9 @@ func Prepare(profile Profile, assignment Assignment, baseEnv []string) (*Invocat
 	case errors.Is(markerErr, os.ErrNotExist):
 	case markerErr != nil:
 		return nil, fmt.Errorf("inspect successful invocation marker %q: %w", invocation.successMarker, markerErr)
+	}
+	if assignment.Continue {
+		invocation.Resumed = true
 	}
 
 	mode, err := profileAuthMode(profile)

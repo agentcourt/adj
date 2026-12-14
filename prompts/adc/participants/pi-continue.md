@@ -1,0 +1,1 @@
+The case is still running.  Your last reply had no tool call, which ended your session.  Call `{{MCP_SERVER}}_wait_for_opportunity` now and continue under your original instructions until it returns `state: done`, `state: failed`, or `state: error`.

@@ -137,6 +137,7 @@ var participantTokens = []string{"{{CASE_ID}}", "{{ROLE_ID}}", "{{MCP_SERVER}}",
 var participantRequiredTokens = []string{"{{WORKSPACE}}", "{{SEARCH_INSTRUCTIONS}}"}
 var skillTokens = []string{"{{CASE_ID}}", "{{ROLE_ID}}", "{{MCP_SERVER}}", "{{MCP_URL}}", "{{MCP_JSON}}", "{{SEARCH_INSTRUCTIONS}}"}
 var skillRequiredTokens = []string{"{{SEARCH_INSTRUCTIONS}}"}
+var continueTokens = []string{"{{MCP_SERVER}}"}
 var councilTokens = []string{"{{CASE_ID}}", "{{MEMBER_ID}}", "{{MCP_SERVER}}", "{{MAX_OUTPUT_TOKENS}}"}
 var jurorTokens = []string{"{{CASE_ID}}", "{{PRINCIPAL_ID}}", "{{OPPORTUNITY_ID}}", "{{OPPORTUNITY_PHASE}}", "{{MCP_SERVER}}", "{{MAX_OUTPUT_TOKENS}}"}
 var outputLimitRequiredTokens = []string{"{{MAX_OUTPUT_TOKENS}}"}
@@ -171,6 +172,7 @@ var catalogs = map[string]catalog{
 			{id: "participant.openclaw", relativePath: "participants/openclaw.md", fallback: arbOpenClawParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.headless", relativePath: "participants/headless.md", fallback: arbHeadlessParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: arbPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
+			{id: "continue.pi", relativePath: "participants/pi-continue.md", fallback: piContinueFallback, tokens: continueTokens, requiredTokens: continueTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: arbOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
 			{id: "council.pi", relativePath: "council/pi.md", fallback: arbPiCouncilFallback, tokens: councilTokens, requiredTokens: outputLimitRequiredTokens},
 		},
@@ -184,6 +186,7 @@ var catalogs = map[string]catalog{
 			{id: "participant.openclaw", relativePath: "participants/openclaw.md", fallback: arbdOpenClawParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.headless", relativePath: "participants/headless.md", fallback: arbdHeadlessParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: arbdPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
+			{id: "continue.pi", relativePath: "participants/pi-continue.md", fallback: piContinueFallback, tokens: continueTokens, requiredTokens: continueTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: arbdOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
 			{id: "council.pi", relativePath: "council/pi.md", fallback: arbdPiCouncilFallback, tokens: councilTokens, requiredTokens: outputLimitRequiredTokens},
 		},
@@ -196,6 +199,7 @@ var catalogs = map[string]catalog{
 			{id: "search.remote.disabled", relativePath: "search/remote-disabled.md", fallback: remoteSearchDisabledInstructions},
 			{id: "participant.openclaw", relativePath: "participants/openclaw.md", fallback: adcOpenClawParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: adcPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
+			{id: "continue.pi", relativePath: "participants/pi-continue.md", fallback: piContinueFallback, tokens: continueTokens, requiredTokens: continueTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: adcOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
 			{id: "juror.pi", relativePath: "jurors/pi.md", fallback: adcPiJurorFallback, tokens: jurorTokens, requiredTokens: outputLimitRequiredTokens},
 		},
@@ -219,7 +223,7 @@ The current working directory, {{WORKSPACE}}, is the retained case workspace.  U
 
 Call wait_for_opportunity first.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through send_work_notes before detailed work.  Send another note through send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbHeadlessParticipantFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{CASE_ID}}.  Use the AAR tools from MCP server {{MCP_SERVER}} for every case operation and follow the instructions returned by those tools.
 
@@ -229,7 +233,7 @@ The current working directory, {{WORKSPACE}}, is the retained case workspace.  U
 
 Call wait_for_opportunity first.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through send_work_notes before detailed work.  Send another note through send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{CASE_ID}}.  Pi exposes each AAR tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for every case operation, with the arguments each tool's input schema lists.
 
@@ -239,9 +243,11 @@ The current working directory, {{WORKSPACE}}, is the retained case workspace.  U
 
 Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
+
+const piContinueFallback = `The case is still running.  Your last reply had no tool call, which ended your session.  Call {{MCP_SERVER}}_wait_for_opportunity now and continue under your original instructions until it returns state: done, state: failed, or state: error.`
 
 const arbPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARB case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council vote.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
@@ -255,7 +261,7 @@ Pass only the fields listed in the current tool's input schema.  The MCP client 
 
 Call wait_for_opportunity first.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through send_work_notes before detailed work.  Send another note through send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbdHeadlessParticipantFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Use the AARD tools from MCP server {{MCP_SERVER}} for every case operation and follow the instructions returned by those tools.
 
@@ -267,7 +273,7 @@ Pass only the fields listed in the current tool's input schema.  The MCP client 
 
 Call wait_for_opportunity first.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through send_work_notes before detailed work.  Send another note through send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbdPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Pi exposes each AARD tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for every case operation, with the arguments each tool's input schema lists.
 
@@ -281,7 +287,7 @@ For {{MCP_SERVER}}_submit_decision, put kind, tool_name, and payload at the top 
 
 Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const arbdOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 
@@ -299,7 +305,7 @@ The current working directory, {{WORKSPACE}}, is the retained case workspace.  U
 
 Call wait_for_opportunity first.  If it returns state: waiting, call it again with the returned after_version when present.  If it returns state: ready, orient yourself and send a short initial note through send_work_notes before detailed work.  Send another note through send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through send_work_notes when the filing is ready, then submit the permitted legal act through submit_decision.  After a successful submission, return to wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const adcPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for ADC case {{CASE_ID}}.  Pi exposes each ADC tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for court queries and filings, with the arguments each tool's input schema lists.  Use the file-upload command below for workspace files.
 
@@ -311,7 +317,7 @@ The current working directory, {{WORKSPACE}}, is the retained case workspace.  U
 
 Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version when present.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
-Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  Stop after it returns state: done, state: failed, or state: error, and report the terminal state.`
+Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
 const adcOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for ADC case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  For workspace uploads, run adc-mcp import-file --file PATH --mcp-url "{{MCP_URL}}" --token-file CAPABILITY_FILE --label "Source context" on the machine holding the file, with this assignment's capability in CAPABILITY_FILE.  Use it when import_case_file is permitted, retain the returned file.file_id, and return to wait_for_opportunity after each successful upload.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 

@@ -1600,6 +1600,13 @@ func (s *runState) startLawyer(ctx context.Context, role string, mcpPort string)
 	} else {
 		launchProfile.Headless = headlessProfile(profile, s.opts)
 	}
+	continuePrompt := ""
+	if profile.Runner == LawyerPi {
+		continuePrompt, err = s.renderLauncherPrompt("continue.pi", instructionData{MCPServer: server})
+		if err != nil {
+			return err
+		}
+	}
 	return s.lawyers.Start(ctx, launchProfile, lawyerlaunch.Assignment{
 		CaseID:      s.opts.CaseID,
 		RunID:       s.opts.RunID,
@@ -1615,7 +1622,8 @@ func (s *runState) startLawyer(ctx context.Context, role string, mcpPort string)
 			URL:         mcpURL,
 			BearerToken: capability,
 		},
-		VerifyExit: s.handleLawyerExit,
+		VerifyExit:     s.handleLawyerExit,
+		ContinuePrompt: continuePrompt,
 	})
 }
 
@@ -1894,7 +1902,7 @@ func (s *runState) handleLawyerExit(ctx context.Context, roleID string, name str
 	if openClawLawyerExitAllowed(status) {
 		return nil
 	}
-	return fmt.Errorf("lawyer process %s exited before case completion", name)
+	return fmt.Errorf("lawyer process %s %w", name, lawyerlaunch.ErrExitedBeforeCompletion)
 }
 
 func openClawLawyerExitAllowed(status lawyerStatusResponse) bool {

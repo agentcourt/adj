@@ -280,6 +280,38 @@ func TestReadPiUsageFilePreservesTypedRefusal(t *testing.T) {
 	}
 }
 
+func TestPiFinalStopReason(t *testing.T) {
+	dir := t.TempDir()
+	for _, test := range []struct {
+		name   string
+		stream []string
+		want   string
+	}{
+		{"stop", []string{
+			`{"type":"message_end","message":{"role":"assistant","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2}}}`,
+			`{"type":"agent_end","messages":[{"role":"assistant","stopReason":"toolUse"},{"role":"toolResult"},{"role":"assistant","stopReason":"stop"}]}`,
+			`{"type":"agent_settled"}`,
+		}, "stop"},
+		{"length", []string{
+			`{"type":"agent_end","messages":[{"role":"assistant","stopReason":"length"}]}`,
+			`{"type":"agent_settled"}`,
+		}, "length"},
+		{"unsettled", []string{
+			`{"type":"agent_end","messages":[{"role":"assistant","stopReason":"stop"}]}`,
+		}, ""},
+	} {
+		path := filepath.Join(dir, test.name+".stdout")
+		writeTestFile(t, path, strings.Join(test.stream, "\n"))
+		got, err := PiFinalStopReason(path)
+		if err != nil || got != test.want {
+			t.Errorf("%s: stop reason = %q, %v; want %q", test.name, got, err, test.want)
+		}
+	}
+	if _, err := PiFinalStopReason(filepath.Join(dir, "missing.stdout")); err == nil {
+		t.Fatal("missing stream returned no error")
+	}
+}
+
 func TestParseUsagePreservesPartialUsageAndErrors(t *testing.T) {
 	stream := `{"type":"turn.completed","usage":{"input_tokens":2,"output_tokens":3}}` + "\n{"
 	usage, err := parseUsage(RunnerCodex, strings.NewReader(stream))

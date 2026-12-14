@@ -36,7 +36,14 @@ const (
 	PiWorkspacePath            = "/home/user/work"
 	PiEvidencePath             = "/home/user/evidence"
 	stopWait                   = 30 * time.Second
+	// maxPiContinuations bounds the continued sessions of one Pi lawyer.
+	maxPiContinuations = 3
 )
+
+// ErrExitedBeforeCompletion marks a lawyer exit while the case is still
+// running.  VerifyExit wraps it so that the supervisor can continue a Pi
+// lawyer whose model ended its session with a normal stop.
+var ErrExitedBeforeCompletion = errors.New("exited before case completion")
 
 var (
 	mcpNamePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
@@ -108,6 +115,11 @@ type Assignment struct {
 	EvidenceDir    string
 	VerifyExit     func(context.Context, string, string) error
 	ObservePiEvent func([]byte)
+	// ContinuePrompt is the user message for a continued Pi session.  When it
+	// is set and a Pi lawyer's model ends its session with a normal stop while
+	// VerifyExit reports ErrExitedBeforeCompletion, the supervisor starts Pi
+	// again with --continue, at most maxPiContinuations times.
+	ContinuePrompt string
 }
 
 type Supervisor struct {
@@ -125,6 +137,8 @@ type Supervisor struct {
 type processRecord struct {
 	name          string
 	kind          string
+	roleID        string
+	stdoutPath    string
 	command       *exec.Cmd
 	containerStop *containerStop
 	finished      chan struct{}
@@ -157,6 +171,16 @@ type processExit struct {
 	participantErr error
 	recordErr      error
 	canceled       bool
+	continued      bool
+}
+
+// piContinuation holds what the supervisor needs to start a Pi lawyer again in
+// the same state directory.  Only the exit handler of the lawyer's current
+// process reads or changes it.
+type piContinuation struct {
+	profile    Profile
+	assignment Assignment
+	count      int
 }
 
 func (e processExit) err() error {
@@ -180,6 +204,7 @@ type processStartOptions struct {
 	readUsage        func(string) (*runstate.TokenUsage, error)
 	stateDir         string
 	observePiEvent   func([]byte)
+	continuation     *piContinuation
 }
 
 func New(runtime Runtime) (*Supervisor, error) {
@@ -232,7 +257,7 @@ func (s *Supervisor) Start(ctx context.Context, profile Profile, assignment Assi
 	case RunnerOpenClaw:
 		process, err = s.startOpenClaw(ctx, profile.OpenClaw, assignment)
 	case RunnerPi, RunnerCodex, RunnerClaude:
-		process, err = s.startHeadless(ctx, profile, assignment)
+		process, err = s.startHeadless(ctx, profile, assignment, nil)
 	default:
 		return fmt.Errorf("unsupported lawyer runner %q", profile.Runner)
 	}
@@ -282,7 +307,9 @@ func participantProfileName(name string, runner Runner) string {
 	return string(runner)
 }
 
-func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignment Assignment) (process *processRecord, returnErr error) {
+// startHeadless starts a Pi, Codex, or Claude lawyer.  A non-nil continuation
+// with a positive count starts a continued Pi session.
+func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignment Assignment, continuation *piContinuation) (process *processRecord, returnErr error) {
 	wantRunner := headless.Runner(profile.Runner)
 	if profile.Headless.Runner != wantRunner {
 		return nil, fmt.Errorf("headless profile runner is %q; expected %q", profile.Headless.Runner, wantRunner)
@@ -292,14 +319,28 @@ func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignm
 		return nil, err
 	}
 
+	processName := string(profile.Runner) + "-" + assignment.RoleID
+	containerName := s.runtime.ContainerPrefix + "-" + assignment.CaseID + "-" + assignment.RoleID
+	prompt := assignment.Prompt
+	if continuation == nil && profile.Runner == RunnerPi && assignment.ContinuePrompt != "" {
+		continuation = &piContinuation{profile: profile, assignment: assignment}
+	}
+	continuing := continuation != nil && continuation.count > 0
+	if continuing {
+		suffix := fmt.Sprintf("-continue-%d", continuation.count)
+		processName += suffix
+		containerName += suffix
+		prompt = assignment.ContinuePrompt
+	}
 	baseEnvironment := s.assignmentEnvironment(assignment)
 	invocation, err := headless.Prepare(profile.Headless, headless.Assignment{
 		StateDir:    stateDir,
 		WorkDir:     workDir,
 		EvidenceDir: evidenceDir,
-		Prompt:      assignment.Prompt,
+		Prompt:      prompt,
 		MCP:         assignment.MCP,
 		WebSearch:   assignment.WebSearch,
+		Continue:    continuing,
 	}, baseEnvironment)
 	if err != nil {
 		return nil, fmt.Errorf("prepare %s %s lawyer: %w", assignment.RoleID, profile.Runner, err)
@@ -321,7 +362,7 @@ func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignm
 		if strings.TrimSpace(s.runtime.PodmanCommand) == "" || strings.TrimSpace(s.runtime.PiImage) == "" {
 			return nil, errors.New("Pi lawyer requires a container command and image")
 		}
-		name := safeName(s.runtime.ContainerPrefix + "-" + assignment.CaseID + "-" + assignment.RoleID + "-pi")
+		name := safeName(containerName + "-pi")
 		args, processEnv, err = piContainer(invocation, name, s.runtime.PiImage, baseEnvironment)
 		if err != nil {
 			return nil, err
@@ -331,7 +372,7 @@ func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignm
 		stopName = name
 		kind = "podman"
 	}
-	process, err = s.startProcess(ctx, string(profile.Runner)+"-"+assignment.RoleID, kind, command, args, stopName, processStartOptions{
+	process, err = s.startProcess(ctx, processName, kind, command, args, stopName, processStartOptions{
 		env:              processEnv,
 		dir:              processDir,
 		roleID:           assignment.RoleID,
@@ -364,6 +405,7 @@ func (s *Supervisor) startHeadless(ctx context.Context, profile Profile, assignm
 		},
 		stateDir:       invocation.StateDir,
 		observePiEvent: assignment.ObservePiEvent,
+		continuation:   continuation,
 	})
 	if err != nil {
 		return nil, err
@@ -948,6 +990,8 @@ func (s *Supervisor) startProcess(ctx context.Context, name, kind, command strin
 	record := &processRecord{
 		name:          name,
 		kind:          kind,
+		roleID:        options.roleID,
+		stdoutPath:    stdoutPath,
 		command:       cmd,
 		containerStop: stop,
 		finished:      make(chan struct{}),
@@ -1064,8 +1108,11 @@ func (s *Supervisor) startProcess(ctx context.Context, name, kind, command strin
 		}
 		if exit.err() == nil && ctx.Err() == nil {
 			exit.statusErr = options.verifyExit(ctx, options.roleID, name)
+			if options.continuation != nil && participantObsErr == nil && errors.Is(exit.statusErr, ErrExitedBeforeCompletion) {
+				exit.continued, exit.statusErr = piSessionContinues(options.continuation, stdoutPath, exit.statusErr)
+			}
 		}
-		if exit.err() == nil && participantObsErr == nil && ctx.Err() == nil && options.markSuccessful != nil {
+		if exit.err() == nil && !exit.continued && participantObsErr == nil && ctx.Err() == nil && options.markSuccessful != nil {
 			exit.markerErr = options.markSuccessful()
 		}
 		if finishParticipant != nil {
@@ -1114,6 +1161,15 @@ func (s *Supervisor) startProcess(ctx context.Context, name, kind, command strin
 		}
 		processErr = exit.err()
 		record.markExited(exit)
+		if exit.continued {
+			if err := s.continuePi(ctx, options.continuation); err != nil {
+				select {
+				case s.errors <- err:
+				case <-ctx.Done():
+				}
+			}
+			return
+		}
 		if exit.canceled || processErr == nil {
 			return
 		}
@@ -1123,6 +1179,60 @@ func (s *Supervisor) startProcess(ctx context.Context, name, kind, command strin
 		}
 	}()
 	return record, nil
+}
+
+// piSessionContinues reports whether to continue a Pi lawyer that exited
+// before the case ended.  The model must have ended the session with a normal
+// stop, and the lawyer must have fewer than maxPiContinuations continuations.
+// Otherwise it returns the exit error with the reason.
+func piSessionContinues(continuation *piContinuation, stdoutPath string, exitErr error) (bool, error) {
+	reason, err := headless.PiFinalStopReason(stdoutPath)
+	if err != nil {
+		return false, errors.Join(exitErr, err)
+	}
+	if reason != "stop" {
+		return false, fmt.Errorf("%w: Pi stop reason %q", exitErr, reason)
+	}
+	if continuation.count >= maxPiContinuations {
+		return false, fmt.Errorf("%w after %d continuations", exitErr, continuation.count)
+	}
+	return true, nil
+}
+
+// continuePi starts the next session of a continued Pi lawyer unless the
+// supervisor is stopping.
+func (s *Supervisor) continuePi(ctx context.Context, continuation *piContinuation) error {
+	s.startStopMu.Lock()
+	defer s.startStopMu.Unlock()
+	if s.stopped {
+		return nil
+	}
+	continuation.count++
+	process, err := s.startHeadless(ctx, continuation.profile, continuation.assignment, continuation)
+	if err != nil {
+		return fmt.Errorf("continue %s lawyer: %w", continuation.assignment.RoleID, err)
+	}
+	s.mu.Lock()
+	s.processes = append(s.processes, process)
+	s.mu.Unlock()
+	return nil
+}
+
+// StdoutLogs returns the stdout log paths of the processes started for role, in
+// start order.
+func (s *Supervisor) StdoutLogs(role string) []string {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var paths []string
+	for _, process := range s.processes {
+		if process.roleID == role {
+			paths = append(paths, process.stdoutPath)
+		}
+	}
+	return paths
 }
 
 func closeNamed(closer io.Closer, name string) error {

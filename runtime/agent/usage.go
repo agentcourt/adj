@@ -273,6 +273,50 @@ func parseClaudeUsage(reader io.Reader) (*runstate.TokenUsage, error) {
 }
 
 func parsePiUsage(reader io.Reader) (*runstate.TokenUsage, error) {
+	total, terminal, err := parsePiStream(reader)
+	if err != nil {
+		return total, err
+	}
+	if err := terminal.completionError(); err != nil {
+		return total, err
+	}
+	if total == nil {
+		return nil, errors.New("usage stream has no assistant message_end event")
+	}
+	return total, nil
+}
+
+// PiFinalStopReason returns the stop reason of the last assistant message in
+// the last settled agent run of the Pi JSON event stream at path.  It returns
+// an empty string when the stream has no settled run.
+func PiFinalStopReason(path string) (reason string, returnErr error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("open Pi event stream %q: %w", path, err)
+	}
+	defer func() {
+		if err := file.Close(); err != nil {
+			returnErr = errors.Join(returnErr, fmt.Errorf("close Pi event stream %q: %w", path, err))
+		}
+	}()
+	_, terminal, err := parsePiStream(file)
+	if err != nil {
+		return "", fmt.Errorf("parse Pi event stream %q: %w", path, err)
+	}
+	if terminal == nil {
+		return "", nil
+	}
+	for index := len(terminal.Messages) - 1; index >= 0; index-- {
+		if terminal.Messages[index].Role == "assistant" {
+			return strings.TrimSpace(terminal.Messages[index].StopReason), nil
+		}
+	}
+	return "", nil
+}
+
+// parsePiStream returns the summed usage of a Pi JSON event stream and the
+// last settled agent run.
+func parsePiStream(reader io.Reader) (*runstate.TokenUsage, *piTerminal, error) {
 	decoder := json.NewDecoder(reader)
 	var total *runstate.TokenUsage
 	var pendingTerminal *piTerminal
@@ -297,15 +341,9 @@ func parsePiUsage(reader io.Reader) (*runstate.TokenUsage, error) {
 		}
 		if err := decoder.Decode(&event); err != nil {
 			if errors.Is(err, io.EOF) {
-				if err := settledTerminal.completionError(); err != nil {
-					return total, err
-				}
-				if total == nil {
-					return nil, errors.New("usage stream has no assistant message_end event")
-				}
-				return total, nil
+				return total, settledTerminal, nil
 			}
-			return total, err
+			return total, nil, err
 		}
 		switch event.Type {
 		case "session":
@@ -322,7 +360,7 @@ func parsePiUsage(reader io.Reader) (*runstate.TokenUsage, error) {
 			continue
 		}
 		if event.Message.Usage == nil {
-			return total, errors.New("assistant message_end event has no usage")
+			return total, nil, errors.New("assistant message_end event has no usage")
 		}
 		usage := runstate.TokenUsage{
 			InputTokens:           event.Message.Usage.Input,
@@ -332,17 +370,17 @@ func parsePiUsage(reader io.Reader) (*runstate.TokenUsage, error) {
 			TotalTokens:           event.Message.Usage.TotalTokens,
 		}
 		if err := validateUsageComponents(usage); err != nil {
-			return total, err
+			return total, nil, err
 		}
 		computed, err := sumNonnegative(usage.InputTokens, usage.CachedInputTokens, usage.CacheWriteInputTokens, usage.OutputTokens)
 		if err != nil {
-			return total, fmt.Errorf("compute Pi total tokens: %w", err)
+			return total, nil, fmt.Errorf("compute Pi total tokens: %w", err)
 		}
 		if usage.TotalTokens != computed {
-			return total, fmt.Errorf("Pi totalTokens is %d; component sum is %d", usage.TotalTokens, computed)
+			return total, nil, fmt.Errorf("Pi totalTokens is %d; component sum is %d", usage.TotalTokens, computed)
 		}
 		if err := accumulateUsage(&total, usage); err != nil {
-			return total, err
+			return total, nil, err
 		}
 	}
 }

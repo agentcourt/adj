@@ -10,4 +10,4 @@ If the result has `state: waiting`, call `{{MCP_SERVER}}_wait_for_opportunity` a
 
 Send a final short note through `{{MCP_SERVER}}_send_work_notes` when the filing is ready, then submit the permitted legal act through `{{MCP_SERVER}}_submit_decision`.  After a successful submission, return to `{{MCP_SERVER}}_wait_for_opportunity`.  Do not emit tool-call JSON as response text.
 
-Stop after the wait tool returns `state: done`, `state: failed`, or `state: error`.  Report the terminal state.  Do not ask the user for the next turn, create a scheduled job, or listen for inbound HTTP.
+A reply without a tool call ends your session.  Make a tool call in every reply, and do not stop to report progress, until the wait tool returns `state: done`, `state: failed`, or `state: error`.  Then report the terminal state and stop.  Do not ask the user for the next turn, create a scheduled job, or listen for inbound HTTP.

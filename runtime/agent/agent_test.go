@@ -587,6 +587,36 @@ func TestPiMCPConfigAuthentication(t *testing.T) {
 	}
 }
 
+func TestPrepareContinueResumesOnlyPiSessions(t *testing.T) {
+	assignment := testAssignment(t)
+	assignment.Continue = true
+	assignment.Prompt = "continue the case"
+	env := []string{"HOME=" + t.TempDir(), "SELECTED_PI_KEY=selected"}
+	invocation, err := Prepare(Profile{
+		Runner:     RunnerPi,
+		Model:      "openrouter/anthropic/claude-sonnet-4",
+		MCPAdapter: "/opt/pi-mcp-adapter",
+		Auth:       Auth{Mode: AuthAPIKey, APIKeyEnv: "SELECTED_PI_KEY"},
+	}, assignment, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := invocation.Cleanup(); err != nil {
+			t.Errorf("cleanup invocation: %v", err)
+		}
+	})
+	if !invocation.Resumed {
+		t.Fatal("continued Pi invocation is not marked resumed")
+	}
+	assertArgsContainSequence(t, invocation.Args, "--continue", "continue the case")
+
+	_, err = Prepare(Profile{Runner: RunnerCodex}, assignment, env)
+	if err == nil || !strings.Contains(err.Error(), "does not support continuing a session") {
+		t.Fatalf("Codex continue error = %v", err)
+	}
+}
+
 func TestPreparePiRequiresExplicitSettings(t *testing.T) {
 	assignment := testAssignment(t)
 	tests := []struct {
