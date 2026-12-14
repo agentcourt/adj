@@ -1225,12 +1225,13 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 		"AAR_OPENCLAW_AGENT_ATTEMPTS",
 		`openclaw agent --local --model "gpt-5.5" --thinking "xhigh" --timeout 3600`,
 		`grep -Eq 'stream disconnected before completion|LLM request timed out'`,
+		`openclaw sessions export-trajectory --session-key "$AAR_SESSION_KEY" --workspace "$AAR_TRAJECTORY_WORKSPACE" --output "attempt-$aar_openclaw_agent_attempt"`,
 	} {
 		if !strings.Contains(agentCommand, want) {
 			t.Fatalf("agent command lacks %q:\n%s", want, agentCommand)
 		}
 	}
-	args := openClawContainerArgs(OpenClawProfile{Network: "host"}, "aar-test", "/work", "/evidence")
+	args := openClawContainerArgs(OpenClawProfile{Network: "host"}, "aar-test", "/work", "/evidence", "/trajectory")
 	joined := "\x00" + strings.Join(args, "\x00") + "\x00"
 	for _, want := range []string{
 		"\x00--network\x00host\x00",
@@ -1241,6 +1242,8 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 		"\x00-e\x00AAR_RETAINED_WORKSPACE=/home/node/work\x00",
 		"\x00-v\x00/work:/home/node/work\x00",
 		"\x00-v\x00/evidence:/home/node/evidence:ro\x00",
+		"\x00-e\x00AAR_TRAJECTORY_WORKSPACE=/aar-trajectory\x00",
+		"\x00-v\x00/trajectory:/aar-trajectory/.openclaw/trajectory-exports\x00",
 		"\x00-w\x00/home/node/work\x00",
 	} {
 		if !strings.Contains(joined, want) {
@@ -1429,15 +1432,18 @@ func TestOpenClawAgentCommandPreservesFailureStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, script := range map[string]string{
-		"openclaw": "#!/bin/sh\nif [ \"$1\" = mcp ]; then exit 0; fi\nprintf 'fatal agent error\\n' >&2\nexit 7\n",
+		"openclaw": "#!/bin/sh\nif [ \"$1\" = mcp ]; then exit 0; fi\nif [ \"$1\" = sessions ]; then printf '%s\\n' \"$*\" >> \"$OPENCLAW_EXPORT_LOG\"; exit 0; fi\nprintf 'fatal agent error\\n' >&2\nexit 7\n",
 	} {
 		if err := os.WriteFile(filepath.Join(binDir, name), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
+	exportLog := filepath.Join(dir, "exports")
 	command := exec.Command("sh", "-c", openClawAgentCommand("", "", "gpt-5.5", "xhigh", 900))
 	command.Env = []string{
 		"PATH=" + binDir + ":/usr/bin:/bin",
+		"OPENCLAW_EXPORT_LOG=" + exportLog,
+		"AAR_TRAJECTORY_WORKSPACE=/aar-trajectory",
 		"AAR_RETAINED_WORKSPACE=/work",
 		"AAR_MCP_NAME=court",
 		"AAR_MCP_JSON={}",
@@ -1454,6 +1460,22 @@ func TestOpenClawAgentCommandPreservesFailureStatus(t *testing.T) {
 	}
 	if !strings.Contains(string(output), "fatal agent error") {
 		t.Fatalf("output = %q", output)
+	}
+	assertOpenClawExports(t, exportLog, "attempt-1")
+}
+
+func assertOpenClawExports(t *testing.T, exportLog string, outputs ...string) {
+	t.Helper()
+	raw, err := os.ReadFile(exportLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want []string
+	for _, output := range outputs {
+		want = append(want, "sessions export-trajectory --session-key agent:main:quick:case:run:plaintiff --workspace /aar-trajectory --output "+output)
+	}
+	if got := strings.Split(strings.TrimSpace(string(raw)), "\n"); !slices.Equal(got, want) {
+		t.Fatalf("OpenClaw trajectory exports = %q, want %q", got, want)
 	}
 }
 
@@ -1476,6 +1498,10 @@ func TestOpenClawAgentCommandRetriesModelTimeout(t *testing.T) {
 			for name, script := range map[string]string{
 				"openclaw": `#!/bin/sh
 if [ "$1" = mcp ]; then
+    exit 0
+fi
+if [ "$1" = sessions ]; then
+    printf '%s\n' "$*" >> "$OPENCLAW_EXPORT_LOG"
     exit 0
 fi
 attempt=0
@@ -1501,6 +1527,8 @@ exit 9
 			command.Env = []string{
 				"PATH=" + binDir + ":/usr/bin:/bin",
 				"OPENCLAW_ATTEMPT_LOG=" + attemptLog,
+				"OPENCLAW_EXPORT_LOG=" + filepath.Join(dir, "exports"),
+				"AAR_TRAJECTORY_WORKSPACE=/aar-trajectory",
 				"OPENCLAW_SUCCEEDING_ATTEMPT=" + test.succeedingAttempt,
 				"AAR_OPENCLAW_AGENT_ATTEMPTS=2",
 				"AAR_RETAINED_WORKSPACE=/work",
@@ -1527,6 +1555,7 @@ exit 9
 			if got := strings.TrimSpace(string(raw)); got != "2" {
 				t.Fatalf("OpenClaw attempts = %q, want 2", got)
 			}
+			assertOpenClawExports(t, filepath.Join(dir, "exports"), "attempt-1", "attempt-2")
 			if !strings.Contains(string(output), "recoverable model transport error; retrying") {
 				t.Fatalf("output = %q", output)
 			}
@@ -1821,4 +1850,128 @@ func fakeContainerRuntime(t *testing.T, exitCode int, output string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestExportOpenClawTrajectory(t *testing.T) {
+	tests := []struct {
+		name    string
+		script  string
+		wantErr string
+	}{
+		{name: "running container", script: "exit 0"},
+		{name: "stopped container", script: "printf 'Error response from daemon: container abc is not running\\n' >&2\nexit 1"},
+		{name: "removed container", script: "printf 'Error response from daemon: No such container: aar-case-plaintiff\\n' >&2\nexit 1"},
+		{name: "export failure", script: "printf 'session not found\\n' >&2\nexit 1", wantErr: "export OpenClaw trajectory from aar-case-plaintiff: exit status 1: session not found"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			argsLog := filepath.Join(dir, "args")
+			docker := filepath.Join(dir, "docker")
+			script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsLog + "\n" + test.script + "\n"
+			if err := os.WriteFile(docker, []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			err := exportOpenClawTrajectory(docker, "aar-case-plaintiff")
+			if test.wantErr == "" && err != nil {
+				t.Fatalf("exportOpenClawTrajectory() error = %v", err)
+			}
+			if test.wantErr != "" && (err == nil || err.Error() != test.wantErr) {
+				t.Fatalf("exportOpenClawTrajectory() error = %v, want %q", err, test.wantErr)
+			}
+			raw, err := os.ReadFile(argsLog)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := "exec\naar-case-plaintiff\nsh\n-c\nopenclaw sessions export-trajectory --session-key \"$AAR_SESSION_KEY\" --workspace \"$AAR_TRAJECTORY_WORKSPACE\" --output stop >/dev/null\n"
+			if string(raw) != want {
+				t.Fatalf("docker arguments = %q, want %q", raw, want)
+			}
+		})
+	}
+}
+
+func TestCancelExportsRunningOpenClawTrajectory(t *testing.T) {
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "docker.log")
+	pidPath := filepath.Join(dir, "agent.pid")
+	command := filepath.Join(dir, "docker")
+	script := `#!/bin/sh
+case "$1" in
+run)
+    for arg in "$@"; do
+        if [ "$arg" = --entrypoint ]; then
+            exit 0
+        fi
+    done
+    printf 'run\n' >> ` + logPath + `
+    echo $$ > ` + pidPath + `
+    exec sleep 60
+    ;;
+exec)
+    printf 'exec %s\n' "$2" >> ` + logPath + `
+    ;;
+container)
+    printf 'rm %s\n' "$4" >> ` + logPath + `
+    kill "$(cat ` + pidPath + `)"
+    ;;
+esac
+`
+	if err := os.WriteFile(command, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	workDir := filepath.Join(dir, "work")
+	if err := os.MkdirAll(workDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	supervisor := newTestSupervisor(t, dir, []string{"SELECTED_OPENCLAW_KEY=selected"})
+	assignment := testAssignment("plaintiff", func(context.Context, string, string) error { return nil })
+	assignment.RunID = "run-1"
+	assignment.StateDir = filepath.Join(dir, "state")
+	assignment.WorkDir = workDir
+	profile := Profile{
+		Runner: RunnerOpenClaw,
+		OpenClaw: OpenClawProfile{
+			Command:             command,
+			Image:               "openclaw-image",
+			Model:               "gpt-5.5",
+			Thinking:            "xhigh",
+			AgentTimeoutSeconds: 900,
+			Auth: OpenClawAuth{
+				Mode:      OpenClawAuthAPIKey,
+				APIKeyEnv: "SELECTED_OPENCLAW_KEY",
+			},
+		},
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := supervisor.Start(ctx, profile, assignment); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, err := os.Stat(pidPath); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("OpenClaw container command did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	stopErr := supervisor.Stop()
+	raw, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := safeName(supervisor.runtime.ContainerPrefix + "-" + assignment.CaseID + "-" + assignment.RoleID)
+	if want := "run\nexec " + name + "\nrm " + name + "\n"; string(raw) != want {
+		t.Fatalf("docker calls = %q, want %q; stop error = %v", raw, want, stopErr)
+	}
+	if info, err := os.Stat(filepath.Join(supervisor.runtime.LogsDir, "openclaw-plaintiff-trajectory")); err != nil || !info.IsDir() {
+		t.Fatalf("OpenClaw trajectory directory: %v", err)
+	}
+	if stopErr != nil {
+		t.Fatalf("Stop() error = %v", stopErr)
+	}
 }

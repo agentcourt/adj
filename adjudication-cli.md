@@ -410,7 +410,7 @@ The run output directory contains common request and management records beside t
 | `run.json` | Live common result and management record, replaced atomically through terminal publication. |
 | `events.ndjson` | Common dispatch, import, startup, and terminal events. |
 | `core/` | Complete native record written by the selected core procedure. |
-| `logs/` | Captured core and participant standard streams. |
+| `logs/` | Captured core and participant standard streams, and for each OpenClaw lawyer the session transcripts in `logs/openclaw-ROLE-trajectory/`. |
 | `work/ROLE/` | Per-run participant working directories. |
 
 The native `arbd`, `arb`, and `adc` records retain their state, certificate, evidence, transcript, digest, and work-note files beneath `core/`.  Simple writes its imported documents, request, raw and normalized response, decision, state, transcript, digest, events, and run result there.  Quick writes its imported documents, runtime record, ordered events, private lawyer notes, arguments, council votes, and run result there.  Participant standard streams under `logs/` preserve each runner's emitted search events.  Formal Pi council and juror provider calls use the request logs named above.  Relied-on source URLs and retrieval dates belong in Quick work notes and arguments.  A result is terminal after `adjudicate` reconciles the native record and writes the common `run.json` atomically.

@@ -36,10 +36,16 @@ const (
 	openClawCleanupWorkspace   = "/aar-retained-work"
 	OpenClawWorkspacePath      = "/home/node/work"
 	OpenClawEvidencePath       = "/home/node/evidence"
-	piContainerState           = "/home/user/state"
-	PiWorkspacePath            = "/home/user/work"
-	PiEvidencePath             = "/home/user/evidence"
-	stopWait                   = 30 * time.Second
+	// openClawTrajectoryWorkspace is the workspace that OpenClaw trajectory
+	// exports name.  OpenClaw writes each export under
+	// <workspace>/.openclaw/trajectory-exports, which the container mounts
+	// from logs/openclaw-ROLE-trajectory.
+	openClawTrajectoryWorkspace  = "/aar-trajectory"
+	openClawTrajectoryExportWait = 2 * time.Minute
+	piContainerState             = "/home/user/state"
+	PiWorkspacePath              = "/home/user/work"
+	PiEvidencePath               = "/home/user/evidence"
+	stopWait                     = 30 * time.Second
 	// maxPiContinuations bounds the continued sessions of one Pi lawyer.
 	maxPiContinuations = 3
 )
@@ -152,14 +158,15 @@ type processRecord struct {
 }
 
 type containerStop struct {
-	command     string
-	name        string
-	processName string
-	done        chan struct{}
-	once        sync.Once
-	mu          sync.Mutex
-	started     bool
-	err         error
+	command      string
+	name         string
+	processName  string
+	beforeRemove func() error
+	done         chan struct{}
+	once         sync.Once
+	mu           sync.Mutex
+	started      bool
+	err          error
 }
 
 type processExit struct {
@@ -200,6 +207,7 @@ type processStartOptions struct {
 	roleID           string
 	verifyExit       func(context.Context, string, string) error
 	afterExit        func() error
+	beforeRemove     func() error
 	cleanup          func() error
 	markSuccessful   func() error
 	markUnsuccessful func() error
@@ -582,7 +590,11 @@ func (s *Supervisor) startOpenClaw(ctx context.Context, profile OpenClawProfile,
 	}
 	hostUID := os.Geteuid()
 	hostGID := os.Getegid()
-	args := openClawContainerArgs(profile, name, workDir, evidenceDir)
+	trajectoryDir := filepath.Join(s.runtime.LogsDir, "openclaw-"+assignment.RoleID+"-trajectory")
+	if err := os.MkdirAll(trajectoryDir, 0o700); err != nil {
+		return nil, fmt.Errorf("create OpenClaw trajectory directory: %w", err)
+	}
+	args := openClawContainerArgs(profile, name, workDir, evidenceDir, trajectoryDir)
 	args = append(args, authArgs...)
 	args = mcpCommandContainerArgs(args, baseEnvironment)
 	for _, variable := range []string{"AAR_MCP_NAME", "AAR_MCP_JSON", "AAR_SESSION_KEY", "AAR_ASSIGNMENT", "AAR_PRINCIPAL"} {
@@ -603,7 +615,13 @@ func (s *Supervisor) startOpenClaw(ctx context.Context, profile OpenClawProfile,
 		roleID:     assignment.RoleID,
 		verifyExit: assignment.VerifyExit,
 		afterExit: func() error {
-			return restoreOpenClawWorkspaceOwnership(profile.Command, profile.Image, workDir, hostUID, hostGID)
+			return errors.Join(
+				restoreOpenClawWorkspaceOwnership(profile.Command, profile.Image, workDir, hostUID, hostGID),
+				restoreOpenClawWorkspaceOwnership(profile.Command, profile.Image, trajectoryDir, hostUID, hostGID),
+			)
+		},
+		beforeRemove: func() error {
+			return exportOpenClawTrajectory(profile.Command, name)
 		},
 		cleanup: cleanup,
 		participant: &runstate.ParticipantStart{
@@ -664,7 +682,7 @@ func validateOpenClawProfile(profile OpenClawProfile, baseEnv []string) error {
 	return nil
 }
 
-func openClawContainerArgs(profile OpenClawProfile, name, workDir, evidenceDir string) []string {
+func openClawContainerArgs(profile OpenClawProfile, name, workDir, evidenceDir, trajectoryDir string) []string {
 	args := []string{"run", "--rm", "--name", name, "--user", "0:0"}
 	if profile.Network != "" {
 		args = append(args, "--network", profile.Network)
@@ -677,13 +695,32 @@ func openClawContainerArgs(profile OpenClawProfile, name, workDir, evidenceDir s
 		"-e", "OPENCLAW_STATE_DIR="+openClawContainerState,
 		"-e", "OPENCLAW_CONFIG_PATH="+openClawContainerConfig,
 		"-e", "AAR_RETAINED_WORKSPACE="+OpenClawWorkspacePath,
+		"-e", "AAR_TRAJECTORY_WORKSPACE="+openClawTrajectoryWorkspace,
 		"-v", workDir+":"+OpenClawWorkspacePath,
+		"-v", trajectoryDir+":"+openClawTrajectoryWorkspace+"/.openclaw/trajectory-exports",
 		"-w", OpenClawWorkspacePath,
 	)
 	if evidenceDir != "" {
 		args = append(args, "-v", evidenceDir+":"+OpenClawEvidencePath+":ro")
 	}
 	return args
+}
+
+// exportOpenClawTrajectory exports a running OpenClaw lawyer's session to its
+// trajectory directory before the supervisor removes the container.
+func exportOpenClawTrajectory(command, name string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), openClawTrajectoryExportWait)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, command, "exec", name, "sh", "-c",
+		`openclaw sessions export-trajectory --session-key "$AAR_SESSION_KEY" --workspace "$AAR_TRAJECTORY_WORKSPACE" --output stop >/dev/null`).CombinedOutput()
+	if err == nil {
+		return nil
+	}
+	message := strings.TrimSpace(string(out))
+	if containerRemovalMissingOutput(message) || strings.Contains(strings.ToLower(message), "is not running") {
+		return nil
+	}
+	return fmt.Errorf("export OpenClaw trajectory from %s: %w: %s", name, err, message)
 }
 
 func restoreOpenClawWorkspaceOwnership(command, image, workDir string, hostUID, hostGID int) error {
@@ -915,13 +952,13 @@ fi
 aar_openclaw_agent_attempt=1
 while :; do
     aar_openclaw_err="/tmp/aar-openclaw-agent-$aar_openclaw_agent_attempt.stderr"
-    if openclaw agent --local --model %q --thinking %q --timeout %d --session-key "$AAR_SESSION_KEY" --message "$AAR_ASSIGNMENT" --json 2>"$aar_openclaw_err"; then
-        cat "$aar_openclaw_err" >&2
-        exit 0
-    else
-        aar_openclaw_status=$?
-    fi
+    aar_openclaw_status=0
+    openclaw agent --local --model %q --thinking %q --timeout %d --session-key "$AAR_SESSION_KEY" --message "$AAR_ASSIGNMENT" --json 2>"$aar_openclaw_err" || aar_openclaw_status=$?
     cat "$aar_openclaw_err" >&2
+    openclaw sessions export-trajectory --session-key "$AAR_SESSION_KEY" --workspace "$AAR_TRAJECTORY_WORKSPACE" --output "attempt-$aar_openclaw_agent_attempt" >/dev/null
+    if [ "$aar_openclaw_status" -eq 0 ]; then
+        exit 0
+    fi
     if [ "$aar_openclaw_agent_attempt" -ge "$aar_openclaw_agent_attempts" ]; then
         exit "$aar_openclaw_status"
     fi
@@ -957,10 +994,11 @@ func (s *Supervisor) startProcess(ctx context.Context, name, kind, command strin
 	var stop *containerStop
 	if strings.TrimSpace(stopName) != "" {
 		stop = &containerStop{
-			command:     command,
-			name:        stopName,
-			processName: name,
-			done:        make(chan struct{}),
+			command:      command,
+			name:         stopName,
+			processName:  name,
+			beforeRemove: options.beforeRemove,
+			done:         make(chan struct{}),
 		}
 	}
 	cmd := exec.CommandContext(ctx, command, args...)
@@ -1474,7 +1512,11 @@ func (s *containerStop) stop() error {
 		s.started = true
 		s.mu.Unlock()
 
-		err := removeNamedContainer(s.command, s.name, s.processName)
+		var err error
+		if s.beforeRemove != nil {
+			err = s.beforeRemove()
+		}
+		err = errors.Join(err, removeNamedContainer(s.command, s.name, s.processName))
 		s.mu.Lock()
 		s.err = err
 		close(s.done)
