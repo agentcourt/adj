@@ -105,11 +105,11 @@ func promptSections(values []string) string {
 	return strings.Join(values, "\n\n")
 }
 
-func promptJSON(value map[string]any) string {
+func promptJSON(value map[string]any) (string, error) {
 	if len(value) == 0 {
-		return "{}"
+		return "{}", nil
 	}
-	return marshalString(value)
+	return encodeJSON(value)
 }
 
 func passAction(mayPass bool) string {

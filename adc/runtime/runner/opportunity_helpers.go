@@ -18,7 +18,11 @@ func (r *Runner) legalToolSchemaLines(allowedTools []string) ([]string, error) {
 		if schema == nil {
 			continue
 		}
-		lines = append(lines, "- "+toolName+": "+marshalString(schema))
+		encoded, err := encodeJSON(schema)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, "- "+toolName+": "+encoded)
 	}
 	return lines, nil
 }

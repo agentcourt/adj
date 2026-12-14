@@ -2,18 +2,28 @@ package runner
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"sort"
-	"strconv"
 	"strings"
 )
 
-func marshalString(v any) string {
+func encodeJSON(v any) (string, error) {
 	raw, err := json.Marshal(v)
 	if err != nil {
-		return `{"ok":false,"error":` + strconv.Quote("encode JSON: "+err.Error()) + `}`
+		return "", fmt.Errorf("encode JSON: %w", err)
 	}
-	return string(raw)
+	return string(raw), nil
+}
+
+// functionCallOutput returns the Responses API input item that returns a
+// tool result to the model.
+func functionCallOutput(callID string, result any) (map[string]any, error) {
+	output, err := encodeJSON(result)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"type": "function_call_output", "call_id": callID, "output": output}, nil
 }
 
 func contains(items []string, target string) bool {

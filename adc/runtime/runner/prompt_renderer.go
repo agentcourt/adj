@@ -175,12 +175,16 @@ func (p *PromptRenderer) RenderSystemPrompt(role spec.RoleSpec, view map[string]
 	if p == nil || p.prompts == nil {
 		return "", fmt.Errorf("ADC prompt renderer is nil")
 	}
+	encodedView, err := encodeJSON(view)
+	if err != nil {
+		return "", err
+	}
 	return p.prompts.Render(adcprompts.RuntimeSystemID, map[string]string{
 		"{{ROLE}}":            strings.TrimSpace(role.Name),
 		"{{PREAMBLE}}":        promptValue(role.PromptPreamble),
 		"{{INSTRUCTIONS}}":    promptValue(role.Instructions),
 		"{{ALLOWED_ACTIONS}}": promptList(role.EffectiveAllowedActions()),
-		"{{VIEW}}":            marshalString(view),
+		"{{VIEW}}":            encodedView,
 	})
 }
 
@@ -188,13 +192,17 @@ func (p *PromptRenderer) RenderOpportunityPrompt(role spec.RoleSpec, opportunity
 	if p == nil || p.prompts == nil {
 		return "", fmt.Errorf("ADC prompt renderer is nil")
 	}
+	constraints, err := promptJSON(opportunity.Constraints)
+	if err != nil {
+		return "", err
+	}
 	return p.prompts.Render(adcprompts.RuntimeOpportunityID, map[string]string{
 		"{{ACTOR_MESSAGE}}":   promptValue(opportunity.ActorMessage),
 		"{{OBJECTIVE}}":       promptValue(opportunity.Objective),
 		"{{PHASE}}":           promptValue(opportunity.Phase),
 		"{{ALLOWED_ACTIONS}}": promptList(opportunity.AllowedTools),
 		"{{REFERENCE_TOOLS}}": promptList(referenceToolsForRole(role)),
-		"{{CONSTRAINTS}}":     promptJSON(opportunity.Constraints),
+		"{{CONSTRAINTS}}":     constraints,
 		"{{PASS_ACTION}}":     passAction(opportunity.MayPass),
 	})
 }

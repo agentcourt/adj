@@ -32,12 +32,16 @@ func (r *Runner) executeTurn(
 			return TurnLog{}, err
 		}
 		if turn.RequireSuccess && !hasSuccessfulResult(transcript) {
+			encoded, err := encodeJSON(transcript)
+			if err != nil {
+				return TurnLog{}, err
+			}
 			return TurnLog{}, fmt.Errorf(
 				"required deterministic turn failed turn=%d role=%s action=%s response=%s",
 				turnIndex,
 				role.Name,
 				turn.DeterministicAction.ActionType,
-				marshalString(transcript),
+				encoded,
 			)
 		}
 		return TurnLog{Role: role.Name, Prompt: turn.Prompt, Steps: steps, Transcript: transcript}, nil
@@ -99,11 +103,11 @@ func (r *Runner) executeTurn(
 					return TurnLog{}, err
 				}
 				out := malformedToolCallOutput(issue)
-				callOutputs = append(callOutputs, map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(out),
-				})
+				item, err := functionCallOutput(call.CallID, out)
+				if err != nil {
+					return TurnLog{}, err
+				}
+				callOutputs = append(callOutputs, item)
 				transcript = append(transcript, map[string]any{
 					"action":          call.Name,
 					"raw_arguments":   call.RawArguments,
@@ -115,11 +119,11 @@ func (r *Runner) executeTurn(
 			}
 			if !contains(allowed, call.Name) {
 				out := map[string]any{"ok": false, "error": "tool not allowed", "tool": call.Name}
-				callOutputs = append(callOutputs, map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(out),
-				})
+				item, err := functionCallOutput(call.CallID, out)
+				if err != nil {
+					return TurnLog{}, err
+				}
+				callOutputs = append(callOutputs, item)
 				transcript = append(transcript, map[string]any{"action": call.Name, "result": out})
 				issues = append(issues, correctionIssue{
 					Tool:  call.Name,
@@ -133,11 +137,11 @@ func (r *Runner) executeTurn(
 					"duplicate_ignored": true,
 					"tool":              call.Name,
 				}
-				callOutputs = append(callOutputs, map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(duplicate),
-				})
+				item, err := functionCallOutput(call.CallID, duplicate)
+				if err != nil {
+					return TurnLog{}, err
+				}
+				callOutputs = append(callOutputs, item)
 				transcript = append(transcript, map[string]any{"action": call.Name, "arguments": call.Arguments, "result": duplicate})
 				continue
 			}
@@ -147,11 +151,11 @@ func (r *Runner) executeTurn(
 			}
 			res := execRes.Result
 			transcript = append(transcript, map[string]any{"action": call.Name, "arguments": call.Arguments, "result": res})
-			callOutputs = append(callOutputs, map[string]any{
-				"type":    "function_call_output",
-				"call_id": call.CallID,
-				"output":  marshalString(res),
-			})
+			item, err := functionCallOutput(call.CallID, res)
+			if err != nil {
+				return TurnLog{}, err
+			}
+			callOutputs = append(callOutputs, item)
 			followupInputItems = append(followupInputItems, execRes.FollowupInputItems...)
 			if ok, _ := res["ok"].(bool); ok {
 				successfulCalls[call.Name] = true
@@ -201,11 +205,15 @@ func (r *Runner) executeTurn(
 		}
 	}
 	if turn.RequireSuccess && !hasSuccessfulResult(transcript) {
+		encoded, err := encodeJSON(transcript)
+		if err != nil {
+			return TurnLog{}, err
+		}
 		return TurnLog{}, fmt.Errorf(
 			"required turn failed turn=%d role=%s transcript=%s",
 			turnIndex,
 			role.Name,
-			marshalString(transcript),
+			encoded,
 		)
 	}
 	return TurnLog{Role: role.Name, Prompt: turn.Prompt, Steps: steps, Transcript: transcript}, nil
@@ -385,11 +393,11 @@ func (r *Runner) executeOpportunityTurn(
 					"actor_message": actorMessage,
 					"tool":          call.Name,
 				}
-				callOutputs = append(callOutputs, map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(out),
-				})
+				item, err := functionCallOutput(call.CallID, out)
+				if err != nil {
+					return TurnLog{}, err
+				}
+				callOutputs = append(callOutputs, item)
 			}
 			if err := recordCompletionResult(resp, "rejected", &issue, invalidAttempts+1); err != nil {
 				return TurnLog{}, err
@@ -423,10 +431,9 @@ func (r *Runner) executeOpportunityTurn(
 				prevID = ""
 				inputItems, err = r.restartOpportunityCorrection(conversation, role.Name, issue, opportunity, referenceTools)
 			} else {
-				callOutput := map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(malformedToolCallOutput(issue)),
+				callOutput, encodeErr := functionCallOutput(call.CallID, malformedToolCallOutput(issue))
+				if encodeErr != nil {
+					return TurnLog{}, encodeErr
 				}
 				inputItems = nextInputItems([]map[string]any{callOutput})
 				inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, issue, opportunity, referenceTools)
@@ -458,10 +465,9 @@ func (r *Runner) executeOpportunityTurn(
 				prevID = ""
 				inputItems, err = r.restartOpportunityCorrection(conversation, role.Name, issue, opportunity, referenceTools)
 			} else {
-				callOutput := map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(out),
+				callOutput, encodeErr := functionCallOutput(call.CallID, out)
+				if encodeErr != nil {
+					return TurnLog{}, encodeErr
 				}
 				inputItems = nextInputItems([]map[string]any{callOutput})
 				inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, issue, opportunity, referenceTools)
@@ -488,14 +494,13 @@ func (r *Runner) executeOpportunityTurn(
 				if err := recordCompletionResult(resp, "rejected", &issue, invalidAttempts+1); err != nil {
 					return TurnLog{}, err
 				}
-				callOutput := map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output": marshalString(map[string]any{
-						"ok":            false,
-						"error":         issue.Error,
-						"actor_message": issue.ActorMessage,
-					}),
+				callOutput, encodeErr := functionCallOutput(call.CallID, map[string]any{
+					"ok":            false,
+					"error":         issue.Error,
+					"actor_message": issue.ActorMessage,
+				})
+				if encodeErr != nil {
+					return TurnLog{}, encodeErr
 				}
 				inputItems = nextInputItems([]map[string]any{callOutput})
 				inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, issue, opportunity, referenceTools)
@@ -514,10 +519,9 @@ func (r *Runner) executeOpportunityTurn(
 			}
 			res := execRes.Result
 			transcript = append(transcript, map[string]any{"action": call.Name, "arguments": call.Arguments, "result": res})
-			callOutput := map[string]any{
-				"type":    "function_call_output",
-				"call_id": call.CallID,
-				"output":  marshalString(res),
+			callOutput, encodeErr := functionCallOutput(call.CallID, res)
+			if encodeErr != nil {
+				return TurnLog{}, encodeErr
 			}
 			inputItems = nextInputItems([]map[string]any{callOutput}, execRes.FollowupInputItems)
 			if ok, _ := res["ok"].(bool); ok {
@@ -559,10 +563,9 @@ func (r *Runner) executeOpportunityTurn(
 					prevID = ""
 					inputItems, err = r.restartOpportunityCorrection(conversation, role.Name, *issue, opportunity, referenceTools)
 				} else {
-					callOutput := map[string]any{
-						"type":    "function_call_output",
-						"call_id": call.CallID,
-						"output":  marshalString(map[string]any{"ok": false, "error": issue.Error, "actor_message": issue.ActorMessage}),
+					callOutput, encodeErr := functionCallOutput(call.CallID, map[string]any{"ok": false, "error": issue.Error, "actor_message": issue.ActorMessage})
+					if encodeErr != nil {
+						return TurnLog{}, encodeErr
 					}
 					inputItems = nextInputItems([]map[string]any{callOutput})
 					inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, *issue, opportunity, referenceTools)
@@ -595,10 +598,9 @@ func (r *Runner) executeOpportunityTurn(
 				prevID = ""
 				inputItems, err = r.restartOpportunityCorrection(conversation, role.Name, issue, opportunity, referenceTools)
 			} else {
-				callOutput := map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(acceptResp),
+				callOutput, encodeErr := functionCallOutput(call.CallID, acceptResp)
+				if encodeErr != nil {
+					return TurnLog{}, encodeErr
 				}
 				inputItems = nextInputItems([]map[string]any{callOutput})
 				inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, issue, opportunity, referenceTools)
@@ -658,10 +660,9 @@ func (r *Runner) executeOpportunityTurn(
 				prevID = ""
 				inputItems, err = r.restartOpportunityCorrection(conversation, role.Name, issue, opportunity, referenceTools)
 			} else {
-				callOutput := map[string]any{
-					"type":    "function_call_output",
-					"call_id": call.CallID,
-					"output":  marshalString(res),
+				callOutput, encodeErr := functionCallOutput(call.CallID, res)
+				if encodeErr != nil {
+					return TurnLog{}, encodeErr
 				}
 				inputItems = nextInputItems([]map[string]any{callOutput})
 				inputItems, err = r.appendOpportunityCorrection(role.Name, inputItems, issue, opportunity, referenceTools)
@@ -804,7 +805,11 @@ func (r *Runner) applyOpportunityPayloadDefaults(toolName string, arguments map[
 			continue
 		}
 		if !jsonValueEqual(got, want) {
-			conflicts = append(conflicts, fmt.Sprintf("%s=%s", key, marshalString(want)))
+			encoded, err := encodeJSON(want)
+			if err != nil {
+				return nil, nil, err
+			}
+			conflicts = append(conflicts, key+"="+encoded)
 		}
 	}
 	if len(conflicts) > 0 {

@@ -239,7 +239,11 @@ func initializeSeededCase(le lean.Engine, state map[string]any, init ReplayIniti
 		return nil, fmt.Errorf("lean initialize_case failed: %w", err)
 	}
 	if ok, _ := resp["ok"].(bool); !ok {
-		return nil, fmt.Errorf("lean initialize_case error: %s", marshalString(resp))
+		encoded, err := encodeJSON(resp)
+		if err != nil {
+			return nil, err
+		}
+		return nil, fmt.Errorf("lean initialize_case error: %s", encoded)
 	}
 	nextState, _ := resp["state"].(map[string]any)
 	if nextState == nil {

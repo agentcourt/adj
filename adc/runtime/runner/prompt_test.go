@@ -1,7 +1,6 @@
 package runner
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 
@@ -41,9 +40,11 @@ func TestEffectiveRoleTemperatureUsesJurorOverrideOnlyForJurors(t *testing.T) {
 	}
 }
 
-func TestMarshalStringReportsEncodingFailure(t *testing.T) {
-	got := marshalString(map[string]any{"unsupported": make(chan int)})
-	if !json.Valid([]byte(got)) || !strings.Contains(got, "encode JSON") {
-		t.Fatalf("marshalString = %q", got)
+func TestEncodeJSONReturnsEncodingFailure(t *testing.T) {
+	if _, err := encodeJSON(map[string]any{"unsupported": make(chan int)}); err == nil || !strings.Contains(err.Error(), "encode JSON") {
+		t.Fatalf("encodeJSON error = %v", err)
+	}
+	if _, err := functionCallOutput("call-1", map[string]any{"unsupported": make(chan int)}); err == nil {
+		t.Fatal("functionCallOutput accepted an unencodable result")
 	}
 }

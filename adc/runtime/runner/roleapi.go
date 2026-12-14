@@ -1124,6 +1124,10 @@ func (r *Runner) buildRoleAPIPrompt(role spec.RoleSpec, view map[string]any, opp
 			toolLines = append(toolLines, "- "+name+": "+description)
 		}
 	}
+	constraints, err := promptJSON(opportunity.Constraints)
+	if err != nil {
+		return "", err
+	}
 	return r.prompts.Render(adcprompts.RuntimeExternalRoleID, map[string]string{
 		"{{SYSTEM_PROMPT}}":       systemPrompt,
 		"{{OPPORTUNITY_PROMPT}}":  opportunityPrompt,
@@ -1132,7 +1136,7 @@ func (r *Runner) buildRoleAPIPrompt(role spec.RoleSpec, view map[string]any, opp
 		"{{DECISION_ATTEMPTS}}":   fmt.Sprintf("%d", attemptsMax),
 		"{{SUPPORT_BUDGET}}":      fmt.Sprintf("%d", supportBudget),
 		"{{LEGAL_TOOLS}}":         promptList(opportunity.AllowedTools),
-		"{{CONSTRAINTS}}":         promptJSON(opportunity.Constraints),
+		"{{CONSTRAINTS}}":         constraints,
 		"{{PASS_ACTION}}":         passAction(opportunity.MayPass),
 		"{{LEGAL_TOOL_SCHEMAS}}":  promptSections(legalSchemaLines),
 		"{{LEGAL_TOOL_GUIDANCE}}": promptSections(cards),
