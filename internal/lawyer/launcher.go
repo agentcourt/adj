@@ -882,6 +882,9 @@ func openClawConfigPatchCommand(providerName string, webSearch *bool) (string, e
 		plugins := patch["plugins"].(map[string]any)["entries"].(map[string]any)
 		plugins["duckduckgo"] = map[string]any{"enabled": *webSearch && provider == "anthropic"}
 		if *webSearch && provider == "openai" {
+			// openclaw agent --local runs without Codex's native tools, so hosted
+			// search reaches the lawyer only as OpenClaw's managed web_search tool.
+			search["provider"] = "codex"
 			search["openaiCodex"] = map[string]any{
 				"enabled":        true,
 				"mode":           "live",
@@ -931,12 +934,11 @@ func webSearchObservation(profile Profile, enabled *bool) *runstate.WebSearch {
 		if err != nil {
 			return observation
 		}
+		observation.Mechanism = "managed"
 		if provider == "anthropic" {
-			observation.Mechanism = "managed"
 			observation.Providers = []string{"duckduckgo"}
 		} else {
-			observation.Mechanism = "native"
-			observation.Providers = []string{"openai"}
+			observation.Providers = []string{"codex"}
 		}
 	}
 	return observation

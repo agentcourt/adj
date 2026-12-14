@@ -1148,10 +1148,11 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 			t.Fatalf("OpenClaw native search %s reset = %#v, present = %t", name, value, ok)
 		}
 	}
-	for _, name := range []string{"provider", "apiKey"} {
-		if value, ok := search[name]; !ok || value != nil {
-			t.Fatalf("OpenClaw managed search %s reset = %#v, present = %t", name, value, ok)
-		}
+	if search["provider"] != "codex" {
+		t.Fatalf("OpenClaw managed search provider = %#v", search["provider"])
+	}
+	if value, ok := search["apiKey"]; !ok || value != nil {
+		t.Fatalf("OpenClaw managed search apiKey reset = %#v, present = %t", value, ok)
 	}
 	duckDuckGo := patch["plugins"].(map[string]any)["entries"].(map[string]any)["duckduckgo"].(map[string]any)
 	if duckDuckGo["enabled"] != false {
@@ -1303,8 +1304,8 @@ func TestOpenClawSearchPatchClearsRetainedProviderState(t *testing.T) {
 	}
 	applyOpenClawConfigPatch(config, decodeOpenClawConfigPatch(t, command))
 	search := openClawSearchConfig(t, config)
-	if _, ok := search["provider"]; ok {
-		t.Fatalf("OpenAI search retained managed provider: %#v", search)
+	if search["provider"] != "codex" {
+		t.Fatalf("OpenAI search provider = %#v", search["provider"])
 	}
 	if _, ok := search["apiKey"]; ok {
 		t.Fatalf("OpenAI search retained managed credential: %#v", search)
@@ -1696,8 +1697,8 @@ func TestWebSearchObservationRecordsRunnerRoute(t *testing.T) {
 		{name: "claude", profile: Profile{Runner: RunnerClaude}, mechanism: "native", providers: []string{"anthropic"}},
 		{name: "Claude OpenRouter", profile: Profile{Runner: RunnerClaude, Headless: headless.Profile{Provider: headless.ProviderOpenRouter}}, mechanism: "gateway", providers: []string{"openrouter"}},
 		{name: "pi", profile: Profile{Runner: RunnerPi}, mechanism: "pi_web_access", providers: []string{"openai", "exa"}},
-		{name: "OpenClaw Codex", profile: Profile{Runner: RunnerOpenClaw, OpenClaw: OpenClawProfile{Auth: OpenClawAuth{Mode: OpenClawAuthCodex}}}, mechanism: "native", providers: []string{"openai"}},
-		{name: "OpenClaw API key", profile: Profile{Runner: RunnerOpenClaw, OpenClaw: OpenClawProfile{Auth: OpenClawAuth{Mode: OpenClawAuthAPIKey}}}, mechanism: "native", providers: []string{"openai"}},
+		{name: "OpenClaw Codex", profile: Profile{Runner: RunnerOpenClaw, OpenClaw: OpenClawProfile{Auth: OpenClawAuth{Mode: OpenClawAuthCodex}}}, mechanism: "managed", providers: []string{"codex"}},
+		{name: "OpenClaw API key", profile: Profile{Runner: RunnerOpenClaw, OpenClaw: OpenClawProfile{Auth: OpenClawAuth{Mode: OpenClawAuthAPIKey}}}, mechanism: "managed", providers: []string{"codex"}},
 		{name: "OpenClaw Anthropic", profile: Profile{Runner: RunnerOpenClaw, OpenClaw: OpenClawProfile{Provider: "anthropic", Auth: OpenClawAuth{Mode: OpenClawAuthAPIKey}}}, mechanism: "managed", providers: []string{"duckduckgo"}},
 	}
 	for _, test := range tests {
