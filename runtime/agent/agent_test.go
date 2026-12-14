@@ -556,7 +556,7 @@ func TestValidatePiSubscriptionCredentials(t *testing.T) {
 	}
 }
 
-func TestPiMCPConfigAuthentication(t *testing.T) {
+func TestPiMCPConfigAuthenticationAndBrowser(t *testing.T) {
 	tests := []struct {
 		name        string
 		bearerToken string
@@ -565,11 +565,11 @@ func TestPiMCPConfigAuthentication(t *testing.T) {
 		{
 			name:        "bearer token",
 			bearerToken: "court-secret",
-			want:        `{"mcpServers":{"court":{"appendStructuredContent":false,"directTools":true,"headers":{"Authorization":"Bearer court-secret"},"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
+			want:        `{"mcpServers":{"browser":{"args":["--headless","--no-sandbox","--isolated","--caps","pdf","--executable-path","/usr/bin/chromium"],"command":"playwright-mcp","directTools":true,"inheritEnv":false,"lifecycle":"lazy-keep-alive","toolPrefix":"none"},"court":{"appendStructuredContent":false,"directTools":true,"headers":{"Authorization":"Bearer court-secret"},"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
 		},
 		{
 			name: "no token",
-			want: `{"mcpServers":{"court":{"appendStructuredContent":false,"directTools":true,"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
+			want: `{"mcpServers":{"browser":{"args":["--headless","--no-sandbox","--isolated","--caps","pdf","--executable-path","/usr/bin/chromium"],"command":"playwright-mcp","directTools":true,"inheritEnv":false,"lifecycle":"lazy-keep-alive","toolPrefix":"none"},"court":{"appendStructuredContent":false,"directTools":true,"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
 		},
 	}
 	for _, test := range tests {

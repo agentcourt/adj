@@ -1071,7 +1071,7 @@ func claudeMCPConfig(server MCPServer) ([]byte, error) {
 }
 
 func piMCPConfig(server MCPServer) ([]byte, error) {
-	data, err := json.Marshal(piadapter.Config(server.Name, server.URL, server.BearerToken))
+	data, err := json.Marshal(piadapter.LawyerConfig(server.Name, server.URL, server.BearerToken))
 	if err != nil {
 		return nil, fmt.Errorf("encode Pi MCP configuration: %w", err)
 	}

@@ -1,12 +1,12 @@
 # Pi Container Image
 
-`containers/pi/` builds the local Podman image used by the ADC, ARB, AARD, and unified Quick launchers.  The image installs [Pi 1.8.0](https://www.npmjs.com/package/@earendil-works/pi-coding-agent/v/1.8.0), Pi MCP Adapter 7.0.1, and Pi Web Access 0.48.0, and uses `agentcourt-pi-sandbox` as its default name.  Each launcher starts Pi containers directly, mounts a private agent home directory, writes the applicable Pi and extension configuration there, and supplies the current role instructions.
+`containers/pi/` builds the local Podman image used by the ADC, ARB, AARD, and unified Quick launchers.  The image installs [Pi 1.8.0](https://www.npmjs.com/package/@earendil-works/pi-coding-agent/v/1.8.0), Pi MCP Adapter 7.0.1, Pi Web Access 0.48.0, [Playwright MCP 0.0.87](https://www.npmjs.com/package/@playwright/mcp/v/0.0.87), and Debian's Chromium.  It also installs `poppler-utils`, `tesseract-ocr` with English, `exiftool`, ImageMagick, `ffmpeg`, `unzip`, `p7zip`, `jq`, `file`, `xmllint`, `gnupg`, `pip`, and `venv` for lawyers' investigations.  The image uses `agentcourt-pi-sandbox` as its default name.  Each launcher starts Pi containers directly, mounts a private agent home directory, writes the applicable Pi and extension configuration there, and supplies the current role instructions.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| `Dockerfile` | Builds a local image with upstream Pi, the pinned Pi MCP adapter, pinned Pi Web Access, and runtime dependencies. |
+| `Dockerfile` | Builds a local image with upstream Pi, the pinned Pi MCP adapter, pinned Pi Web Access, pinned Playwright MCP, Chromium, and investigation programs. |
 | `build-image.sh` | Runs `podman build` for the local image. |
 
 ## Build
@@ -48,5 +48,9 @@ The generated `searchRouting.providers` value is `["openai", "exa"]`.  Pi Web Ac
 The Pi lawyer command sets `defaultTools` to `read`, `bash`, `edit`, `write`, `grep`, `find`, and `ls`, and loads the case tools as direct tools for every assignment.  Search-enabled assignments also load `web_search`, `source_check`, `fetch_content`, `get_search_content`, image handling, GitHub cloning, YouTube, video, and PDF analysis with workflow `none` and automatic browser opening disabled.  `toolActivation` is `eager`, so the search tools are available from the first request instead of after a `web_enable` call.  The launcher removes `EXA_API_KEY`, `PI_ALLOW_BROWSER_COOKIES`, and `FEYNMAN_ALLOW_BROWSER_COOKIES` from the child environment.
 
 Pi runs as container root under rootless Podman so a lawyer can install a needed program during a turn.  The retained Pi home and case workspace preserve user-installed Pi packages, skills, downloads, programs, and analysis files across later invocations, while a system package installed into the temporary container filesystem lasts for that invocation.  Canonical evidence appears through a separate read-only mount at `/home/user/evidence`.
+
+## Lawyer Browser
+
+A Pi lawyer's `mcp-adapter.json` also names the server `browser`, which runs `playwright-mcp --headless --no-sandbox --isolated --caps pdf --executable-path /usr/bin/chromium`.  The adapter registers Playwright's tools under their own `browser_*` names (`toolPrefix` `none`), starts the server on the first browser call, and keeps it running until the session ends (`lazy-keep-alive`).  `inheritEnv` is false, so the server process does not receive the lawyer's provider credentials.  The browser keeps its profile in memory, and a file the lawyer names, such as a screenshot or a saved PDF, is written relative to the case workspace.  Chromium runs without its own sandbox, and the container is the isolation boundary.  Council members and jurors receive no browser server.  An image passed with `--pi-image` must provide `playwright-mcp` and `/usr/bin/chromium` for the browser tools to load.
 
 [Pi Web Access](https://github.com/nicobailon/pi-web-access) is a third-party Pi extension and executes with the authority of the Pi process.  The Dockerfile pins its [0.48.0 npm release](https://www.npmjs.com/package/pi-web-access/v/0.48.0) by tarball URL and SHA-512 digest and disables lifecycle scripts during installation.  Pi's [package security guidance](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md#pi-packages) describes the authority granted to an installed extension.

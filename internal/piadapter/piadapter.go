@@ -30,6 +30,33 @@ func Path(agentDir string) string {
 // appendStructuredContent false stops a second copy.  An empty token omits
 // the Authorization header.
 func Config(server, url, token string) map[string]any {
+	return document(map[string]any{server: caseEntry(url, token)})
+}
+
+// BrowserServer names the Playwright MCP server in a Pi lawyer's adapter
+// configuration.
+const BrowserServer = "browser"
+
+// LawyerConfig returns Config plus the Playwright MCP server, which drives
+// the Chromium installed in adj's Pi image.  toolPrefix none keeps
+// Playwright's browser_* tool names.  lazy-keep-alive starts the server on
+// the first browser call and keeps its pages until the session ends.
+// inheritEnv false keeps provider credentials out of the server process.
+func LawyerConfig(server, url, token string) map[string]any {
+	return document(map[string]any{
+		server: caseEntry(url, token),
+		BrowserServer: map[string]any{
+			"command":     "playwright-mcp",
+			"args":        []string{"--headless", "--no-sandbox", "--isolated", "--caps", "pdf", "--executable-path", "/usr/bin/chromium"},
+			"lifecycle":   "lazy-keep-alive",
+			"directTools": true,
+			"toolPrefix":  "none",
+			"inheritEnv":  false,
+		},
+	})
+}
+
+func caseEntry(url, token string) map[string]any {
 	entry := map[string]any{
 		"url":                     url,
 		"lifecycle":               "keep-alive",
@@ -39,12 +66,16 @@ func Config(server, url, token string) map[string]any {
 	if token != "" {
 		entry["headers"] = map[string]string{"Authorization": "Bearer " + token}
 	}
+	return entry
+}
+
+func document(servers map[string]any) map[string]any {
 	return map[string]any{
 		"settings": map[string]any{
 			"allowInstall":        false,
 			"namespaceProxyTools": false,
 			"outputGuard":         map[string]any{"maxBytes": OutputMaxBytes},
 		},
-		"mcpServers": map[string]any{server: entry},
+		"mcpServers": servers,
 	}
 }
