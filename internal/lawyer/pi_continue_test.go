@@ -121,8 +121,8 @@ func TestPiLawyerContinuesAfterNormalStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	invocations := strings.Split(strings.TrimSpace(string(raw)), "\n")
-	if len(invocations) != 2 {
-		t.Fatalf("container invocations = %#v", invocations)
+	if len(invocations) != 4 || invocations[2] != "container rm -f aar-case-1-plaintiff-pi" || invocations[3] != "container rm -f aar-case-1-plaintiff-continue-1-pi" {
+		t.Fatalf("container invocations = %#v, want two runs and the removal of each container at cleanup", invocations)
 	}
 	first, second := invocations[0], invocations[1]
 	if strings.Contains(first, "--continue") || !strings.HasSuffix(first, assignment.Prompt) || !strings.Contains(first, "--name aar-case-1-plaintiff-pi ") {

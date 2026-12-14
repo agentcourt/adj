@@ -1460,7 +1460,7 @@ func stopProcess(process *processRecord) error {
 		return nil
 	}
 	if process.isExited() {
-		return collectProcessFinalization(process)
+		return errors.Join(process.containerStop.stop(), collectProcessFinalization(process))
 	}
 	var stopErr error
 	if process.containerStop != nil {

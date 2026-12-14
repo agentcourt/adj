@@ -1975,3 +1975,71 @@ esac
 		t.Fatalf("Stop() error = %v", stopErr)
 	}
 }
+
+func TestStopExportsOpenClawTrajectoryAfterClientExit(t *testing.T) {
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "docker.log")
+	command := filepath.Join(dir, "docker")
+	script := `#!/bin/sh
+case "$1" in
+run)
+    for arg in "$@"; do
+        if [ "$arg" = --entrypoint ]; then
+            exit 0
+        fi
+    done
+    printf 'run\n' >> ` + logPath + `
+    printf '%s\n' '{"meta":{"completion":{"stopReason":"stop","finishReason":"stop","refusal":false}}}'
+    ;;
+exec)
+    printf 'exec %s\n' "$2" >> ` + logPath + `
+    ;;
+container)
+    printf 'rm %s\n' "$4" >> ` + logPath + `
+    ;;
+esac
+`
+	if err := os.WriteFile(command, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	workDir := filepath.Join(dir, "work")
+	if err := os.MkdirAll(workDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	supervisor := newTestSupervisor(t, dir, []string{"SELECTED_OPENCLAW_KEY=selected"})
+	assignment := testAssignment("plaintiff", func(context.Context, string, string) error { return nil })
+	assignment.RunID = "run-1"
+	assignment.StateDir = filepath.Join(dir, "state")
+	assignment.WorkDir = workDir
+	profile := Profile{
+		Runner: RunnerOpenClaw,
+		OpenClaw: OpenClawProfile{
+			Command:             command,
+			Image:               "openclaw-image",
+			Model:               "gpt-5.5",
+			Thinking:            "xhigh",
+			AgentTimeoutSeconds: 900,
+			Auth: OpenClawAuth{
+				Mode:      OpenClawAuthAPIKey,
+				APIKeyEnv: "SELECTED_OPENCLAW_KEY",
+			},
+		},
+	}
+	if err := supervisor.Start(context.Background(), profile, assignment); err != nil {
+		t.Fatal(err)
+	}
+	if err := supervisor.Wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := supervisor.Stop(); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	raw, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := safeName(supervisor.runtime.ContainerPrefix + "-" + assignment.CaseID + "-" + assignment.RoleID)
+	if want := "run\nexec " + name + "\nrm " + name + "\n"; string(raw) != want {
+		t.Fatalf("docker calls = %q, want %q", raw, want)
+	}
+}
