@@ -146,6 +146,9 @@ func newRunnerCore(
 	court courts.Profile,
 	allowNoStorePersistence bool,
 ) (*Runner, error) {
+	if err := ValidateExternalRoles(cfg.ExternalRoles); err != nil {
+		return nil, err
+	}
 	cfg.Runtime = cfg.Runtime.Normalized()
 	cfg.ExternalRoles = append([]string(nil), cfg.ExternalRoles...)
 	cfg.PromptFiles = cloneStringMap(cfg.PromptFiles)

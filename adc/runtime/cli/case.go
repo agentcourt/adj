@@ -84,6 +84,9 @@ func RunCase(ctx context.Context, args []string, stdout io.Writer, stderr io.Wri
 	if fs.NArg() != 0 {
 		return fmt.Errorf("adc case accepts no positional arguments")
 	}
+	if err := runner.ValidateExternalRoles(externalRoles); err != nil {
+		return err
+	}
 	setFlags := make(map[string]bool)
 	fs.Visit(func(value *flag.Flag) {
 		setFlags[value.Name] = true

@@ -4,7 +4,7 @@ ADC can handle a procedural role through a direct model call or its case-owned H
 
 ## Roles
 
-Plaintiff, defendant, and juror roles can run internally or through the Role API.  Judge and clerk roles remain internal because they perform court-controlled procedural work in the current runtime.  The observer role reads status and final results without receiving authority to act.
+Plaintiff, defendant, and juror roles can run internally or through the Role API.  Judge and clerk roles remain internal because they perform court-controlled procedural work in the current runtime.  `adc case` and `adc scenario` reject `--external-role judge` and `--external-role clerk`.  The observer role reads status and final results without receiving authority to act.
 
 | Role | Procedural function |
 | --- | --- |

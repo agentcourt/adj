@@ -612,3 +612,16 @@ func testRoleAPIWithActiveTurn(t *testing.T) (*roleAPIServer, *externalOpportuni
 	api.active = turn
 	return api, turn
 }
+
+func TestValidateExternalRoles(t *testing.T) {
+	t.Parallel()
+
+	if err := ValidateExternalRoles([]string{"plaintiff", " defendant ", "juror", ""}); err != nil {
+		t.Fatalf("served roles error = %v", err)
+	}
+	for _, role := range []string{"judge", "clerk", "observer"} {
+		if err := ValidateExternalRoles([]string{"plaintiff", role}); err == nil {
+			t.Fatalf("role %s accepted", role)
+		}
+	}
+}

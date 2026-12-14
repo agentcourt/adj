@@ -71,6 +71,9 @@ func RunScenarioCase(ctx context.Context, args []string, stdout io.Writer, stder
 	if fs.NArg() != 0 {
 		return fmt.Errorf("adc scenario accepts no positional arguments")
 	}
+	if err := runner.ValidateExternalRoles(externalRoles); err != nil {
+		return err
+	}
 	if strings.TrimSpace(*scenarioPath) == "" {
 		return fmt.Errorf("--scenario is required")
 	}

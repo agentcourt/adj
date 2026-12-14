@@ -233,6 +233,19 @@ func (api *roleAPIServer) register(mux *http.ServeMux) {
 	mux.HandleFunc(roleAPIBasePath+"/fail", api.handleFail)
 }
 
+// ValidateExternalRoles accepts the roles that the Role API serves.  Judge and
+// clerk turns perform court-controlled procedural work and run internally.
+func ValidateExternalRoles(roles []string) error {
+	for _, raw := range roles {
+		switch role := strings.TrimSpace(raw); role {
+		case "", "plaintiff", "defendant", "juror":
+		default:
+			return fmt.Errorf("external role %q is not supported: the Role API serves plaintiff, defendant, and juror", role)
+		}
+	}
+	return nil
+}
+
 func externalRoleSet(roles []string) map[string]bool {
 	out := map[string]bool{}
 	for _, raw := range roles {
