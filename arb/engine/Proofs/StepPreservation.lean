@@ -342,9 +342,9 @@ theorem parseOfferedEvidenceEntry_role
   | ok rawFileId =>
       simp only [hFileId, Bind.bind, Except.bind, Pure.pure, Except.pure] at hParse
       by_cases hEmpty : trimString rawFileId = ""
-      · rw [if_pos hEmpty] at hParse
+      · rw [ite_eq_left hEmpty] at hParse
         cases hParse
-      · rw [if_neg hEmpty] at hParse
+      · rw [ite_eq_right hEmpty] at hParse
         cases hLabel : getOptionalString entry "label" with
         | error err =>
             simp only [hLabel] at hParse
@@ -1600,37 +1600,37 @@ theorem step_submit_council_vote_result
                       simp [recordCouncilVote, hClosed] at hRecord
                       cases hRecord
                   unfold recordCouncilVote at hRecord
-                  rw [if_neg (by simp [hPhase])] at hRecord
+                  rw [ite_eq_right (by simp [hPhase])] at hRecord
                   cases hKnown :
                       s.case.council_members.any (fun member => member.member_id = memberId) with
                   | false =>
-                      rw [if_pos (by simp [hKnown])] at hRecord
+                      rw [ite_eq_left (by simp [hKnown])] at hRecord
                       cases hRecord
                   | true =>
-                      rw [if_neg (by simp [hKnown])] at hRecord
+                      rw [ite_eq_right (by simp [hKnown])] at hRecord
                       cases hSeated :
                           s.case.council_members.any
                             (fun member => member.member_id = memberId && memberIsSeated member) with
                       | false =>
-                          rw [if_pos (by simp [hSeated])] at hRecord
+                          rw [ite_eq_left (by simp [hSeated])] at hRecord
                           cases hRecord
                       | true =>
-                          rw [if_neg (by simp [hSeated])] at hRecord
+                          rw [ite_eq_right (by simp [hSeated])] at hRecord
                           cases hVoteValid :
                               (trimString vote != "demonstrated" &&
                                 trimString vote != "not_demonstrated") with
                           | true =>
-                              rw [if_pos (by simp [hVoteValid])] at hRecord
+                              rw [ite_eq_left (by simp [hVoteValid])] at hRecord
                               cases hRecord
                           | false =>
-                              rw [if_neg (by simp [hVoteValid])] at hRecord
+                              rw [ite_eq_right (by simp [hVoteValid])] at hRecord
                               let votes := currentRoundVotes s.case
                               cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                               | true =>
-                                  rw [if_pos (by simp [votes, hAlready])] at hRecord
+                                  rw [ite_eq_left (by simp [votes, hAlready])] at hRecord
                                   cases hRecord
                               | false =>
-                                  rw [if_neg (by simp [votes, hAlready])] at hRecord
+                                  rw [ite_eq_right (by simp [votes, hAlready])] at hRecord
                                   exact ⟨memberId, vote, rationale, hPhase, hRecord⟩
 
 /--
@@ -1712,37 +1712,37 @@ private theorem step_submit_council_vote_details_core
                   simp [recordCouncilVote, hClosed] at hRecord
                   cases hRecord
               unfold recordCouncilVote at hRecord
-              rw [if_neg (by simp [hPhase])] at hRecord
+              rw [ite_eq_right (by simp [hPhase])] at hRecord
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRecord
+                  rw [ite_eq_left (by simp [hKnown])] at hRecord
                   cases hRecord
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRecord
+                  rw [ite_eq_right (by simp [hKnown])] at hRecord
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRecord
+                      rw [ite_eq_left (by simp [hSeated])] at hRecord
                       cases hRecord
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRecord
+                      rw [ite_eq_right (by simp [hSeated])] at hRecord
                       cases hVoteValid :
                           (trimString vote != "demonstrated" &&
                             trimString vote != "not_demonstrated") with
                       | true =>
-                          rw [if_pos (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_left (by simp [hVoteValid])] at hRecord
                           cases hRecord
                       | false =>
-                          rw [if_neg (by simp [hVoteValid])] at hRecord
+                          rw [ite_eq_right (by simp [hVoteValid])] at hRecord
                           let votes := currentRoundVotes s.case
                           cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                           | true =>
-                              rw [if_pos (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_left (by simp [votes, hAlready])] at hRecord
                               cases hRecord
                           | false =>
-                              rw [if_neg (by simp [votes, hAlready])] at hRecord
+                              rw [ite_eq_right (by simp [votes, hAlready])] at hRecord
                               have hMemberSeated :
                                   memberId ∈ councilMemberIds (seatedCouncilMembers s.case) := by
                                 rcases List.any_eq_true.mp hSeated with ⟨member, hMemberMem, hSeatPair⟩
@@ -1891,22 +1891,22 @@ theorem step_remove_council_member_result
                   simp [removeCouncilMember, hClosed] at hRemove
                   cases hRemove
               unfold removeCouncilMember at hRemove
-              rw [if_neg (by simp [hPhase])] at hRemove
+              rw [ite_eq_right (by simp [hPhase])] at hRemove
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRemove
+                  rw [ite_eq_left (by simp [hKnown])] at hRemove
                   cases hRemove
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRemove
+                  rw [ite_eq_right (by simp [hKnown])] at hRemove
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRemove
+                      rw [ite_eq_left (by simp [hSeated])] at hRemove
                       cases hRemove
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRemove
+                      rw [ite_eq_right (by simp [hSeated])] at hRemove
                       let votes := currentRoundVotes s.case
                       cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                       | true =>
@@ -1994,22 +1994,22 @@ theorem step_remove_council_member_details
                   simp [removeCouncilMember, hClosed] at hRemove
                   cases hRemove
               unfold removeCouncilMember at hRemove
-              rw [if_neg (by simp [hPhase])] at hRemove
+              rw [ite_eq_right (by simp [hPhase])] at hRemove
               cases hKnown :
                   s.case.council_members.any (fun member => member.member_id = memberId) with
               | false =>
-                  rw [if_pos (by simp [hKnown])] at hRemove
+                  rw [ite_eq_left (by simp [hKnown])] at hRemove
                   cases hRemove
               | true =>
-                  rw [if_neg (by simp [hKnown])] at hRemove
+                  rw [ite_eq_right (by simp [hKnown])] at hRemove
                   cases hSeated :
                       s.case.council_members.any
                         (fun member => member.member_id = memberId && memberIsSeated member) with
                   | false =>
-                      rw [if_pos (by simp [hSeated])] at hRemove
+                      rw [ite_eq_left (by simp [hSeated])] at hRemove
                       cases hRemove
                   | true =>
-                      rw [if_neg (by simp [hSeated])] at hRemove
+                      rw [ite_eq_right (by simp [hSeated])] at hRemove
                       let votes := currentRoundVotes s.case
                       cases hAlready : votes.any (fun existing => existing.member_id = memberId) with
                       | true =>
@@ -2100,46 +2100,46 @@ theorem failCouncilMemberOpportunity_result
           member) }
   by_cases hPhase : s.case.phase = "deliberation"
   · unfold failCouncilMemberOpportunity at hFail
-    rw [if_neg (by simp [hPhase])] at hFail
+    rw [ite_eq_right (by simp [hPhase])] at hFail
     by_cases hMemberEmpty : memberId = ""
-    · rw [if_pos hMemberEmpty] at hFail
+    · rw [ite_eq_left hMemberEmpty] at hFail
       change (throw "council opportunity failure requires member_id" :
         Except String ArbitrationState) = .ok t at hFail
       cases hFail
-    · rw [if_neg hMemberEmpty] at hFail
+    · rw [ite_eq_right hMemberEmpty] at hFail
       by_cases hReasonEmpty : reason = ""
-      · rw [if_pos hReasonEmpty] at hFail
+      · rw [ite_eq_left hReasonEmpty] at hFail
         change (throw "opportunity failure requires reason" :
           Except String ArbitrationState) = .ok t at hFail
         cases hFail
-      · rw [if_neg hReasonEmpty] at hFail
+      · rw [ite_eq_right hReasonEmpty] at hFail
         cases hKnown : s.case.council_members.any (fun member => member.member_id = memberId) with
         | false =>
-            rw [if_pos (by simp [hKnown])] at hFail
+            rw [ite_eq_left (by simp [hKnown])] at hFail
             change (throw (toString "unknown council member: " ++ toString memberId) :
               Except String ArbitrationState) = .ok t at hFail
             cases hFail
         | true =>
-            rw [if_neg (by simp [hKnown])] at hFail
+            rw [ite_eq_right (by simp [hKnown])] at hFail
             cases hSeated :
                 s.case.council_members.any
                   (fun member => member.member_id = memberId && memberIsSeated member) with
             | false =>
-                rw [if_pos (by simp [hSeated])] at hFail
+                rw [ite_eq_left (by simp [hSeated])] at hFail
                 change (throw (toString "council member is not seated: " ++
                   toString memberId) : Except String ArbitrationState) = .ok t at hFail
                 cases hFail
             | true =>
-                rw [if_neg (by simp [hSeated])] at hFail
+                rw [ite_eq_right (by simp [hSeated])] at hFail
                 let votes := currentRoundVotes s.case
                 cases hAlready : votes.any (fun vote => vote.member_id = memberId) with
                 | true =>
-                    rw [if_pos (by simp [votes, hAlready])] at hFail
+                    rw [ite_eq_left (by simp [votes, hAlready])] at hFail
                     change (throw (toString "cannot fail council member after current-round vote: " ++
                       toString memberId) : Except String ArbitrationState) = .ok t at hFail
                     cases hFail
                 | false =>
-                    rw [if_neg (by simp [votes, hAlready])] at hFail
+                    rw [ite_eq_right (by simp [votes, hAlready])] at hFail
                     have hMemberSeated :
                         memberId ∈ councilMemberIds (seatedCouncilMembers s.case) := by
                       rcases List.any_eq_true.mp hSeated with ⟨member, hMemberMem, hSeatPair⟩
@@ -2177,7 +2177,7 @@ theorem failCouncilMemberOpportunity_result
   · have hNotDelib : (s.case.phase != "deliberation") = true := by
       simpa using hPhase
     unfold failCouncilMemberOpportunity at hFail
-    rw [if_pos hNotDelib] at hFail
+    rw [ite_eq_left hNotDelib] at hFail
     change (throw "council opportunity failure is allowed only in deliberation" :
       Except String ArbitrationState) = .ok t at hFail
     cases hFail
@@ -2397,21 +2397,21 @@ theorem failOpportunity_result
                                         throw s!"unsupported opportunity failure role: {role}") =
                                   .ok t at hFail
                               by_cases hOpportunityEmpty : opportunityId = ""
-                              · rw [if_pos hOpportunityEmpty] at hFail
+                              · rw [ite_eq_left hOpportunityEmpty] at hFail
                                 cases hFail
-                              · rw [if_neg hOpportunityEmpty] at hFail
+                              · rw [ite_eq_right hOpportunityEmpty] at hFail
                                 by_cases hRoleEmpty : role = ""
-                                · rw [if_pos hRoleEmpty] at hFail
+                                · rw [ite_eq_left hRoleEmpty] at hFail
                                   cases hFail
-                                · rw [if_neg hRoleEmpty] at hFail
+                                · rw [ite_eq_right hRoleEmpty] at hFail
                                   by_cases hPhaseEmpty : phase = ""
-                                  · rw [if_pos hPhaseEmpty] at hFail
+                                  · rw [ite_eq_left hPhaseEmpty] at hFail
                                     cases hFail
-                                  · rw [if_neg hPhaseEmpty] at hFail
+                                  · rw [ite_eq_right hPhaseEmpty] at hFail
                                     by_cases hReasonEmpty : reason = ""
-                                    · rw [if_pos hReasonEmpty] at hFail
+                                    · rw [ite_eq_left hReasonEmpty] at hFail
                                       cases hFail
-                                    · rw [if_neg hReasonEmpty] at hFail
+                                    · rw [ite_eq_right hReasonEmpty] at hFail
                                       cases hNext : (nextOpportunity s).opportunity with
                                       | none =>
                                           simp only [hNext] at hFail
@@ -2421,17 +2421,17 @@ theorem failOpportunity_result
                                             Pure.pure, Except.pure] at hFail
                                           by_cases hOpportunityMismatch :
                                               opportunity.opportunity_id != opportunityId
-                                          · rw [if_pos hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_left hOpportunityMismatch] at hFail
                                             cases hFail
-                                          · rw [if_neg hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_right hOpportunityMismatch] at hFail
                                             by_cases hRoleMismatch : opportunity.role != role
-                                            · rw [if_pos hRoleMismatch] at hFail
+                                            · rw [ite_eq_left hRoleMismatch] at hFail
                                               cases hFail
-                                            · rw [if_neg hRoleMismatch] at hFail
+                                            · rw [ite_eq_right hRoleMismatch] at hFail
                                               by_cases hPhaseMismatch : opportunity.phase != phase
-                                              · rw [if_pos hPhaseMismatch] at hFail
+                                              · rw [ite_eq_left hPhaseMismatch] at hFail
                                                 cases hFail
-                                              · rw [if_neg hPhaseMismatch] at hFail
+                                              · rw [ite_eq_right hPhaseMismatch] at hFail
                                                 have hRoleMatch :
                                                     (opportunity.role != role) = false := by
                                                   simpa using hRoleMismatch
@@ -2453,16 +2453,16 @@ theorem failOpportunity_result
                                                       simp [hEq]
                                                     simp [hPhaseMatch] at hTrue
                                                 by_cases hCouncil : role = "council"
-                                                · rw [if_pos hCouncil] at hFail
+                                                · rw [ite_eq_left hCouncil] at hFail
                                                   rcases failCouncilMemberOpportunity_result s t
                                                       memberId reason opportunityId message hFail with
                                                     ⟨c1, hC1, hDelib, hSeated, hFresh, hCont⟩
                                                   exact Or.inl ⟨memberId, reason, opportunityId,
                                                     message, c1, hC1, hDelib, hSeated, hFresh, hCont⟩
-                                                · rw [if_neg hCouncil] at hFail
+                                                · rw [ite_eq_right hCouncil] at hFail
                                                   by_cases hParty :
                                                       role = "plaintiff" || role = "defendant"
-                                                  · rw [if_pos hParty] at hFail
+                                                  · rw [ite_eq_left hParty] at hFail
                                                     let failure : OpportunityFailure := {
                                                       failure_type := "opportunity_failed"
                                                       role := role
@@ -2559,7 +2559,7 @@ theorem failOpportunity_result
                                                     exact Or.inr ⟨failure, hEq, hClosedT,
                                                       hSourceNotDeliberation, hFailureType,
                                                       hFailureRole, hFailurePhase⟩
-                                                  · rw [if_neg hParty] at hFail
+                                                  · rw [ite_eq_right hParty] at hFail
                                                     cases hFail
 
 theorem failOpportunity_preserves_phaseShape

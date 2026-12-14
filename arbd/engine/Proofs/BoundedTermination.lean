@@ -419,7 +419,7 @@ theorem recordCouncilAnswer_decreases_budget
     · simp [recordCouncilAnswer, hPhase', hKnown, hSeated', hRange, hText, h,
         Bind.bind, Except.bind] at hAnswer
   simp only [recordCouncilAnswer, hPhase', hKnown, hSeated', hRange, hText, hFresh',
-    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, if_false, Bind.bind, Except.bind] at hAnswer
+    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, ite_false, Bind.bind, Except.bind] at hAnswer
   have hInfo := seated_and_fresh s.case memberId hSeated' hFresh'
   have hCapacity := answers_lt_seated_of_fresh s.case memberId hUnique hIntegrity hInfo.1 hInfo.2
   refine continueDeliberation_decreases_budget s t _ hClosed hFailed hPhase' ?_ ?_ ?_ hAnswer
@@ -492,7 +492,7 @@ theorem removeCouncilMember_decreases_budget
     · exact h
     · simp [removeCouncilMember, hPhase, hKnown, hSeated, hText, hStatus, h, Bind.bind, Except.bind] at hResult
   simp only [removeCouncilMember, hPhase, hKnown, hSeated, hText, hStatus, hFresh,
-    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, if_false, Bind.bind, Except.bind] at hResult
+    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, ite_false, Bind.bind, Except.bind] at hResult
   refine updatedCouncil_decreases_budget s t memberId
     (fun member => if member.member_id = memberId then { member with status := trimString status } else member)
     hClosed hFailed hPhase hUnique hIntegrity hSeated hFresh ?_ ?_ ?_
@@ -535,7 +535,7 @@ theorem failCouncilMemberOpportunity_decreases_budget
     · exact h
     · simp [failCouncilMemberOpportunity, hPhase, hMember, hReason, hKnown, hSeated, h, Bind.bind, Except.bind] at hResult
   simp only [failCouncilMemberOpportunity, hPhase, hMember, hReason, hKnown, hSeated, hFresh,
-    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, if_false, Bind.bind, Except.bind] at hResult
+    bne_self_eq_false, Bool.not_true, Bool.false_eq_true, ite_false, Bind.bind, Except.bind] at hResult
   refine updatedCouncil_decreases_budget s t memberId
     (fun member => if member.member_id = memberId then
       { member with
@@ -581,7 +581,7 @@ theorem opportunity_implies_positive_budget
   have hPhase : s.case.phase = "deliberation" := by
     by_cases h : s.case.phase = "deliberation"
     · exact h
-    · simp only [nextOpportunity, hClosed, hFailed, if_false,
+    · simp only [nextOpportunity, hClosed, hFailed, ite_false,
         nextOpportunityForPhase] at hOpportunity
       split at hOpportunity <;> simp_all
   cases hNext : nextCouncilMember? s.case with

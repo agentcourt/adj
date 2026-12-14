@@ -352,36 +352,36 @@ theorem recordCouncilAnswer_preserves_invariants
       caseFrameMatches caseId caption question policy catalog members t := by
   by_cases hPhase : s.case.phase = "deliberation"
   · unfold recordCouncilAnswer at hRecord
-    rw [if_neg (by simp [hPhase])] at hRecord
+    rw [ite_eq_right (by simp [hPhase])] at hRecord
     cases hKnown : s.case.council_members.any
         (fun member => member.member_id = memberId) with
     | false =>
-        rw [if_pos (by simp [hKnown])] at hRecord
+        rw [ite_eq_left (by simp [hKnown])] at hRecord
         cases hRecord
     | true =>
-        rw [if_neg (by simp [hKnown])] at hRecord
+        rw [ite_eq_right (by simp [hKnown])] at hRecord
         cases hSeated : s.case.council_members.any
             (fun member => member.member_id = memberId && memberIsSeated member) with
         | false =>
-            rw [if_pos (by simp [hSeated])] at hRecord
+            rw [ite_eq_left (by simp [hSeated])] at hRecord
             cases hRecord
         | true =>
-            rw [if_neg (by simp [hSeated])] at hRecord
+            rw [ite_eq_right (by simp [hSeated])] at hRecord
             by_cases hAnswer : answer > 100
-            · rw [if_pos hAnswer] at hRecord
+            · rw [ite_eq_left hAnswer] at hRecord
               cases hRecord
-            · rw [if_neg hAnswer] at hRecord
+            · rw [ite_eq_right hAnswer] at hRecord
               by_cases hRationale : trimString rationale = ""
-              · rw [if_pos hRationale] at hRecord
+              · rw [ite_eq_left hRationale] at hRecord
                 cases hRecord
-              · rw [if_neg hRationale] at hRecord
+              · rw [ite_eq_right hRationale] at hRecord
                 cases hPrior : (currentRoundAnswers s.case).any
                     (fun existing => existing.member_id = memberId) with
                 | true =>
-                    rw [if_pos (by simp [hPrior])] at hRecord
+                    rw [ite_eq_left (by simp [hPrior])] at hRecord
                     cases hRecord
                 | false =>
-                    rw [if_neg (by simp [hPrior])] at hRecord
+                    rw [ite_eq_right (by simp [hPrior])] at hRecord
                     let newAnswer : CouncilAnswer := {
                       member_id := memberId
                       round := s.case.deliberation_round
@@ -433,7 +433,7 @@ theorem recordCouncilAnswer_preserves_invariants
                         caseId caption question policy catalog members s t c1 hFrame
                         rfl rfl rfl hC1Frame hRecord⟩
   · unfold recordCouncilAnswer at hRecord
-    rw [if_pos (by simpa using hPhase)] at hRecord
+    rw [ite_eq_left (by simpa using hPhase)] at hRecord
     cases hRecord
 
 theorem removeCouncilMember_preserves_invariants
@@ -452,36 +452,36 @@ theorem removeCouncilMember_preserves_invariants
       caseFrameMatches caseId caption question policy catalog members t := by
   by_cases hPhase : s.case.phase = "deliberation"
   · unfold removeCouncilMember at hRemove
-    rw [if_neg (by simp [hPhase])] at hRemove
+    rw [ite_eq_right (by simp [hPhase])] at hRemove
     cases hKnown : s.case.council_members.any
         (fun member => member.member_id = memberId) with
     | false =>
-        rw [if_pos (by simp [hKnown])] at hRemove
+        rw [ite_eq_left (by simp [hKnown])] at hRemove
         cases hRemove
     | true =>
-        rw [if_neg (by simp [hKnown])] at hRemove
+        rw [ite_eq_right (by simp [hKnown])] at hRemove
         cases hSeated : s.case.council_members.any
             (fun member => member.member_id = memberId && memberIsSeated member) with
         | false =>
-            rw [if_pos (by simp [hSeated])] at hRemove
+            rw [ite_eq_left (by simp [hSeated])] at hRemove
             cases hRemove
         | true =>
-            rw [if_neg (by simp [hSeated])] at hRemove
+            rw [ite_eq_right (by simp [hSeated])] at hRemove
             by_cases hStatusEmpty : trimString status = ""
-            · rw [if_pos hStatusEmpty] at hRemove
+            · rw [ite_eq_left hStatusEmpty] at hRemove
               cases hRemove
-            · rw [if_neg hStatusEmpty] at hRemove
+            · rw [ite_eq_right hStatusEmpty] at hRemove
               by_cases hSeatedStatus : trimString status = "seated"
-              · rw [if_pos hSeatedStatus] at hRemove
+              · rw [ite_eq_left hSeatedStatus] at hRemove
                 cases hRemove
-              · rw [if_neg hSeatedStatus] at hRemove
+              · rw [ite_eq_right hSeatedStatus] at hRemove
                 cases hAnswered : (currentRoundAnswers s.case).any
                     (fun existing => existing.member_id = memberId) with
                 | true =>
-                    rw [if_pos (by simp [hAnswered])] at hRemove
+                    rw [ite_eq_left (by simp [hAnswered])] at hRemove
                     cases hRemove
                 | false =>
-                    rw [if_neg (by simp [hAnswered])] at hRemove
+                    rw [ite_eq_right (by simp [hAnswered])] at hRemove
                     let update := fun (member : CouncilMember) =>
                       if member.member_id = memberId then
                         { member with status := trimString status }
@@ -510,7 +510,7 @@ theorem removeCouncilMember_preserves_invariants
                         simp [update, hEq]
                     · simpa [update] using hRemove
   · unfold removeCouncilMember at hRemove
-    rw [if_pos (by simpa using hPhase)] at hRemove
+    rw [ite_eq_left (by simpa using hPhase)] at hRemove
     cases hRemove
 
 theorem failCouncilMemberOpportunity_preserves_invariants
@@ -530,36 +530,36 @@ theorem failCouncilMemberOpportunity_preserves_invariants
       caseFrameMatches caseId caption question policy catalog members t := by
   by_cases hPhase : s.case.phase = "deliberation"
   · unfold failCouncilMemberOpportunity at hFail
-    rw [if_neg (by simp [hPhase])] at hFail
+    rw [ite_eq_right (by simp [hPhase])] at hFail
     by_cases hMemberEmpty : memberId = ""
-    · rw [if_pos hMemberEmpty] at hFail
+    · rw [ite_eq_left hMemberEmpty] at hFail
       cases hFail
-    · rw [if_neg hMemberEmpty] at hFail
+    · rw [ite_eq_right hMemberEmpty] at hFail
       by_cases hReasonEmpty : reason = ""
-      · rw [if_pos hReasonEmpty] at hFail
+      · rw [ite_eq_left hReasonEmpty] at hFail
         cases hFail
-      · rw [if_neg hReasonEmpty] at hFail
+      · rw [ite_eq_right hReasonEmpty] at hFail
         cases hKnown : s.case.council_members.any
             (fun member => member.member_id = memberId) with
         | false =>
-            rw [if_pos (by simp [hKnown])] at hFail
+            rw [ite_eq_left (by simp [hKnown])] at hFail
             cases hFail
         | true =>
-            rw [if_neg (by simp [hKnown])] at hFail
+            rw [ite_eq_right (by simp [hKnown])] at hFail
             cases hSeated : s.case.council_members.any
                 (fun member => member.member_id = memberId && memberIsSeated member) with
             | false =>
-                rw [if_pos (by simp [hSeated])] at hFail
+                rw [ite_eq_left (by simp [hSeated])] at hFail
                 cases hFail
             | true =>
-                rw [if_neg (by simp [hSeated])] at hFail
+                rw [ite_eq_right (by simp [hSeated])] at hFail
                 cases hAnswered : (currentRoundAnswers s.case).any
                     (fun existing => existing.member_id = memberId) with
                 | true =>
-                    rw [if_pos (by simp [hAnswered])] at hFail
+                    rw [ite_eq_left (by simp [hAnswered])] at hFail
                     cases hFail
                 | false =>
-                    rw [if_neg (by simp [hAnswered])] at hFail
+                    rw [ite_eq_right (by simp [hAnswered])] at hFail
                     let update := fun (member : CouncilMember) =>
                       if member.member_id = memberId then
                         { member with
@@ -593,7 +593,7 @@ theorem failCouncilMemberOpportunity_preserves_invariants
                         simp [update, hEq]
                     · simpa [update] using hFail
   · unfold failCouncilMemberOpportunity at hFail
-    rw [if_pos (by simpa using hPhase)] at hFail
+    rw [ite_eq_left (by simpa using hPhase)] at hFail
     cases hFail
 
 theorem markCaseFailed_preserves_invariants
@@ -726,54 +726,54 @@ theorem failOpportunity_preserves_invariants
                                         throw s!"unsupported opportunity failure role: {role}") =
                                   .ok t at hFail
                               by_cases hOpportunityEmpty : opportunityId = ""
-                              · rw [if_pos hOpportunityEmpty] at hFail
+                              · rw [ite_eq_left hOpportunityEmpty] at hFail
                                 cases hFail
                               · by_cases hRoleEmpty : role = ""
-                                · rw [if_neg hOpportunityEmpty, if_pos hRoleEmpty] at hFail
+                                · rw [ite_eq_right hOpportunityEmpty, ite_eq_left hRoleEmpty] at hFail
                                   cases hFail
                                 · by_cases hPhaseEmpty : phase = ""
-                                  · rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                      if_pos hPhaseEmpty] at hFail
+                                  · rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                      ite_eq_left hPhaseEmpty] at hFail
                                     cases hFail
                                   · by_cases hReasonEmpty : reason = ""
-                                    · rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                        if_neg hPhaseEmpty, if_pos hReasonEmpty] at hFail
+                                    · rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                        ite_eq_right hPhaseEmpty, ite_eq_left hReasonEmpty] at hFail
                                       cases hFail
                                     · cases hNext : (nextOpportunity s).opportunity with
                                       | none =>
-                                          rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                            if_neg hPhaseEmpty, if_neg hReasonEmpty] at hFail
+                                          rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                            ite_eq_right hPhaseEmpty, ite_eq_right hReasonEmpty] at hFail
                                           simp only [hNext] at hFail
                                           cases hFail
                                       | some opportunity =>
-                                          rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                            if_neg hPhaseEmpty, if_neg hReasonEmpty] at hFail
+                                          rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                            ite_eq_right hPhaseEmpty, ite_eq_right hReasonEmpty] at hFail
                                           simp only [hNext, Bind.bind, Except.bind,
                                             Pure.pure, Except.pure] at hFail
                                           by_cases hOpportunityMismatch :
                                               opportunity.opportunity_id != opportunityId
-                                          · rw [if_pos hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_left hOpportunityMismatch] at hFail
                                             cases hFail
-                                          · rw [if_neg hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_right hOpportunityMismatch] at hFail
                                             by_cases hRoleMismatch : opportunity.role != role
-                                            · rw [if_pos hRoleMismatch] at hFail
+                                            · rw [ite_eq_left hRoleMismatch] at hFail
                                               cases hFail
-                                            · rw [if_neg hRoleMismatch] at hFail
+                                            · rw [ite_eq_right hRoleMismatch] at hFail
                                               by_cases hPhaseMismatch : opportunity.phase != phase
-                                              · rw [if_pos hPhaseMismatch] at hFail
+                                              · rw [ite_eq_left hPhaseMismatch] at hFail
                                                 cases hFail
-                                              · rw [if_neg hPhaseMismatch] at hFail
+                                              · rw [ite_eq_right hPhaseMismatch] at hFail
                                                 by_cases hCouncil : role = "council"
-                                                · rw [if_pos hCouncil] at hFail
+                                                · rw [ite_eq_left hCouncil] at hFail
                                                   exact
                                                     failCouncilMemberOpportunity_preserves_invariants
                                                       caseId caption question policy catalog members
                                                       s t memberId reason opportunityId message
                                                       hShape hUnique hAnswers hFrame hFail
-                                                · rw [if_neg hCouncil] at hFail
+                                                · rw [ite_eq_right hCouncil] at hFail
                                                   by_cases hParty :
                                                       role = "plaintiff" || role = "defendant"
-                                                  · rw [if_pos hParty] at hFail
+                                                  · rw [ite_eq_left hParty] at hFail
                                                     let failure : OpportunityFailure := {
                                                       failure_type := "opportunity_failed"
                                                       role := role
@@ -794,7 +794,7 @@ theorem failOpportunity_preserves_invariants
                                                     exact markCaseFailed_preserves_invariants
                                                       caseId caption question policy catalog members
                                                       s failure hShape hUnique hAnswers hFrame
-                                                  · rw [if_neg hParty] at hFail
+                                                  · rw [ite_eq_right hParty] at hFail
                                                     cases hFail
 
 theorem stateWithCase_addFiling_preserves_caseFrameMatches
@@ -881,7 +881,7 @@ theorem recordMeritsSubmission_ok_phase
   by_cases hPhase : s.case.phase = phase
   · exact hPhase
   · unfold recordMeritsSubmission at hSubmit
-    rw [if_pos (by simpa using hPhase)] at hSubmit
+    rw [ite_eq_left (by simpa using hPhase)] at hSubmit
     cases hSubmit
 
 theorem appendSupplementalMaterials_preserves_phaseShape

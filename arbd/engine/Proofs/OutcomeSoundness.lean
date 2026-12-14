@@ -149,51 +149,51 @@ theorem failOpportunity_success_effect
                                         throw s!"unsupported opportunity failure role: {role}") =
                                   .ok t at hFail
                               by_cases hOpportunityEmpty : opportunityId = ""
-                              · rw [if_pos hOpportunityEmpty] at hFail
+                              · rw [ite_eq_left hOpportunityEmpty] at hFail
                                 cases hFail
                               · by_cases hRoleEmpty : role = ""
-                                · rw [if_neg hOpportunityEmpty, if_pos hRoleEmpty] at hFail
+                                · rw [ite_eq_right hOpportunityEmpty, ite_eq_left hRoleEmpty] at hFail
                                   cases hFail
                                 · by_cases hPhaseEmpty : phase = ""
-                                  · rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                      if_pos hPhaseEmpty] at hFail
+                                  · rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                      ite_eq_left hPhaseEmpty] at hFail
                                     cases hFail
                                   · by_cases hReasonEmpty : reason = ""
-                                    · rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                        if_neg hPhaseEmpty, if_pos hReasonEmpty] at hFail
+                                    · rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                        ite_eq_right hPhaseEmpty, ite_eq_left hReasonEmpty] at hFail
                                       cases hFail
                                     · cases hNext : (nextOpportunity s).opportunity with
                                       | none =>
-                                          rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                            if_neg hPhaseEmpty, if_neg hReasonEmpty] at hFail
+                                          rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                            ite_eq_right hPhaseEmpty, ite_eq_right hReasonEmpty] at hFail
                                           simp only [hNext] at hFail
                                           cases hFail
                                       | some opportunity =>
-                                          rw [if_neg hOpportunityEmpty, if_neg hRoleEmpty,
-                                            if_neg hPhaseEmpty, if_neg hReasonEmpty] at hFail
+                                          rw [ite_eq_right hOpportunityEmpty, ite_eq_right hRoleEmpty,
+                                            ite_eq_right hPhaseEmpty, ite_eq_right hReasonEmpty] at hFail
                                           simp only [hNext, Bind.bind, Except.bind,
                                             Pure.pure, Except.pure] at hFail
                                           by_cases hOpportunityMismatch :
                                               opportunity.opportunity_id != opportunityId
-                                          · rw [if_pos hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_left hOpportunityMismatch] at hFail
                                             cases hFail
-                                          · rw [if_neg hOpportunityMismatch] at hFail
+                                          · rw [ite_eq_right hOpportunityMismatch] at hFail
                                             by_cases hRoleMismatch : opportunity.role != role
-                                            · rw [if_pos hRoleMismatch] at hFail
+                                            · rw [ite_eq_left hRoleMismatch] at hFail
                                               cases hFail
-                                            · rw [if_neg hRoleMismatch] at hFail
+                                            · rw [ite_eq_right hRoleMismatch] at hFail
                                               by_cases hPhaseMismatch : opportunity.phase != phase
-                                              · rw [if_pos hPhaseMismatch] at hFail
+                                              · rw [ite_eq_left hPhaseMismatch] at hFail
                                                 cases hFail
-                                              · rw [if_neg hPhaseMismatch] at hFail
+                                              · rw [ite_eq_right hPhaseMismatch] at hFail
                                                 by_cases hCouncil : role = "council"
-                                                · rw [if_pos hCouncil] at hFail
+                                                · rw [ite_eq_left hCouncil] at hFail
                                                   exact Or.inr
                                                     ⟨memberId, reason, opportunityId, message, hFail⟩
-                                                · rw [if_neg hCouncil] at hFail
+                                                · rw [ite_eq_right hCouncil] at hFail
                                                   by_cases hParty :
                                                       role = "plaintiff" || role = "defendant"
-                                                  · rw [if_pos hParty] at hFail
+                                                  · rw [ite_eq_left hParty] at hFail
                                                     let failure : OpportunityFailure := {
                                                       failure_type := "opportunity_failed"
                                                       role := role
@@ -206,7 +206,7 @@ theorem failOpportunity_success_effect
                                                     }
                                                     exact Or.inl ⟨failure, by
                                                       simpa [failure] using hFail.symm⟩
-                                                  · rw [if_neg hParty] at hFail
+                                                  · rw [ite_eq_right hParty] at hFail
                                                     cases hFail
 
 end ArbdProofs

@@ -277,7 +277,7 @@ theorem remainingStepBudget_finite_bound
         s.policy.max_submitted_evidence_per_side) + 8 + s.policy.council_size := by
   by_cases hTerminal : s.case.status = "failed" || s.case.status = "closed"
   · simp [remainingStepBudget, hTerminal]
-  · simp only [remainingStepBudget, hTerminal, Bool.false_eq_true, if_false]
+  · simp only [remainingStepBudget, hTerminal, Bool.false_eq_true, ite_false]
     exact Nat.add_le_add
       (Nat.add_le_add
         (remainingSubmittedEvidenceSteps_le s)

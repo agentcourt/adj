@@ -85,9 +85,9 @@ theorem parseOfferedEvidenceEntry_phase
   | ok rawFileId =>
       simp only [hFileId, Bind.bind, Except.bind, Pure.pure, Except.pure] at hParse
       by_cases hEmpty : trimString rawFileId = ""
-      · rw [if_pos hEmpty] at hParse
+      · rw [ite_eq_left hEmpty] at hParse
         cases hParse
-      · rw [if_neg hEmpty] at hParse
+      · rw [ite_eq_right hEmpty] at hParse
         cases hLabel : getOptionalString entry "label" with
         | error err =>
             simp only [hLabel] at hParse
