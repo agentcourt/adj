@@ -1,6 +1,6 @@
 # ADC Prompt Authoring
 
-ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 212 entries comprise 68 fixed definitions, 92 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
+ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 213 entries comprise 69 fixed definitions, 92 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
 
 ## Resolution and overrides
 
@@ -63,6 +63,7 @@ Paths in this table are relative to a `--prompt-dir` directory and to the conven
 | `role.juror.runtime` | `roles/juror/runtime.md` | — |
 | `runtime.system` | `runtime/system.md` | `{{ROLE}}`, `{{PREAMBLE}}`, `{{INSTRUCTIONS}}`, `{{ALLOWED_ACTIONS}}`, `{{VIEW}}` |
 | `runtime.opportunity` | `runtime/opportunity.md` | `{{ACTOR_MESSAGE}}`, `{{OBJECTIVE}}`, `{{PHASE}}`, `{{ALLOWED_ACTIONS}}`, `{{REFERENCE_TOOLS}}`, `{{CONSTRAINTS}}`, `{{PASS_ACTION}}` |
+| `runtime.opportunity-summary` | `runtime/opportunity-summary.md` | — |
 | `runtime.juror` | `runtime/juror.md` | `{{ROLE}}`, `{{PREAMBLE}}`, `{{INSTRUCTIONS}}`, `{{ALLOWED_ACTIONS}}`, `{{JUROR_ID}}`, `{{PERSONA}}`, `{{DELIBERATION}}` |
 | `runtime.juror-deliberation` | `runtime/juror-deliberation.md` | `{{ROUND}}`, `{{TRANSCRIPT}}`, `{{JURY_INSTRUCTIONS}}`, `{{PRIOR_BALLOT}}` |
 | `runtime.turn` | `runtime/turn.md` | `{{BASE_PROMPT}}`, `{{TOOL_SCHEMAS}}`, `{{TOOL_GUIDANCE}}` |

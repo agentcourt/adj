@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	adcprompts "github.com/agentcourt/adj/adc/runtime/prompts"
 	"github.com/agentcourt/adj/adc/runtime/spec"
 )
 
@@ -235,6 +236,71 @@ func TestRoleAPISubmitDecisionPayloadAllowsAnyProperties(t *testing.T) {
 	payload, _ := properties["payload"].(map[string]any)
 	if payload["type"] != "object" || payload["additionalProperties"] != true {
 		t.Fatalf("payload schema = %#v", payload)
+	}
+}
+
+func TestSupportToolsReturnOpportunitySummary(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	turn.prompt = "full prompt"
+	hint, err := api.r.prompts.Text(adcprompts.RuntimeOpportunitySummaryID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range []string{"send_work_notes", "case_status", "no_such_tool"} {
+		response, _ := api.doLocked(roleAPIRequest{
+			CaseID:        "case-1",
+			RoleID:        "plaintiff",
+			OpportunityID: "opp-1",
+			Tool:          tool,
+			Arguments:     map[string]any{"notes": "notes"},
+		})
+		opportunity, _ := response["opportunity"].(map[string]any)
+		if opportunity["opportunity_id"] != "opp-1" || opportunity["full_opportunity"] != hint {
+			t.Fatalf("%s opportunity = %#v", tool, opportunity)
+		}
+		for _, key := range []string{"prompt", "view", "available_tool_specs", "legal_tool_specs"} {
+			if _, ok := opportunity[key]; ok {
+				t.Fatalf("%s opportunity has %s: %#v", tool, key, opportunity)
+			}
+		}
+	}
+	status, err := api.statusResponseLocked(roleAPIRequest{CaseID: "case-1", RoleID: "plaintiff"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, _ := status["opportunity"].(map[string]any)
+	if _, ok := full["available_tool_specs"]; !ok || full["prompt"] != "full prompt" {
+		t.Fatalf("full opportunity = %#v", full)
+	}
+}
+
+func TestOpportunityViewOnlyForJuror(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	payload, err := api.opportunityPayloadLocked(turn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := payload["view"]; ok {
+		t.Fatalf("plaintiff opportunity has view")
+	}
+	turn.role = spec.RoleSpec{Name: "juror"}
+	payload, err = api.opportunityPayloadLocked(turn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if payload["view"] == nil {
+		t.Fatalf("juror opportunity has no view")
+	}
+}
+
+func TestWithoutStateRemovesOnlyState(t *testing.T) {
+	resp := map[string]any{"ok": true, "result_kind": "pass_recorded", "action": nil, "state": map[string]any{"case": map[string]any{}}}
+	got := withoutState(resp)
+	if _, ok := got["state"]; ok || len(got) != 3 || got["result_kind"] != "pass_recorded" {
+		t.Fatalf("withoutState = %#v", got)
+	}
+	if _, ok := resp["state"]; !ok {
+		t.Fatalf("withoutState changed its argument")
 	}
 }
 

@@ -221,7 +221,7 @@ The Role API listens when `--caseapi-addr` supplies an address.  Every role requ
 | `POST` | `/roleapi/v1/do` | Execute a support operation, work-note submission, or legal decision. |
 | `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity. |
 
-An opportunity response identifies its id, phase, kind, time remaining, attempts remaining, and support-operation budget.  It also supplies the role prompt, role-visible case view, permitted legal tools, tool descriptions, legal-tool schemas, and support-operation schemas.  A submission must use the opportunity id from that response.  For a tool listed in `constraints.by_tool`, that entry supplies its payload constraints.  Other tools use the opportunity-level `payload_defaults` and `required_payload` fields.  An empty per-tool object imposes no fixed payload fields.
+An opportunity response identifies its id, phase, kind, time remaining, attempts remaining, and support-operation budget.  It also supplies the role prompt, permitted legal tools, tool descriptions, legal-tool schemas, and support-operation schemas.  The role-visible case view appears once: in the prompt for a lawyer or judge, and in the `view` field for a juror.  Support operations and work notes return a summary of the active opportunity, and `submit_decision` omits the engine case state.  A submission must use the opportunity id from that response.  For a tool listed in `constraints.by_tool`, that entry supplies its payload constraints.  Other tools use the opportunity-level `payload_defaults` and `required_payload` fields.  An empty per-tool object imposes no fixed payload fields.
 
 ```bash
 curl -sS \
