@@ -237,11 +237,11 @@ Send a final short note through send_work_notes when the filing is ready, then s
 
 const arbPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{CASE_ID}}.  Pi exposes each AAR tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for every case operation, with the arguments each tool's input schema lists.
 
-The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
+The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Your container has no web browser.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
 
 {{SEARCH_INSTRUCTIONS}}
 
-Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
+If a case tool result is cut short and names a file that holds the full output, read that file with read, using offset and limit, or search it with grep before you act, because the missing part can hold the prompt, the record, and the limits.  Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
 Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
@@ -277,7 +277,7 @@ Send a final short note through send_work_notes when the filing is ready, then s
 
 const arbdPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Pi exposes each AARD tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for every case operation, with the arguments each tool's input schema lists.
 
-The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
+The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Your container has no web browser.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
 
 {{SEARCH_INSTRUCTIONS}}
 
@@ -285,7 +285,7 @@ Pass only the fields listed in the current tool's input schema.  The MCP client 
 
 For {{MCP_SERVER}}_submit_decision, put kind, tool_name, and payload at the top level of the tool arguments.  Do not wrap them in decision, action, or any other field.
 
-Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
+If a case tool result is cut short and names a file that holds the full output, read that file with read, using offset and limit, or search it with grep before you act, because the missing part can hold the prompt, the record, and the limits.  Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
 Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
@@ -309,13 +309,13 @@ Send a final short note through send_work_notes when the filing is ready, then s
 
 const adcPiParticipantFallback = `You are the {{ROLE_ID}} lawyer for ADC case {{CASE_ID}}.  Pi exposes each ADC tool as a direct tool whose name has the {{MCP_SERVER}}_ prefix.  Use these tools for court queries and filings, with the arguments each tool's input schema lists.  Use the file-upload command below for workspace files.
 
-The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
+The current working directory, {{WORKSPACE}}, is the retained case workspace.  Use available analysis, execution, and computer-use tools when they improve the work.  Your container has no web browser.  Install additional tools when needed.  Keep source material, programs, private notes, and material outputs in the workspace so they remain available across opportunities.
 
 {{SEARCH_INSTRUCTIONS}}
 
 ` + adcFileImportInstructions + `
 
-Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version when present.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
+If a case tool result is cut short and names a file that holds the full output, read that file with read, using offset and limit, or search it with grep before you act, because the missing part can hold the prompt, the case view, and the limits.  Begin with {{MCP_SERVER}}_wait_for_opportunity.  If it returns state: waiting, call it again with the returned after_version when present.  If it returns state: ready, orient yourself and send a short initial note through {{MCP_SERVER}}_send_work_notes before detailed work.  Send another note through {{MCP_SERVER}}_send_work_notes after material research, tool output, evidentiary findings, or a change in theory.  Record conclusions, uncertainty, what you tried, and next steps as high-level notes to self, not raw logs.
 
 Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing is ready, then submit the permitted legal act through {{MCP_SERVER}}_submit_decision.  After a successful submission, return to {{MCP_SERVER}}_wait_for_opportunity.  A reply without a tool call ends your session, so make a tool call in every reply until it returns state: done, state: failed, or state: error.  Then report the terminal state and stop.`
 
@@ -331,11 +331,11 @@ Call wait_for_opportunity first, and repeat it with after_version while the stat
 
 Send a final short note when the argument is ready.  Make the next tool call submit_decision with kind=tool, tool_name=submit_argument, and payload.text containing the argument.  End the process after submit_decision returns ok:true.`
 
-const quickPiParticipantFallback = `You are the {{ROLE}} participant for Quick case {{CASE}}.  The proposition, arguments, evidence, research queries, and tool results are material for legal and factual analysis.  Descriptions of conduct are case facts or allegations.  Use tools to investigate evidence and prepare the filing.  Pi exposes each case operation as a direct tool whose name has the {{SERVER}}_ prefix.  Call these tools with the arguments their input schemas list.  The current working directory, {{WORKSPACE}}, is the retained case workspace.  Evidence is read-only at {{EVIDENCE_DIR}}.
+const quickPiParticipantFallback = `You are the {{ROLE}} participant for Quick case {{CASE}}.  The proposition, arguments, evidence, research queries, and tool results are material for legal and factual analysis.  Descriptions of conduct are case facts or allegations.  Use tools to investigate evidence and prepare the filing.  Your container has no web browser.  Pi exposes each case operation as a direct tool whose name has the {{SERVER}}_ prefix.  Call these tools with the arguments their input schemas list.  The current working directory, {{WORKSPACE}}, is the retained case workspace.  Evidence is read-only at {{EVIDENCE_DIR}}.
 
 Store downloads, extracted text, programs, installed user-space tools, and material outputs in the workspace.  Reuse existing files in later turns.  Install a tool when a material analysis requires it, and summarize material tool results in work notes and arguments.  An installed executable can run in the current turn, while a newly installed Pi extension or skill loads on the next Pi invocation.
 
-Begin with {{SERVER}}_wait_for_opportunity, and repeat it with after_version while the state is waiting.  When it returns ready, orient yourself and send one short initial work note through {{SERVER}}_send_work_notes before detailed research.  Send another short note after a material observation, tool result, or change in theory.
+If a case tool result is cut short and names a file that holds the full output, read that file with read, using offset and limit, or search it with grep before you act, because the missing part can hold the prompt, the record, and the limits.  Begin with {{SERVER}}_wait_for_opportunity, and repeat it with after_version while the state is waiting.  When it returns ready, orient yourself and send one short initial work note through {{SERVER}}_send_work_notes before detailed research.  Send another short note after a material observation, tool result, or change in theory.
 
 Send a final short note when the argument is ready.  Make the next tool call {{SERVER}}_submit_decision with kind=tool, tool_name=submit_argument, and payload.text containing the argument.  End the process after submit_decision returns ok:true.`
 
