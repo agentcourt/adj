@@ -1055,14 +1055,13 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 	model, err := writePiConfig(home, activeJurorOpportunity{
 		jurorTurn:   jurorTurn{principalID: "J1"},
 		requestSpec: &spec,
-	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "adc", "http://host/mcp", "adjmcp1.test.signature")
+	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "adc", "http://host/mcp", "adjmcp1.test.signature", 900*time.Second)
 	if err != nil {
 		t.Fatalf("writePiConfig: %v", err)
 	}
 	if model != "adj-model-1" {
 		t.Fatalf("model = %q", model)
 	}
-
 	models := readJSONMap(t, filepath.Join(home, ".pi", "agent", "models.json"))
 	provider := models["providers"].(map[string]any)["adj"].(map[string]any)
 	if provider["baseUrl"] != "http://127.0.0.1:18888/v1" || provider["apiKey"] != "$ADJ_MODEL_API_KEY" {
@@ -1110,6 +1109,9 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 	settings := readJSONMap(t, filepath.Join(home, ".pi", "agent", "settings.json"))
 	if extensions := settings["extensions"].([]any); len(extensions) != 1 || extensions[0] != "-builtin:mcp" {
 		t.Fatalf("Pi settings extensions = %#v", settings["extensions"])
+	}
+	if settings["httpIdleTimeoutMs"] != float64(900000) {
+		t.Fatalf("Pi httpIdleTimeoutMs = %#v", settings["httpIdleTimeoutMs"])
 	}
 	if server["headers"].(map[string]any)["Authorization"].(string) != "Bearer adjmcp1.test.signature" {
 		t.Fatalf("MCP auth header = %#v", server["headers"])

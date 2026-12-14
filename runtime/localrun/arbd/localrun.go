@@ -542,8 +542,15 @@ func Run(ctx context.Context, opts Options) (result Result, err error) {
 	}
 }
 
+// modelTimeout bounds one upstream model request in the local gateway.  Pi's
+// httpIdleTimeoutMs uses the same value, because the gateway writes no byte
+// of a response until the upstream request completes.
+func (s *runState) modelTimeout() time.Duration {
+	return time.Duration(s.opts.CouncilTimeoutSeconds) * time.Second
+}
+
 func (s *runState) startModelServer(roster []councilRosterEntry) error {
-	executor, err := modelgateway.NewWithEnvironment(time.Duration(s.opts.CouncilTimeoutSeconds)*time.Second, 4, s.opts.CoreEnvironment)
+	executor, err := modelgateway.NewWithEnvironment(s.modelTimeout(), 4, s.opts.CoreEnvironment)
 	if err != nil {
 		return fmt.Errorf("create council model executor: %w", err)
 	}
@@ -2069,7 +2076,7 @@ func (s *runState) prepareCouncilHome(entry councilRosterEntry, spec modelreques
 	}
 	s.trackSecretFile(piadapter.Path(filepath.Join(home, ".pi", "agent")))
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
-	configuredModel, err := writePiConfig(home, entry, spec, s.modelServer.URL()+"/v1", binding, server, mcpURL, capability)
+	configuredModel, err := writePiConfig(home, entry, spec, s.modelServer.URL()+"/v1", binding, server, mcpURL, capability, s.modelTimeout())
 	if err != nil {
 		return "", "", err
 	}
@@ -2186,17 +2193,18 @@ func instructionValues(data instructionData) map[string]string {
 	}
 }
 
-func writePiConfig(home string, entry councilRosterEntry, spec modelrequest.Spec, modelBaseURL string, binding modelgateway.Binding, server string, mcpURL string, capability string) (string, error) {
+func writePiConfig(home string, entry councilRosterEntry, spec modelrequest.Spec, modelBaseURL string, binding modelgateway.Binding, server string, mcpURL string, capability string, httpIdleTimeout time.Duration) (string, error) {
 	model := binding.Model
 	settingsDir := filepath.Join(home, ".pi", "agent")
 	if err := os.MkdirAll(settingsDir, 0o755); err != nil {
 		return "", fmt.Errorf("create Pi settings dir: %w", err)
 	}
 	settings := map[string]any{
-		"defaultProvider": "adj",
-		"defaultModel":    model,
-		"quietStartup":    true,
-		"extensions":      []string{piadapter.BuiltinMCPDisabled},
+		"defaultProvider":   "adj",
+		"defaultModel":      model,
+		"quietStartup":      true,
+		"extensions":        []string{piadapter.BuiltinMCPDisabled},
+		"httpIdleTimeoutMs": httpIdleTimeout.Milliseconds(),
 	}
 	if err := writeJSONFile(filepath.Join(settingsDir, "settings.json"), settings); err != nil {
 		return "", err

@@ -623,8 +623,15 @@ func Run(ctx context.Context, opts Options) (result Result, err error) {
 	}
 }
 
+// modelTimeout bounds one upstream model request in the local gateway.  Pi's
+// httpIdleTimeoutMs uses the same value, because the gateway writes no byte
+// of a response until the upstream request completes.
+func (s *runState) modelTimeout() time.Duration {
+	return time.Duration(s.opts.JurorTimeoutSeconds) * time.Second
+}
+
 func (s *runState) startModelServer() error {
-	executor, err := modelgateway.NewWithEnvironment(time.Duration(s.opts.JurorTimeoutSeconds)*time.Second, 4, s.opts.CoreEnvironment)
+	executor, err := modelgateway.NewWithEnvironment(s.modelTimeout(), 4, s.opts.CoreEnvironment)
 	if err != nil {
 		return fmt.Errorf("create juror model executor: %w", err)
 	}
@@ -2240,7 +2247,7 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	}
 	s.trackSecretFile(piadapter.Path(filepath.Join(home, ".pi", "agent")))
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
-	model, err := writePiConfig(home, active, spec, s.modelServer.URL()+"/v1", binding, server, url, capability)
+	model, err := writePiConfig(home, active, spec, s.modelServer.URL()+"/v1", binding, server, url, capability, s.modelTimeout())
 	if err != nil {
 		return errors.Join(err, s.modelServer.Unbind(binding.Token))
 	}
@@ -2386,17 +2393,18 @@ func instructionValues(data instructionData) map[string]string {
 	}
 }
 
-func writePiConfig(home string, active activeJurorOpportunity, spec modelrequest.Spec, modelBaseURL string, binding modelgateway.Binding, server string, mcpURL string, capability string) (string, error) {
+func writePiConfig(home string, active activeJurorOpportunity, spec modelrequest.Spec, modelBaseURL string, binding modelgateway.Binding, server string, mcpURL string, capability string, httpIdleTimeout time.Duration) (string, error) {
 	model := binding.Model
 	settingsDir := filepath.Join(home, ".pi", "agent")
 	if err := os.MkdirAll(settingsDir, 0o755); err != nil {
 		return "", fmt.Errorf("create Pi settings dir: %w", err)
 	}
 	if err := writeJSONFile(filepath.Join(settingsDir, "settings.json"), map[string]any{
-		"defaultProvider": "adj",
-		"defaultModel":    model,
-		"quietStartup":    true,
-		"extensions":      []string{piadapter.BuiltinMCPDisabled},
+		"defaultProvider":   "adj",
+		"defaultModel":      model,
+		"quietStartup":      true,
+		"extensions":        []string{piadapter.BuiltinMCPDisabled},
+		"httpIdleTimeoutMs": httpIdleTimeout.Milliseconds(),
 	}); err != nil {
 		return "", err
 	}

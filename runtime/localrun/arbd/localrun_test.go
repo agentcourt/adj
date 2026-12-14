@@ -328,7 +328,7 @@ func TestWritePiConfigFromRosterEntry(t *testing.T) {
 	model, err := writePiConfig(home, councilRosterEntry{
 		MemberID:    "C1",
 		RequestSpec: &spec,
-	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "aard-case-C1", "http://127.0.0.1:19780/mcp", "adjmcp1.test.signature")
+	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "aard-case-C1", "http://127.0.0.1:19780/mcp", "adjmcp1.test.signature", 900*time.Second)
 	if err != nil {
 		t.Fatalf("write Pi config: %v", err)
 	}
@@ -336,6 +336,9 @@ func TestWritePiConfigFromRosterEntry(t *testing.T) {
 		t.Fatalf("model = %q", model)
 	}
 	settings := readJSONMap(t, filepath.Join(home, ".pi", "agent", "settings.json"))
+	if settings["httpIdleTimeoutMs"] != float64(900000) {
+		t.Fatalf("Pi httpIdleTimeoutMs = %#v", settings["httpIdleTimeoutMs"])
+	}
 	if settings["defaultProvider"] != "adj" || settings["defaultModel"] != "adj-model-1" {
 		t.Fatalf("settings = %#v", settings)
 	}
@@ -401,7 +404,7 @@ func TestWritePiConfigAddsDefaultMaxTokens(t *testing.T) {
 	_, err := writePiConfig(home, councilRosterEntry{
 		MemberID:    "C1",
 		RequestSpec: &spec,
-	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "aard-case-C1", "http://127.0.0.1:19780/mcp", "adjmcp1.test.signature")
+	}, spec, "http://127.0.0.1:18888/v1", modelgateway.Binding{Token: "local-token", Model: "adj-model-1"}, "aard-case-C1", "http://127.0.0.1:19780/mcp", "adjmcp1.test.signature", 900*time.Second)
 	if err != nil {
 		t.Fatalf("write Pi config: %v", err)
 	}
