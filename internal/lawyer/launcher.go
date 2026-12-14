@@ -40,8 +40,9 @@ const (
 )
 
 // DefaultOpenClawImage is the OpenClaw image for OpenClaw lawyers, pinned by
-// version and digest.
-const DefaultOpenClawImage = "ghcr.io/openclaw/openclaw:2026.12.6@sha256:6c0395d7c81417b33d9206ae9a8cfc1554923ba1018da15a4e0dc31fb8d1389a"
+// version and digest.  The -browser variant includes the Chromium that
+// OpenClaw's browser tool starts.
+const DefaultOpenClawImage = "ghcr.io/openclaw/openclaw:2026.12.6-browser@sha256:5abb5978d7225b883b66cafb81215a85334c22503166a9e556be81986559bdf6"
 
 const (
 	openClawCodexContainerHome = "/aar-codex"
@@ -864,6 +865,9 @@ func openClawConfigPatchCommand(providerName string, webSearch *bool) (string, e
 				"workspace": OpenClawWorkspacePath,
 			},
 		},
+		// The container runs as root, and Chromium refuses to start as root
+		// with its sandbox enabled.
+		"browser": map[string]any{"noSandbox": true},
 		"plugins": map[string]any{
 			"entries": map[string]any{
 				"codex": map[string]any{"enabled": true},

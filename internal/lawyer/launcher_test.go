@@ -1162,6 +1162,9 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 	if agents["workspace"] != OpenClawWorkspacePath {
 		t.Fatalf("OpenClaw workspace = %#v", agents["workspace"])
 	}
+	if browser := patch["browser"].(map[string]any); len(browser) != 1 || browser["noSandbox"] != true {
+		t.Fatalf("OpenClaw browser configuration = %#v", browser)
+	}
 	tools := patch["tools"].(map[string]any)
 	if tools["profile"] != "full" || tools["exec"].(map[string]any)["mode"] != "full" {
 		t.Fatalf("OpenClaw tool configuration = %#v", tools)
