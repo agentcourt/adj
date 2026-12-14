@@ -70,6 +70,7 @@ func writeQuickTestJSON(t *testing.T, w http.ResponseWriter, value any) {
 func TestQuickRunnerStartsLawyersSequentiallyAndMapsResult(t *testing.T) {
 	t.Setenv("QUICK_OPENROUTER_KEY", "openrouter-secret")
 	t.Setenv("QUICK_OPENAI_KEY", "openai-secret")
+	t.Setenv("PI_CONTAINER_IMAGE", "pi-test-image")
 	t.Setenv("OPENAI_API_KEY", "unselected-openai-secret")
 	recordDir := t.TempDir()
 	for _, name := range []string{"core", "logs", filepath.Join("inputs", "documents")} {
@@ -401,6 +402,9 @@ func TestQuickRunnerStartsLawyersSequentiallyAndMapsResult(t *testing.T) {
 		if _, ok := environmentValue(coreRequest.Env, name); ok {
 			t.Fatalf("core environment contains source credential name %s", name)
 		}
+	}
+	if supervisorRuntime.PiImage != "pi-test-image" {
+		t.Fatalf("Pi image = %q, want PI_CONTAINER_IMAGE", supervisorRuntime.PiImage)
 	}
 	for _, name := range []string{"QUICK_OPENAI_KEY", "QUICK_OPENROUTER_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY"} {
 		if _, ok := environmentValue(supervisorRuntime.BaseEnvironment, name); ok {

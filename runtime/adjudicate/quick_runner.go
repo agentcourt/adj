@@ -361,12 +361,16 @@ func (r QuickRunner) Run(ctx context.Context, request ProcedureRequest) (out Pro
 				return lawyerlaunch.New(runtime)
 			}
 		}
+		piImage := defaultPiImage
+		if image, ok := environmentValue(participantEnvironment, "PI_CONTAINER_IMAGE"); ok && strings.TrimSpace(image) != "" {
+			piImage = strings.TrimSpace(image)
+		}
 		supervisor, err = newSupervisor(lawyerlaunch.Runtime{
 			OutputDir:       request.RecordDir,
 			LogsDir:         request.LogsDir,
 			ContainerPrefix: "quick",
 			PodmanCommand:   defaultPodmanCommand,
-			PiImage:         defaultPiImage,
+			PiImage:         piImage,
 			BaseEnvironment: participantEnvironment,
 			Observer:        request.Observer,
 		})
