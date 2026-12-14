@@ -21,8 +21,8 @@ The current matrix marks 95 rules or rule groups.  Coverage is uneven and still 
 
 | Status | Count |
 |---|---:|
-| Done | 17 |
-| Partial | 26 |
+| Done | 16 |
+| Partial | 27 |
 | Gap | 48 |
 | Abrogated | 4 |
 
@@ -120,7 +120,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 80 | Partial | Later | Transcript generation exists; evidentiary Rule 80 framing is limited. |
 | 81 | Gap | TBD | Special applicability/removal treatment not modeled. |
 | 82 | Gap | TBD | Jurisdiction/venue boundaries not modeled. |
-| 83 | Done |  | Local-rule limits and judge overrides. |
+| 83 | Partial |  | Local-rule limits are enforced.  The engine applies judge overrides, but no opportunity offers the override action, and its tool schema does not match the engine's required fields. |
 | 84 | Abrogated |  | Matches FRCP status. |
 | 85 | Partial |  | Title present as normative text; no executable behavior. |
 | 86 | Gap | TBD | Effective-date transition regime not modeled. |
