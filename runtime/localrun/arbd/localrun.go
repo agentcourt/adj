@@ -29,6 +29,7 @@ import (
 	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
 	"github.com/agentcourt/adj/internal/mcpcap"
 	"github.com/agentcourt/adj/internal/mcpchild"
+	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
 	"github.com/agentcourt/adj/runtime/corehealth"
@@ -1582,6 +1583,7 @@ func (s *runState) startLawyer(ctx context.Context, role string, mcpPort string)
 	} else if profile.Runner == LawyerPi {
 		mcpHost = s.opts.PodmanMCPHost
 		promptID = "participant.pi"
+		server = defaultPiMCPServer
 	}
 	mcpURL := mcpEndpoint("http://" + net.JoinHostPort(mcpHost, mcpPort))
 	capability, err := s.issueMCPCapability("lawyer", role)
@@ -2053,7 +2055,7 @@ func (s *runState) prepareCouncilHome(entry councilRosterEntry, spec modelreques
 			return "", "", fmt.Errorf("Pi council model for %s changed from %s to %s", entry.MemberID, configuredModel, model)
 		}
 	}
-	s.trackSecretFile(filepath.Join(home, ".mcp.json"))
+	s.trackSecretFile(piadapter.Path(filepath.Join(home, ".pi", "agent")))
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
 	configuredModel, err := writePiConfig(home, entry, spec, s.modelServer.URL()+"/v1", binding, server, mcpURL, capability)
 	if err != nil {
@@ -2181,6 +2183,7 @@ func writePiConfig(home string, entry councilRosterEntry, spec modelrequest.Spec
 		"defaultProvider": "adj",
 		"defaultModel":    model,
 		"quietStartup":    true,
+		"extensions":      []string{piadapter.BuiltinMCPDisabled},
 	}
 	if err := writeJSONFile(filepath.Join(settingsDir, "settings.json"), settings); err != nil {
 		return "", err
@@ -2222,17 +2225,7 @@ func writePiConfig(home string, entry councilRosterEntry, spec modelrequest.Spec
 	if err := writeJSONFile(filepath.Join(settingsDir, "models.json"), models); err != nil {
 		return "", err
 	}
-	mcpConfig := map[string]any{
-		"mcpServers": map[string]any{
-			server: map[string]any{
-				"url":       mcpURL,
-				"transport": "streamable-http",
-				"lifecycle": "keep-alive",
-				"headers":   map[string]string{"Authorization": "Bearer " + capability},
-			},
-		},
-	}
-	if err := writeJSONFileMode(filepath.Join(home, ".mcp.json"), mcpConfig, 0o600); err != nil {
+	if err := writeJSONFileMode(piadapter.Path(settingsDir), piadapter.Config(server, mcpURL, capability), 0o600); err != nil {
 		return "", err
 	}
 	return model, nil

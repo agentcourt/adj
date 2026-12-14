@@ -4,10 +4,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl git nodejs npm openssl sudo && \
     rm -rf /var/lib/apt/lists/*
 
-ARG PI_CODING_AGENT_PACKAGE=@earendil-works/pi-coding-agent@0.84.3
-ARG PI_MCP_ADAPTER_PACKAGE=pi-mcp-adapter@2.27.0
-ARG PI_WEB_ACCESS_TARBALL=https://registry.npmjs.org/pi-web-access/-/pi-web-access-0.24.2.tgz
-ARG PI_WEB_ACCESS_SHA512=c29c355c92c84eb2d8e5ea590a3886c5d17be4794a8194eb2b550cdd31bf01547346b16abcda1ce1b2d86821458d8506f10344a3a748a586c227201490bcff40
+ARG PI_CODING_AGENT_PACKAGE=@earendil-works/pi-coding-agent@1.8.0
+ARG PI_MCP_ADAPTER_PACKAGE=pi-mcp-adapter@7.0.1
+ARG PI_WEB_ACCESS_TARBALL=https://registry.npmjs.org/pi-web-access/-/pi-web-access-0.48.0.tgz
+ARG PI_WEB_ACCESS_SHA512=f7e0797b690bb4dd2a62cd8b67a0fcc8e23d4db8d04e77f800a38dfd0cb69ec784fff7c7ef5bbad0872e97a51aecfa7b479468d683c9a620ea754badef7d143a
 RUN npm install -g node@22.19.0 && \
     node --version && \
     npm install -g "${PI_CODING_AGENT_PACKAGE}" && \

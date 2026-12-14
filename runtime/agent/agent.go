@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/agentcourt/adj/internal/piadapter"
 )
 
 type Runner string
@@ -328,7 +330,7 @@ func preparePi(invocation *Invocation, profile Profile, assignment Assignment, m
 		}
 	}
 
-	mcpPath := filepath.Join(configDir, "mcp.json")
+	mcpPath := piadapter.Path(configDir)
 	mcpConfig, err := piMCPConfig(assignment.MCP)
 	if err != nil {
 		return err
@@ -1050,26 +1052,7 @@ func claudeMCPConfig(server MCPServer) ([]byte, error) {
 }
 
 func piMCPConfig(server MCPServer) ([]byte, error) {
-	type piServer struct {
-		URL         string `json:"url"`
-		Lifecycle   string `json:"lifecycle"`
-		Auth        string `json:"auth,omitempty"`
-		BearerToken string `json:"bearerToken,omitempty"`
-	}
-	configured := piServer{
-		URL:       server.URL,
-		Lifecycle: "keep-alive",
-	}
-	if server.BearerToken != "" {
-		configured.Auth = "bearer"
-		configured.BearerToken = server.BearerToken
-	}
-	document := struct {
-		MCPServers map[string]piServer `json:"mcpServers"`
-	}{MCPServers: map[string]piServer{
-		server.Name: configured,
-	}}
-	data, err := json.Marshal(document)
+	data, err := json.Marshal(piadapter.Config(server.Name, server.URL, server.BearerToken))
 	if err != nil {
 		return nil, fmt.Errorf("encode Pi MCP configuration: %w", err)
 	}
@@ -1087,6 +1070,24 @@ func piSettingsConfig(existing []byte) ([]byte, error) {
 		}
 	}
 	document["defaultTools"] = []string{"read", "bash", "edit", "write", "grep", "find", "ls"}
+	var extensions []string
+	if retained, present := document["extensions"]; present {
+		entries, ok := retained.([]any)
+		if !ok {
+			return nil, errors.New("retained Pi settings extensions must be a list")
+		}
+		for _, entry := range entries {
+			name, ok := entry.(string)
+			if !ok {
+				return nil, errors.New("retained Pi settings extensions must contain only strings")
+			}
+			extensions = append(extensions, name)
+		}
+	}
+	if !slices.Contains(extensions, piadapter.BuiltinMCPDisabled) {
+		extensions = append(extensions, piadapter.BuiltinMCPDisabled)
+	}
+	document["extensions"] = extensions
 	data, err := json.Marshal(document)
 	if err != nil {
 		return nil, fmt.Errorf("encode Pi settings: %w", err)
@@ -1108,6 +1109,7 @@ func piWebSearchConfig() ([]byte, error) {
 		AutoOpenBrowser     bool               `json:"autoOpenBrowser"`
 		AllowBrowserCookies bool               `json:"allowBrowserCookies"`
 		Tools               map[string]enabled `json:"tools"`
+		ToolActivation      string             `json:"toolActivation"`
 		Commands            map[string]enabled `json:"commands"`
 		Image               enabled            `json:"image"`
 		GitHubClone         enabled            `json:"githubClone"`
@@ -1128,6 +1130,9 @@ func piWebSearchConfig() ([]byte, error) {
 			"fetchContent":     {Enabled: true},
 			"getSearchContent": {Enabled: true},
 		},
+		// The default, auto, can start a session with only the web_enable
+		// loader, and the lawyer prompts name no web tool.
+		ToolActivation: "eager",
 		Commands: map[string]enabled{
 			"websearch":      {Enabled: false},
 			"curator":        {Enabled: false},

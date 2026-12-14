@@ -31,6 +31,7 @@ import (
 	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
 	"github.com/agentcourt/adj/internal/mcpcap"
 	"github.com/agentcourt/adj/internal/mcpchild"
+	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pievent"
 	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
@@ -1786,6 +1787,7 @@ func (s *runState) startLawyer(ctx context.Context, role, mcpPort string) error 
 	} else if profile.Runner == LawyerPi {
 		mcpHost = s.opts.PodmanMCPHost
 		promptID = "participant.pi"
+		server = defaultPiMCPServer
 	}
 	mcpURL := mcpEndpoint("http://" + net.JoinHostPort(mcpHost, mcpPort))
 	capability, err := s.issueMCPCapability("lawyer", role)
@@ -2221,7 +2223,7 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	if err != nil {
 		return fmt.Errorf("authorize juror model for %s: %w", active.principalID, err)
 	}
-	s.trackSecretFile(filepath.Join(home, ".mcp.json"))
+	s.trackSecretFile(piadapter.Path(filepath.Join(home, ".pi", "agent")))
 	s.trackSecretFile(filepath.Join(home, ".pi", "agent", "auth.json"))
 	model, err := writePiConfig(home, active, spec, s.modelServer.URL()+"/v1", binding, server, url, capability)
 	if err != nil {
@@ -2378,6 +2380,7 @@ func writePiConfig(home string, active activeJurorOpportunity, spec modelrequest
 		"defaultProvider": "adj",
 		"defaultModel":    model,
 		"quietStartup":    true,
+		"extensions":      []string{piadapter.BuiltinMCPDisabled},
 	}); err != nil {
 		return "", err
 	}
@@ -2417,16 +2420,7 @@ func writePiConfig(home string, active activeJurorOpportunity, spec modelrequest
 	}); err != nil {
 		return "", err
 	}
-	if err := writeJSONFileMode(filepath.Join(home, ".mcp.json"), map[string]any{
-		"mcpServers": map[string]any{
-			server: map[string]any{
-				"url":       mcpURL,
-				"transport": "streamable-http",
-				"lifecycle": "keep-alive",
-				"headers":   map[string]string{"Authorization": "Bearer " + capability},
-			},
-		},
-	}, 0o600); err != nil {
+	if err := writeJSONFileMode(piadapter.Path(settingsDir), piadapter.Config(server, mcpURL, capability), 0o600); err != nil {
 		return "", err
 	}
 	return model, nil

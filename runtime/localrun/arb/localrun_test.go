@@ -437,7 +437,7 @@ func TestWritePiConfigFromRosterEntry(t *testing.T) {
 	if _, ok := provider["headers"]; ok {
 		t.Fatalf("provider contains upstream headers: %#v", provider)
 	}
-	mcpPath := filepath.Join(home, ".mcp.json")
+	mcpPath := filepath.Join(home, ".pi", "agent", "mcp-adapter.json")
 	mcpConfig := readJSONMap(t, mcpPath)
 	mcpInfo, err := os.Stat(mcpPath)
 	if err != nil {
@@ -454,6 +454,12 @@ func TestWritePiConfigFromRosterEntry(t *testing.T) {
 	headers := server["headers"].(map[string]any)
 	if headers["Authorization"] != "Bearer adjmcp1.test.signature" {
 		t.Fatalf("headers = %#v", headers)
+	}
+	if server["directTools"] != true || server["appendStructuredContent"] != false {
+		t.Fatalf("mcp server = %#v", server)
+	}
+	if extensions := settings["extensions"].([]any); len(extensions) != 1 || extensions[0] != "-builtin:mcp" {
+		t.Fatalf("Pi settings extensions = %#v", settings["extensions"])
 	}
 }
 

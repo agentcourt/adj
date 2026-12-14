@@ -38,6 +38,40 @@ func TestCourtSubmissionErrors(t *testing.T) {
 	}
 }
 
+func TestCourtSubmissionErrorsForDirectTools(t *testing.T) {
+	for _, test := range []struct {
+		name, tool string
+		isError    bool
+		details    map[string]any
+		want       int
+	}{
+		{name: "unknown submission tool", tool: "adc_answer_juror_questionnaire", isError: true, want: 1},
+		{name: "schema validation failure", tool: "adc_submit_decision", isError: true, want: 1},
+		{name: "court decision rejection", tool: "adc_submit_decision", details: map[string]any{"error": "tool_error", "mcpResult": map[string]any{"isError": true}}},
+		{name: "transport error", tool: "adc_submit_decision", details: map[string]any{"error": "call_failed"}},
+		{name: "read validation failure", tool: "adc_get_case", isError: true},
+		{name: "other tool", tool: "bash", isError: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			count := 0
+			tracker := courtSubmissionErrors{server: "adc", onError: func(string) { count++ }}
+			for _, event := range []map[string]any{
+				{"type": "tool_execution_start", "toolName": test.tool, "toolCallId": "call-1", "args": map[string]any{}},
+				{"type": "tool_execution_end", "toolName": test.tool, "toolCallId": "call-1", "isError": test.isError, "result": map[string]any{"details": test.details}},
+			} {
+				raw, err := json.Marshal(event)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tracker.observe(raw)
+			}
+			if count != test.want || len(tracker.pending) != 0 {
+				t.Fatalf("count=%d, pending=%d; want count=%d", count, len(tracker.pending), test.want)
+			}
+		})
+	}
+}
+
 func TestLawyerCourtSubmissionLimitResetsPerOpportunity(t *testing.T) {
 	version, failures := 10, 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

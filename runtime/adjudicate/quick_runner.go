@@ -146,7 +146,7 @@ func (r QuickRunner) Run(ctx context.Context, request ProcedureRequest) (out Pro
 		}
 		lawyerWorkDirs[role] = workDir
 		workspacePromptPath, evidencePromptPath := quickLauncherPaths(profile.Runner, workDir, evidenceDir)
-		serverName := quickMCPServerName(request.Request.CaseID, role)
+		serverName := quickLawyerMCPServerName(request.Request.CaseID, role, profile.Runner == RunnerPi)
 		prompt, err := quickParticipantPrompt(launcherPrompts, role, request.Request.CaseID, serverName, workspacePromptPath, evidencePromptPath, profile.Runner == RunnerPi)
 		if err != nil {
 			return ProcedureOutcome{}, fmt.Errorf("prepare quick %s lawyer prompt: %w", role, err)
@@ -409,7 +409,7 @@ func (r QuickRunner) Run(ctx context.Context, request ProcedureRequest) (out Pro
 			}
 			mcpBase = "http://host.docker.internal:" + parsedAddress[1]
 		}
-		serverName := quickMCPServerName(request.Request.CaseID, role)
+		serverName := quickLawyerMCPServerName(request.Request.CaseID, role, resolvedProfile.Runner == RunnerPi)
 		assignmentURL := quickMCPURL(mcpBase)
 		return supervisor.Start(runCtx, profile, lawyerlaunch.Assignment{
 			CaseID:      request.Request.CaseID,
@@ -881,6 +881,17 @@ func writeQuickRemoteLawyerSkill(recordDir, role, caseID, mcpBase, capability st
 
 func quickMCPURL(base string) string {
 	return strings.TrimRight(base, "/") + "/mcp"
+}
+
+// quickLawyerMCPServerName gives a Pi lawyer, which has its own agent
+// directory, the short server name quick.  The MCP adapter cuts a direct tool
+// name longer than 64 characters and appends a hash, so a name built from the
+// case ID would not match the tool names in the prompt.
+func quickLawyerMCPServerName(caseID, role string, pi bool) string {
+	if pi {
+		return "quick"
+	}
+	return quickMCPServerName(caseID, role)
 }
 
 func quickMCPServerName(caseID, role string) string {

@@ -1078,7 +1078,7 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 		t.Fatalf("provider contains upstream headers: %#v", provider)
 	}
 
-	mcpPath := filepath.Join(home, ".mcp.json")
+	mcpPath := filepath.Join(home, ".pi", "agent", "mcp-adapter.json")
 	mcp := readJSONMap(t, mcpPath)
 	mcpInfo, err := os.Stat(mcpPath)
 	if err != nil {
@@ -1088,8 +1088,12 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 		t.Fatalf("MCP config mode = %04o", mcpInfo.Mode().Perm())
 	}
 	server := mcp["mcpServers"].(map[string]any)["adc"].(map[string]any)
-	if server["transport"].(string) != "streamable-http" {
-		t.Fatalf("MCP transport = %#v", server["transport"])
+	if server["directTools"] != true || server["appendStructuredContent"] != false || server["lifecycle"] != "keep-alive" {
+		t.Fatalf("MCP server = %#v", server)
+	}
+	settings := readJSONMap(t, filepath.Join(home, ".pi", "agent", "settings.json"))
+	if extensions := settings["extensions"].([]any); len(extensions) != 1 || extensions[0] != "-builtin:mcp" {
+		t.Fatalf("Pi settings extensions = %#v", settings["extensions"])
 	}
 	if server["headers"].(map[string]any)["Authorization"].(string) != "Bearer adjmcp1.test.signature" {
 		t.Fatalf("MCP auth header = %#v", server["headers"])

@@ -381,11 +381,11 @@ func TestPreparePiUsesExplicitAPIKeyAndIsolatedState(t *testing.T) {
 	}
 	assertArgsContainSequence(t, invocation.Args, "--session-dir", sessionDir)
 	settings := readTestFile(t, filepath.Join(configDir, "settings.json"))
-	if settings != `{"defaultTools":["read","bash","edit","write","grep","find","ls"]}`+"\n" {
+	if settings != `{"defaultTools":["read","bash","edit","write","grep","find","ls"],"extensions":["-builtin:mcp"]}`+"\n" {
 		t.Fatalf("Pi settings = %s", settings)
 	}
-	mcp := readTestFile(t, filepath.Join(configDir, "mcp.json"))
-	for _, want := range []string{`"court"`, `"auth":"bearer"`, `"bearerToken":"court-secret"`} {
+	mcp := readTestFile(t, filepath.Join(configDir, "mcp-adapter.json"))
+	for _, want := range []string{`"court"`, `"Authorization":"Bearer court-secret"`, `"directTools":true`} {
 		if !strings.Contains(mcp, want) {
 			t.Fatalf("Pi MCP configuration does not contain %q: %s", want, mcp)
 		}
@@ -400,6 +400,7 @@ func TestPreparePiUsesExplicitAPIKeyAndIsolatedState(t *testing.T) {
 		`"sourceCheck":{"enabled":true}`,
 		`"fetchContent":{"enabled":true}`,
 		`"getSearchContent":{"enabled":true}`,
+		`"toolActivation":"eager"`,
 		`"image":{"enabled":true}`,
 		`"githubClone":{"enabled":true}`,
 		`"youtube":{"enabled":true}`,
@@ -416,10 +417,10 @@ func TestPreparePiUsesExplicitAPIKeyAndIsolatedState(t *testing.T) {
 	if err := invocation.Cleanup(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(configDir, "mcp.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(configDir, "mcp-adapter.json")); !os.IsNotExist(err) {
 		t.Fatalf("Pi MCP secret remains or stat failed: %v", err)
 	}
-	writeTestFile(t, filepath.Join(configDir, "settings.json"), `{"packages":["npm:installed-analysis-tool"],"defaultTools":["read"]}`)
+	writeTestFile(t, filepath.Join(configDir, "settings.json"), `{"packages":["npm:installed-analysis-tool"],"defaultTools":["read"],"extensions":["npm:other"]}`)
 	retainedProgram := filepath.Join(invocation.StateDir, "home", "bin", "analysis-tool")
 	retainedOutput := filepath.Join(assignment.WorkDir, "analysis", "result.txt")
 	writeTestFile(t, retainedProgram, "program")
@@ -440,7 +441,7 @@ func TestPreparePiUsesExplicitAPIKeyAndIsolatedState(t *testing.T) {
 		t.Fatalf("second Pi invocation did not continue: resumed=%v args=%#v", second.Resumed, second.Args)
 	}
 	retainedSettings := readTestFile(t, filepath.Join(configDir, "settings.json"))
-	if !strings.Contains(retainedSettings, `"packages":["npm:installed-analysis-tool"]`) || !strings.Contains(retainedSettings, `"defaultTools":["read","bash","edit","write","grep","find","ls"]`) {
+	if !strings.Contains(retainedSettings, `"packages":["npm:installed-analysis-tool"]`) || !strings.Contains(retainedSettings, `"defaultTools":["read","bash","edit","write","grep","find","ls"]`) || !strings.Contains(retainedSettings, `"extensions":["npm:other","-builtin:mcp"]`) {
 		t.Fatalf("retained Pi settings = %s", retainedSettings)
 	}
 	for _, path := range []string{retainedProgram, retainedOutput} {
@@ -562,11 +563,11 @@ func TestPiMCPConfigAuthentication(t *testing.T) {
 		{
 			name:        "bearer token",
 			bearerToken: "court-secret",
-			want:        `{"mcpServers":{"court":{"url":"https://court.example.test/mcp","lifecycle":"keep-alive","auth":"bearer","bearerToken":"court-secret"}}}` + "\n",
+			want:        `{"mcpServers":{"court":{"appendStructuredContent":false,"directTools":true,"headers":{"Authorization":"Bearer court-secret"},"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
 		},
 		{
 			name: "no token",
-			want: `{"mcpServers":{"court":{"url":"https://court.example.test/mcp","lifecycle":"keep-alive"}}}` + "\n",
+			want: `{"mcpServers":{"court":{"appendStructuredContent":false,"directTools":true,"lifecycle":"keep-alive","url":"https://court.example.test/mcp"}},"settings":{"allowInstall":false,"namespaceProxyTools":false,"outputGuard":{"maxBytes":131072}}}` + "\n",
 		},
 	}
 	for _, test := range tests {

@@ -910,3 +910,13 @@ func TestQuickSettingsDecodeParallelCouncil(t *testing.T) {
 		t.Fatal("parallel_council did not decode")
 	}
 }
+
+func TestQuickLawyerMCPServerName(t *testing.T) {
+	caseID := "quick-run-with-a-long-identifier-20261214"
+	if got := quickLawyerMCPServerName(caseID, "plaintiff", true); got != "quick" {
+		t.Fatalf("Pi lawyer server name = %q, want quick", got)
+	}
+	if got, want := quickLawyerMCPServerName(caseID, "plaintiff", false), quickMCPServerName(caseID, "plaintiff"); got != want {
+		t.Fatalf("lawyer server name = %q, want %q", got, want)
+	}
+}

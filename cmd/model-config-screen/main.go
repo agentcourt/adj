@@ -23,6 +23,7 @@ import (
 	"github.com/agentcourt/adj/common/modelgateway"
 	"github.com/agentcourt/adj/common/modelrequest"
 	openaiapi "github.com/agentcourt/adj/common/openai"
+	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pimodel"
 	"github.com/agentcourt/adj/runtime/agent"
 )
@@ -675,6 +676,7 @@ func writePiConfig(home string, spec modelrequest.Spec, modelURL, model, mcpURL,
 	}
 	if err := writeJSON(filepath.Join(settingsDir, "settings.json"), map[string]any{
 		"defaultProvider": "adj", "defaultModel": model, "quietStartup": true,
+		"extensions": []string{piadapter.BuiltinMCPDisabled},
 	}, 0o644); err != nil {
 		return err
 	}
@@ -709,12 +711,7 @@ func writePiConfig(home string, spec modelrequest.Spec, modelURL, model, mcpURL,
 	}, 0o644); err != nil {
 		return err
 	}
-	return writeJSON(filepath.Join(home, ".mcp.json"), map[string]any{
-		"mcpServers": map[string]any{piMCPServer: map[string]any{
-			"url": mcpURL, "transport": "streamable-http", "lifecycle": "keep-alive",
-			"headers": map[string]string{"Authorization": "Bearer " + capability},
-		}},
-	}, 0o600)
+	return writeJSON(piadapter.Path(settingsDir), piadapter.Config(piMCPServer, mcpURL, capability), 0o600)
 }
 
 func writeJSON(path string, value any, mode os.FileMode) error {
@@ -738,11 +735,11 @@ func newContainerName() (string, error) {
 }
 
 func piPrompt() string {
-	return `You are council member C1 for AAR case model-config-screen. Use the Pi proxy tool named mcp. The proxy exposes each AAR tool under the aar_ prefix.
+	return `You are council member C1 for AAR case model-config-screen. Pi exposes each AAR tool as a direct tool whose name has the aar_ prefix, such as aar_wait_for_opportunity.
 
-Every mcp call must contain a tool string and an args string whose value is JSON encoded as a string. Do not pass args as an object or include action, server, or connect. Begin with {"tool":"aar_wait_for_opportunity","args":"{}"}.
+Call each AAR tool with the arguments its input schema lists. Begin with aar_wait_for_opportunity. If a result is cut short and names a file that holds the full output, read that file with read, using offset and limit, before you act.
 
-When the result has state: ready, follow the returned instructions and submit the requested vote through aar_submit_council_vote. Invoke each AAR tool through mcp; do not emit tool-call JSON as response text.
+When the result has state: ready, follow the returned instructions and submit the requested vote through aar_submit_council_vote. Do not emit tool-call JSON as response text.
 
 Stop after the vote is accepted. Report the terminal state. Do not ask the user for another turn, create a scheduled job, or listen for inbound HTTP.`
 }
