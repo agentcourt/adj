@@ -1,6 +1,6 @@
 # Procedure Execution
 
-ADC divides formal procedure from runtime work.  [`engine/ADC/Core.lean`](../engine/ADC/Core.lean) defines the court state, request and action types, validators, role views, opportunity generation, decision authorization, and state transitions.  [`engine/Main.lean`](../engine/Main.lean) implements the line-oriented JSON protocol and executable entry point.  The Go runtime owns model and Role API interaction, support operations, deadlines, attempt limits, file storage, event recording, and output publication.
+ADC divides formal procedure from runtime work.  [`engine/ADC/Core.lean`](../engine/ADC/Core.lean) defines the court state, request and action types, validators, role views, opportunity generation, decision authorization, and state transitions.  [`engine/Main.lean`](../engine/Main.lean) is the executable entry point: it reads one JSON request from standard input, dispatches on `request_type`, and writes one JSON response line, and the Go runtime starts one engine process per request.  The Go runtime owns model and Role API interaction, support operations, deadlines, attempt limits, file storage, event recording, and output publication.
 
 ## Lean requests
 

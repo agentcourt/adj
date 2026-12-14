@@ -50,25 +50,19 @@ The `error` string should be factual and specific.  It should name the role, pha
 
 ```json
 {
-  "case_id": "case-123",
   "run_id": "run-case-123",
   "status": "failed",
-  "phase": "arguments",
-  "error": "Plaintiff lawyer opportunity arguments:plaintiff failed because the deadline expired.",
+  "error": "Plaintiff opportunity arguments:plaintiff failed because the deadline expired.",
   "failure": {
     "type": "opportunity_failed",
     "role": "plaintiff",
     "phase": "arguments",
     "opportunity_id": "arguments:plaintiff",
     "reason": "deadline_expired"
-  },
-  "final_state": {
-    "case": {
-      "status": "failed",
-      "phase": "arguments"
-    }
   }
 }
 ```
+
+`caseRunSummary` in `arb/runtime/cmd/aar/case.go` defines this object.  It also carries `out_dir` and `provider` accounting, and it carries `result`, `votes_for`, `votes_against`, and `error_class` when they are set.  The case ID, the phase, and the final state appear only in `run.json`, as `case_id`, `phase`, and `final_state`.
 
 Council-member failure should not produce a terminal failed case result unless the rules later make the case fail for an independent reason.  The process should record the member failure in events, record the member's failed status in final or current case state, and continue to the next opportunity.  If the case later closes, the final stdout object should describe the arbitration result and include the council-member failure in the events and final state.

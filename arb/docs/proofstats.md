@@ -9,15 +9,15 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Proof files | 39 |
 | Total proofs | 721 |
 | Total lines | 22858 |
-| Total bytes | 1048811 |
+| Total bytes | 1049154 |
 
 ## By Category
 
 | Category | Files | Proofs | Lines | Bytes |
 |---|---:|---:|---:|---:|
-| Execution | 3 | 63 | 3125 | 150790 |
+| Execution | 3 | 63 | 3125 | 151122 |
 | Foundations | 3 | 23 | 745 | 27212 |
-| Invariants | 10 | 192 | 5784 | 267268 |
+| Invariants | 10 | 192 | 5784 | 267279 |
 | Other | 20 | 299 | 7854 | 352388 |
 | Results | 3 | 144 | 5350 | 251153 |
 
@@ -27,7 +27,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---|---:|---:|---:|
 | Execution | Deliberation.lean | 6 | 216 | 7620 |
 | Execution | MeritsFlow.lean | 6 | 139 | 5307 |
-| Execution | StepPreservation.lean | 51 | 2770 | 137863 |
+| Execution | StepPreservation.lean | 51 | 2770 | 138195 |
 | Foundations | InitializeCase.lean | 8 | 170 | 6724 |
 | Foundations | Reachability.lean | 15 | 286 | 11317 |
 | Foundations | Samples.lean | 0 | 289 | 9171 |
@@ -40,7 +40,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Invariants | ReachableInvariants.lean | 2 | 77 | 3926 |
 | Invariants | ReachableMaterialLimits.lean | 1 | 56 | 3197 |
 | Invariants | RecordIntegrity.lean | 32 | 932 | 47168 |
-| Invariants | RecordProvenance.lean | 45 | 1099 | 48601 |
+| Invariants | RecordProvenance.lean | 45 | 1099 | 48612 |
 | Other | CertificateFacts.lean | 11 | 334 | 14074 |
 | Other | CertificateSoundness.lean | 8 | 135 | 6559 |
 | Other | DecisionRuleCharacterization.lean | 8 | 230 | 9142 |

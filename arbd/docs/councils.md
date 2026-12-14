@@ -15,7 +15,7 @@ The Go runtime draws council members from a pool file, assigns seat ids, and sen
 
 ## Pool File
 
-The pool file comes from `--council-pool` when the caller supplies it.  Otherwise `arbd` checks for a local `pool.jsonl`, then uses the shared default under `common`.  Each usable line must be a JSON request-spec record with endpoint, model, request settings, and persona information.  OpenRouter records may also contain provider routing constraints and quantization metadata.
+The pool file comes from `--council-pool` when the caller supplies it.  Otherwise `arbd` checks for a local `pool.jsonl`, then uses the shared default under `common`.  Each usable line must be a JSON request-spec record with a persona and either `openrouter_model_id` or explicit `endpoint` and `model`.  Request settings are optional.  OpenRouter records may also contain provider routing constraints and quantization metadata.
 
 Each usable line becomes one eligible configuration.  The shared `modelrequest` parser reads the endpoint, model, request parameters, provider constraints, headers, and variant metadata.  The persona loader resolves the persona file relative to the pool file, reads the persona text immediately, and rejects empty persona text.  The [model-endpoint guide](../../docs/model-endpoints.md) defines the record fields and endpoint restrictions.
 

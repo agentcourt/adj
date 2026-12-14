@@ -8,7 +8,7 @@ The tests distinguish participant failure from process failure and verify that o
 
 ## Test Setup
 
-A process test starts `.bin/aar case` with `--caseapi-addr 127.0.0.1:0`, reads stderr until it finds `caseapi listening on ...`, and appends `/lawyerapi/v1` or `/councilapi/v1` for Role API calls.  The fixture records stdout, stderr, request and response JSON, and the output directory in a temporary directory.  A failed test retains that directory and prints its path for inspection.
+A process test starts `.bin/aar case` with `--caseapi-addr 127.0.0.1:0`, polls `case-manifest.json` until `case_api_base` is set, and appends `/lawyerapi/v1` or `/councilapi/v1` for Role API calls.  The fixture records stdout, stderr, request and response JSON, and the output directory in a temporary directory.  A failed test retains that directory and prints its path for inspection.
 
 The fixture uses a small complaint, short bounded timeouts, and a one-attempt budget where an invalid request must end an opportunity.  A fake model endpoint supplies deterministic council candidates without network access.  Direct API tests call the HTTP handlers over `httptest` and inspect the resulting case state and events.
 

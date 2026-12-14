@@ -83,7 +83,7 @@ AARD_OUTPUT=out/example
 jq '.evidence | length' "$AARD_OUTPUT/run.json"
 jq '{schema_version,evidence_count}' "$AARD_OUTPUT/evidence-manifest.json"
 jq '.evidence[] | {evidence_id,sha256,size_bytes,parent_evidence_id,parent_sha256,derivation_method}' "$AARD_OUTPUT/evidence-manifest.json"
-rg -n 'evidence_read|evidence_materialized|submitted_evidence' "$AARD_OUTPUT/events.ndjson"
+rg -n 'evidence_read|submitted_evidence' "$AARD_OUTPUT/events.ndjson"
 ```
 
 The stored bytes require a separate custody check from replay-certificate verification.  `aard verify-certificate` hashes JSON states and replays engine actions but does not rehash `evidence-store/`.  The [verification guide](verification.md) states that boundary and the formal facts proved for accepted Lean certificates.

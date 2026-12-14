@@ -7,7 +7,7 @@ This document records the AAR work completed in commit `eec612a` (`Strengthen AA
 | Baseline | `7061d30 Bind AAR actions to exact opportunities` |
 | Completed change | `eec612af2b1c44f54a4c96ad1be8dca99cfd8b44` |
 | Change size | 69 files, 11,737 insertions, 2,361 deletions |
-| Lean toolchain | Lean 4.36.0 |
+| Lean toolchain | Lean 4.32.0 |
 | Proof inventory | 39 files, 721 theorem or lemma declarations, 22,858 lines, 1,048,811 bytes |
 | Selected theorem catalog | 298 declarations |
 

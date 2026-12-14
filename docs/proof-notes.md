@@ -8,7 +8,7 @@ This note records the maintained proof trees and their operational boundaries.  
 | --- | ---: | ---: | ---: |
 | ARB | 39 | 721 | 22,858 |
 | AARD | 15 | 209 | 6,093 |
-| ADC | 71 | 611 | 10,830 |
+| ADC | 71 | 613 | 10,888 |
 
 The maintained roots contain no `sorry`, `axiom`, or `unsafe` declaration.  ARB has the broadest theorem surface:
 

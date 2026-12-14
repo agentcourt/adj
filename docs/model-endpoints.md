@@ -16,8 +16,9 @@ Each nonblank pool line contains one request specification.  The `model` value o
 
 | Field | Meaning |
 | --- | --- |
-| `endpoint` | Registered endpoint name.  Required. |
-| `model` | Model identifier sent to that endpoint.  Required. |
+| `endpoint` | Registered endpoint name.  Required unless the record sets `openrouter_model_id`. |
+| `model` | Model identifier sent to that endpoint.  Required unless the record sets `openrouter_model_id`. |
+| `openrouter_model_id` | OpenRouter model identifier.  It sets `endpoint` to `openrouter` when `endpoint` is absent and supplies `model` when `model` is absent.  The default pool uses this form. |
 | `persona` | Persona file resolved from the pool directory and then from the shared common tree.  Required by the procedure pool loaders. |
 | `request` | Optional `temperature`, `top_p`, `max_tokens`, `max_output_tokens`, `max_tool_calls`, and `reasoning_effort` values. |
 | `provider` | Optional OpenRouter routing constraints.  Other endpoints reject this field. |

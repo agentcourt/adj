@@ -11,16 +11,16 @@ The [case command](../runtime/cmd/aard/case.go) loads these values and construct
 | Complaint | `question` | Quantitative question decided by the council. | Parser and Lean state |
 | Procedure | `council_size` | Number of council members seated for the case. | Go startup and Lean |
 | Procedure | `judgment_standard` | Standard applied to the record and 0–100 answer. | Go startup, Lean, and prompts |
-| Procedure | `max_opening_chars` | Opening text limit. | Lean |
-| Procedure | `max_argument_chars` | Argument text limit. | Lean |
-| Procedure | `max_rebuttal_chars` | Rebuttal text limit. | Lean |
-| Procedure | `max_surrebuttal_chars` | Surrebuttal text limit. | Lean |
-| Procedure | `max_closing_chars` | Closing text limit. | Lean |
+| Procedure | `max_opening_chars` | Opening text limit. | Go and Lean |
+| Procedure | `max_argument_chars` | Argument text limit. | Go and Lean |
+| Procedure | `max_rebuttal_chars` | Rebuttal text limit. | Go and Lean |
+| Procedure | `max_surrebuttal_chars` | Surrebuttal text limit. | Go and Lean |
+| Procedure | `max_closing_chars` | Closing text limit. | Go and Lean |
 | Procedure | `max_exhibits_per_filing` | Offered items in one filing. | Go and Lean |
-| Procedure | `max_exhibits_per_side` | Offered items by one side across the case. | Lean |
+| Procedure | `max_exhibits_per_side` | Offered items by one side across the case. | Go and Lean |
 | Procedure | `max_exhibit_bytes` | Bytes in one offered item. | Go and Lean |
 | Procedure | `max_reports_per_filing` | Technical reports in one filing. | Go and Lean |
-| Procedure | `max_reports_per_side` | Technical reports by one side across the case. | Lean |
+| Procedure | `max_reports_per_side` | Technical reports by one side across the case. | Go and Lean |
 | Procedure | `max_report_title_bytes` | UTF-8 bytes in one report title. | Go and Lean |
 | Procedure | `max_report_summary_bytes` | UTF-8 bytes in one report summary. | Go and Lean |
 | Procedure | `max_submitted_evidence_per_side` | Admitted submissions by one side across the case. | Go and Lean |
@@ -42,7 +42,7 @@ The [case command](../runtime/cmd/aard/case.go) loads these values and construct
 
 ## Enforcement Boundary
 
-Lean enforces phase order, exact opportunity authority, filing text limits, exhibit counts and byte commitments, technical-report counts and UTF-8 byte limits, submitted-evidence counts and byte commitments, lineage, source-state offer chronology, council answers from 0 through 100, and closure after complete answering.  Go verifies file custody, enforces direct upload and read limits, supplies trusted authority and parent digests, and rejects transport errors before invoking the engine.  Both layers enforce the exhibit, submitted-evidence, and report commitments where their representations overlap.
+Lean enforces phase order, exact opportunity authority, filing text limits, exhibit counts and byte commitments, technical-report counts and UTF-8 byte limits, submitted-evidence counts and byte commitments, lineage, source-state offer chronology, council answers from 0 through 100, and closure after complete answering.  Go verifies file custody, enforces filing text limits, per-side exhibit and report counts, and direct upload and read limits, supplies trusted authority and parent digests, and rejects transport errors before invoking the engine.  Both layers enforce the exhibit, submitted-evidence, and report commitments where their representations overlap.
 
 The byte commitment in Lean concerns recorded metadata, while Go owns the stored file descriptor and hashes its complete contents.  Replay therefore proves facts about accepted identifiers, digests, sizes, lineage, references, and phase history.  Certificate verification does not rehash `evidence-store/`, so stored-byte custody remains a separate operational check.
 

@@ -44,7 +44,7 @@ The fastest route through a proof usually has four stages: normalize the goal, e
 | Polynomial or semiring normalization | `ring_nf`, `ring`, `abel` | `linear_combination`, `polyrith` |
 | Field calculations | `field_simp`, `field` | explicit nonzero hypotheses, `ring_nf` |
 | Cast-heavy arithmetic | `norm_cast`, `push_cast`, `zify` | `qify`, `rify`, manual coercion lemmas |
-| Search for a finishing lemma | `exact?`, `apply?`, `rw?`, `library_search` | `aesop`, `grind`, `hint` |
+| Search for a finishing lemma | `exact?`, `apply?`, `rw?` | `aesop`, `grind`, `hint` |
 | Localized rewriting inside a term | `conv` | custom simp sets, manual `calc` chain |
 | Proof automation over local hypotheses | `aesop`, `solve_by_elim`, `grind` | explicitly curated rule sets |
 
@@ -194,7 +194,6 @@ For Collatz-style proofs, the usual arithmetic stack is `rw` or `simp` to expose
 | `exact?` | Ask Lean for a term that solves the goal | Often finds the right library lemma immediately. |
 | `apply?` | Ask Lean for lemmas that can be applied to the goal | Good when you know the shape but not the theorem name. |
 | `rw?` | Ask Lean for rewrite candidates | Good for discovering the right normalizing lemma. |
-| `library_search` | Search the environment for a theorem that closes the goal | Helpful, but can be noisy on weakly shaped goals. |
 | `aesop` | Goal-directed proof search with a rule set | Excellent for structural proof search and local automation. |
 | `solve_by_elim` | Finish from local hypotheses and available elimination rules | Lighter and more predictable than `aesop` in many small goals. |
 | `grind` | Saturation and simplification style automation in core Lean | Stronger than simple rewriting when the logic is relational and local. |
@@ -306,7 +305,7 @@ The following table groups the core tactic modules available in this toolchain. 
 
 | Group | Core modules |
 | --- | --- |
-| Basic proof mode and control | `Basic`, `BuiltinTactic`, `Calc`, `Do`, `Lets`, `Repeat`, `Try`, `Show`, `ShowTerm`, `Doc`, `Config`, `ConfigSetter` |
+| Basic proof mode and control | `Basic`, `BuiltinTactic`, `Calc`, `Do`, `Lets`, `Repeat`, `Try`, `Show`, `ShowTerm`, `Doc`, `Config` |
 | Rewriting and simplification | `Rewrite`, `Rewrites`, `Simp`, `Simpa`, `SimpArith`, `Simproc`, `Conv`, `Cbv`, `Change`, `Delta`, `Unfold`, `NormCast`, `BoolToPropSimps` |
 | Structure and elimination | `RCases`, `Cases`, `Induction`, `Injection`, `Split`, `Match`, `Generalize`, `RenameInaccessibles` |
 | Search and automation | `LibrarySearch`, `SolveByElim`, `Grind`, `Omega`, `BVDecide`, `Decide`, `Monotonicity`, `FalseOrByContra` |
@@ -330,7 +329,7 @@ This catalog lists optional mathlib tactics by function.  Their availability dep
 
 | Technique | What it looks like in practice |
 | --- | --- |
-| Normalize before searching | Rewrite definitions, simplify, and cast-manage before calling `library_search`, `aesop`, or `grind`. |
+| Normalize before searching | Rewrite definitions, simplify, and cast-manage before calling `exact?`, `aesop`, or `grind`. |
 | State helper lemmas at the right abstraction level | A reusable normalization lemma is usually better than a long tactic script. |
 | Prefer `simpa using` to replaying a proof | If the proof exists in a nearby form, normalize the target to it. |
 | Separate conceptual steps from arithmetic closure | Do the mathematical step with `have` or `calc`, then finish arithmetic with `omega`, `linarith`, or `ring_nf`. |

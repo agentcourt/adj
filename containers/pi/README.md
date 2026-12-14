@@ -20,7 +20,7 @@ PI_CONTAINER_IMAGE=my-pi-agent containers/pi/build-image.sh
 
 ## Runtime Use
 
-The formal local runners use the image for every council or juror process and for lawyers whose profiles select Pi.  Unified Quick uses it for Pi lawyers.  Each agent receives a private `/home/user` mount containing its settings, MCP server configuration, model request, and role instructions.  The standalone `adc-run`, `aar-run`, and `aard-run` commands accept `--pi-image` to select another image.  Without that flag, every launcher, including unified Quick, uses `PI_CONTAINER_IMAGE` from the environment when it is set and `agentcourt-pi-sandbox` otherwise.
+The formal local runners use the image for every council or juror process and for lawyers whose profiles select Pi.  Unified Quick uses it for Pi lawyers.  Each council or juror agent receives a private `/home/user` mount containing its settings, MCP server configuration, model request, and role instructions.  A Pi lawyer receives its retained state at `/home/user/state`, its work directory at `/home/user/work`, and, when the procedure supplies evidence, its evidence read-only at `/home/user/evidence`.  The standalone `adc-run`, `aar-run`, and `aard-run` commands accept `--pi-image` to select another image.  Without that flag, every launcher, including unified Quick, uses `PI_CONTAINER_IMAGE` from the environment when it is set and `agentcourt-pi-sandbox` otherwise.
 
 | Runtime | Agent role | Case adapter | Search extension |
 | --- | --- | --- | --- |
