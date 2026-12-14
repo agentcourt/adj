@@ -115,7 +115,8 @@ The Go [runtime limits](../runtime/runner/runtime_limits.go) apply to model and 
 | `roleapi_timeout_seconds` | 480 | `--roleapi-timeout-seconds` |
 | `max_response_bytes` | 131072 | `--max-response-bytes` |
 | `invalid_attempt_limit` | 3 | `--invalid-attempt-limit` |
-| `juror_max_output_tokens` | 4096 | Juror request configuration. |
+
+`adc case` records these four limits in `runtime.json`.  A juror's output-token limit comes from its pool record.  The direct runtime sends the record's request settings unchanged, and `adc-run` gives a Pi juror the record's limit or 16384 when the record sets none.
 
 An invalid participant decision consumes an invalid attempt.  Exhaustion ends an external juror's turn under the [juror-failure rules](juries.md).  Other participant failures return an error to the case loop.  The current opportunity reports its permitted actions, deadline, attempt allowance, and support budget.  Lawyers plan investigation and filing within those values.
 
