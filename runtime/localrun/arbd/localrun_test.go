@@ -20,6 +20,7 @@ import (
 	"github.com/agentcourt/adj/common/modelgateway"
 	"github.com/agentcourt/adj/common/modelrequest"
 	"github.com/agentcourt/adj/internal/launcherprompt"
+	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
 	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
 )
@@ -518,8 +519,20 @@ func TestResolveOpenClawLawyerAuthUsesRoleProfile(t *testing.T) {
 
 func TestApplyDefaultsUsesIndependentLawyerProfiles(t *testing.T) {
 	opts := applyDefaults(Options{})
-	if opts.PlaintiffLawyer.Runner != LawyerOpenClaw || opts.DefendantLawyer.Runner != LawyerOpenClaw {
+	if opts.PlaintiffLawyer.Runner != LawyerPi || opts.DefendantLawyer.Runner != LawyerPi {
 		t.Fatalf("default lawyer profiles = %#v, %#v", opts.PlaintiffLawyer, opts.DefendantLawyer)
+	}
+	for _, profile := range []LawyerProfile{opts.PlaintiffLawyer, opts.DefendantLawyer} {
+		if profile.Model != lawyerlaunch.DefaultPiModel || profile.ReasoningEffort != lawyerlaunch.DefaultPiThinking {
+			t.Fatalf("default Pi profile = %#v", profile)
+		}
+	}
+	explicit := applyDefaults(Options{PlaintiffLawyer: LawyerProfile{Runner: LawyerPi, ReasoningEffort: "high"}, DefendantLawyer: LawyerProfile{Runner: LawyerPi, Model: "openrouter/model"}})
+	if explicit.PlaintiffLawyer.Model != lawyerlaunch.DefaultPiModel || explicit.PlaintiffLawyer.ReasoningEffort != "high" {
+		t.Fatalf("Pi profile with a reasoning effort = %#v", explicit.PlaintiffLawyer)
+	}
+	if explicit.DefendantLawyer.Model != "openrouter/model" || explicit.DefendantLawyer.ReasoningEffort != "" {
+		t.Fatalf("Pi profile with a model = %#v", explicit.DefendantLawyer)
 	}
 	opts = applyDefaults(Options{
 		PlaintiffLawyer: LawyerProfile{Runner: LawyerPi},

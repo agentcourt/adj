@@ -32,6 +32,13 @@ const (
 	DefaultOpenClawThinking = "medium"
 )
 
+// DefaultPiModel and DefaultPiThinking are the model and reasoning effort of a
+// Pi lawyer whose profile names no model.
+const (
+	DefaultPiModel    = "openai/gpt-6.2-sol"
+	DefaultPiThinking = "medium"
+)
+
 // DefaultOpenClawImage is the OpenClaw image for OpenClaw lawyers, pinned by
 // version and digest.
 const DefaultOpenClawImage = "ghcr.io/openclaw/openclaw:2026.12.6@sha256:6c0395d7c81417b33d9206ae9a8cfc1554923ba1018da15a4e0dc31fb8d1389a"

@@ -897,11 +897,13 @@ func applyDefaults(opts Options) Options {
 		opts.AutoLawyers = DefaultAutoLawyers
 	}
 	if opts.PlaintiffLawyer.Runner == "" {
-		opts.PlaintiffLawyer.Runner = LawyerOpenClaw
+		opts.PlaintiffLawyer.Runner = LawyerPi
 	}
 	if opts.DefendantLawyer.Runner == "" {
-		opts.DefendantLawyer.Runner = LawyerOpenClaw
+		opts.DefendantLawyer.Runner = LawyerPi
 	}
+	applyPiLawyerDefaults(&opts.PlaintiffLawyer)
+	applyPiLawyerDefaults(&opts.DefendantLawyer)
 	if opts.LawyerWebSearch == nil {
 		enabled := true
 		opts.LawyerWebSearch = &enabled
@@ -909,6 +911,17 @@ func applyDefaults(opts Options) Options {
 	return opts
 }
 
+// applyPiLawyerDefaults gives a Pi profile with no model the default model,
+// and the default reasoning effort when the profile names none.
+func applyPiLawyerDefaults(profile *LawyerProfile) {
+	if profile.Runner != LawyerPi || strings.TrimSpace(profile.Model) != "" {
+		return
+	}
+	profile.Model = lawyerlaunch.DefaultPiModel
+	if strings.TrimSpace(profile.ReasoningEffort) == "" {
+		profile.ReasoningEffort = lawyerlaunch.DefaultPiThinking
+	}
+}
 func lawyerWebSearchEnabled(configured *bool) bool {
 	return configured == nil || *configured
 }
@@ -1080,7 +1093,7 @@ func lawyerProfile(opts Options, role string) LawyerProfile {
 		profile = opts.DefendantLawyer
 	}
 	if profile.Runner == "" {
-		profile.Runner = LawyerOpenClaw
+		profile.Runner = LawyerPi
 	}
 	return profile
 }

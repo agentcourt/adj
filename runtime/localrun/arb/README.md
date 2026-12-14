@@ -1,6 +1,6 @@
 # AAR Local Runner
 
-The AAR local runner starts the core case, its MCP adapter, up to two automatic lawyers, and the Pi council.  Plaintiff and defendant profiles select OpenClaw, Pi, Codex, or Claude independently.  An OpenClaw profile can override the model with an unqualified or `openai/`-qualified value and select subscription credentials or an explicitly named API-key source, while omitted values use the existing OpenClaw options.
+The AAR local runner starts the core case, its MCP adapter, up to two automatic lawyers, and the Pi council.  Plaintiff and defendant profiles select OpenClaw, Pi, Codex, or Claude independently.  An omitted runner selects Pi, and a Pi profile with no model uses `openai/gpt-6.2-sol` with `medium` thinking unless the profile names a reasoning effort.  An OpenClaw profile can override the model with an unqualified or `openai/`-qualified value and select subscription credentials or an explicitly named API-key source, while omitted values use the existing OpenClaw options.
 
 Codex and Claude run as host commands and use subscription credentials from `~/.codex/auth.json` and `~/.claude/.credentials.json` unless a profile selects API-key authentication and names its source environment variable.  The launcher removes provider-key variables in subscription mode, stages credentials and MCP configuration in a private role directory, and removes those files after the process exits.  Session data remains under `OUT/agents/ROLE` and the launcher resumes it after a successful invocation unless the profile disables resumption.
 

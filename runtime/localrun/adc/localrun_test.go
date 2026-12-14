@@ -21,6 +21,7 @@ import (
 	"github.com/agentcourt/adj/common/modelgateway"
 	"github.com/agentcourt/adj/common/modelrequest"
 	"github.com/agentcourt/adj/internal/launcherprompt"
+	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
 	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
 	"github.com/agentcourt/adj/runtime/runstate"
@@ -744,6 +745,18 @@ func TestApplyDefaultsUsesSelectedEnvironmentsAndLawyers(t *testing.T) {
 	}
 	if opts.PlaintiffLawyer.Runner != LawyerCodex || opts.DefendantLawyer.Runner != LawyerClaude {
 		t.Fatalf("lawyer profiles = %#v, %#v", opts.PlaintiffLawyer, opts.DefendantLawyer)
+	}
+}
+
+func TestApplyDefaultsUsesPiLawyers(t *testing.T) {
+	opts := applyDefaults(Options{})
+	for _, profile := range []LawyerProfile{opts.PlaintiffLawyer, opts.DefendantLawyer} {
+		if profile.Runner != LawyerPi || profile.Model != lawyerlaunch.DefaultPiModel || profile.ReasoningEffort != lawyerlaunch.DefaultPiThinking {
+			t.Fatalf("default lawyer profile = %#v", profile)
+		}
+	}
+	if profile := lawyerProfile(Options{}, "plaintiff"); profile.Runner != LawyerPi {
+		t.Fatalf("unset lawyer profile = %#v", profile)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/agentcourt/adj/common/cliio"
+	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
 	headless "github.com/agentcourt/adj/runtime/agent"
 	"github.com/agentcourt/adj/runtime/localrun/arbd"
 )
@@ -118,19 +119,19 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	caseID := fs.String("case-id", "", "Case ID")
 	autoLawyers := fs.String("auto-lawyers", localrun.DefaultAutoLawyers, "Lawyers started by aard-run: both, plaintiff, defendant, or none")
 	lawyerWebSearch := fs.Bool("lawyer-web-search", true, "Allow lawyer web search")
-	plaintiffLawyer := fs.String("plaintiff-lawyer", string(localrun.LawyerOpenClaw), "Plaintiff lawyer runner: openclaw, pi, codex, or claude")
+	plaintiffLawyer := fs.String("plaintiff-lawyer", string(localrun.LawyerPi), "Plaintiff lawyer runner: openclaw, pi, codex, or claude")
 	plaintiffLawyerProvider := fs.String("plaintiff-lawyer-provider", "", "Plaintiff provider")
 	plaintiffLawyerCommand := fs.String("plaintiff-lawyer-command", "", "Plaintiff Codex or Claude command")
-	plaintiffLawyerModel := fs.String("plaintiff-lawyer-model", "", "Plaintiff model; Pi requires a provider-qualified model")
+	plaintiffLawyerModel := fs.String("plaintiff-lawyer-model", "", "Plaintiff model; Pi requires a provider-qualified model and defaults to "+lawyerlaunch.DefaultPiModel)
 	plaintiffLawyerReasoning := fs.String("plaintiff-lawyer-reasoning-effort", "", "Plaintiff reasoning effort")
 	plaintiffLawyerAuth := fs.String("plaintiff-lawyer-auth", "", "Plaintiff authentication: subscription or api-key")
 	plaintiffLawyerCredentials := fs.String("plaintiff-lawyer-credentials", "", "Plaintiff subscription credential file")
 	plaintiffLawyerAPIKeyEnv := fs.String("plaintiff-lawyer-api-key-env", "", "Plaintiff API-key source environment variable")
 	fs.Var(&plaintiffLawyerResume, "plaintiff-lawyer-resume", "Resume the plaintiff session after a successful invocation")
-	defendantLawyer := fs.String("defendant-lawyer", string(localrun.LawyerOpenClaw), "Defendant lawyer runner: openclaw, pi, codex, or claude")
+	defendantLawyer := fs.String("defendant-lawyer", string(localrun.LawyerPi), "Defendant lawyer runner: openclaw, pi, codex, or claude")
 	defendantLawyerProvider := fs.String("defendant-lawyer-provider", "", "Defendant provider")
 	defendantLawyerCommand := fs.String("defendant-lawyer-command", "", "Defendant Codex or Claude command")
-	defendantLawyerModel := fs.String("defendant-lawyer-model", "", "Defendant model; Pi requires a provider-qualified model")
+	defendantLawyerModel := fs.String("defendant-lawyer-model", "", "Defendant model; Pi requires a provider-qualified model and defaults to "+lawyerlaunch.DefaultPiModel)
 	defendantLawyerReasoning := fs.String("defendant-lawyer-reasoning-effort", "", "Defendant reasoning effort")
 	defendantLawyerAuth := fs.String("defendant-lawyer-auth", "", "Defendant authentication: subscription or api-key")
 	defendantLawyerCredentials := fs.String("defendant-lawyer-credentials", "", "Defendant subscription credential file")
@@ -184,7 +185,7 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 			*caseID = "arbd-" + example + "-" + now
 		}
 		if strings.TrimSpace(*outDir) == "" {
-			*outDir = filepath.Join("out", example+"-openclaw-pi-"+now)
+			*outDir = filepath.Join("out", example+"-"+*plaintiffLawyer+"-"+*defendantLawyer+"-"+now)
 		}
 	} else if strings.TrimSpace(*caseID) == "" {
 		*caseID = "arbd-" + now
