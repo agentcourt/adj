@@ -16,6 +16,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parent
 
+# The evaluator sends max_tokens in every request and tools and tool_choice in
+# tool rounds, all with provider.require_parameters, so OpenRouter rejects an
+# endpoint that does not list one of them.  It sends no temperature or
+# response_format.
+REQUIRED_PARAMETERS = ("max_tokens", "tools", "tool_choice")
+
 
 def utc_now() -> str:
     return dt.datetime.now(dt.UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -75,10 +81,12 @@ def precheck_reasons(spec: dict) -> list[str]:
     }:
         reasons.append("text_output_unsupported")
     supported_parameters = spec.get("supported_parameters")
-    if not isinstance(supported_parameters, list) or "tools" not in {
-        str(value).strip().lower() for value in supported_parameters
-    }:
-        reasons.append("tools_unsupported")
+    supported = (
+        {str(value).strip().lower() for value in supported_parameters}
+        if isinstance(supported_parameters, list)
+        else set()
+    )
+    reasons.extend(f"{name}_unsupported" for name in REQUIRED_PARAMETERS if name not in supported)
     return reasons
 
 

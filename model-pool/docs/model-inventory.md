@@ -4,7 +4,7 @@
 
 ## Catalog Inventory
 
-Run the script from `model-pool/`.  Supply one or more `--model-id` values to inventory named models.  Use `--sample-models` and `--sample-seed` to choose a deterministic sample from the catalog, or omit both selection options to inventory every catalog model.  The script requires `OPENROUTER_API_KEY` in the environment or an ignored `secrets/openrouter.api.txt` file containing `OPENROUTER_API_KEY=<key>` or `export OPENROUTER_API_KEY=<key>`.  A bare token in the file is rejected.
+Run the script from `model-pool/`.  Supply one or more `--model-id` values to inventory named models.  Use `--sample-models` and `--sample-seed` to choose a deterministic sample from the catalog, or omit both selection options to inventory every catalog model.  A sample counts one unit per OpenRouter endpoint list: when IDs such as `:free` or `:batch` variants share another ID's `links.details` endpoint list, only the first of them in ID order can be drawn, and `summary.json` records the frame size as `sampling_frame_count`.  Full-catalog and `--model-id` runs keep every ID.  The script requires `OPENROUTER_API_KEY` in the environment or an ignored `secrets/openrouter.api.txt` file containing `OPENROUTER_API_KEY=<key>` or `export OPENROUTER_API_KEY=<key>`.  A bare token in the file is rejected.
 
 ```bash
 uv run --no-cache --script tools/model_inventory.py \
@@ -46,7 +46,7 @@ For an endpoint whose catalog quantization is `unknown`, the request omits `prov
 
 ## Runtime Tool-Use Screening
 
-`tools/run_model_screen.py` checks every inventory row before endpoint evaluation.  Its direct check uses the Quick council preflight request and requires one `submit_council_vote` function call.  Its Pi check uses the Pi container, MCP adapter extension, and local model gateway used by ARB, ARBD, and ADC, requiring `wait_for_opportunity` and `submit_council_vote`.  Both checks use the shared model executor and retain the inventory row's model and provider route.  The screen rejects metadata that lacks text input, text output, or tool support, and it rejects a runtime configuration unless both checks pass.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because the council opportunity is complete.  The screen retains request status, response IDs, MCP calls, Pi output, provider-reported token usage, and observed cost.
+`tools/run_model_screen.py` checks every inventory row before endpoint evaluation.  Its direct check uses the Quick council preflight request and requires one `submit_council_vote` function call.  Its Pi check uses the Pi container, MCP adapter extension, and local model gateway used by ARB, ARBD, and ADC, requiring `wait_for_opportunity` and `submit_council_vote`.  Both checks use the shared model executor and retain the inventory row's model and provider route.  The screen rejects metadata that lacks text input or text output, or whose `supported_parameters` omits `max_tokens`, `tools`, or `tool_choice`, and it rejects a runtime configuration unless both checks pass.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because the council opportunity is complete.  The screen retains request status, response IDs, MCP calls, Pi output, provider-reported token usage, and observed cost.
 
 ## Route Metadata
 

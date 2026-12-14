@@ -29,7 +29,7 @@ class PersonaRecordPathTests(unittest.TestCase):
         root = Path(temporary.name)
         variants = root / "variants.jsonl"
         genes = root / "genes.json"
-        persona = root / "source-persona.md"
+        persona = root / "personas" / "generic.md"
         out = root / "out"
         variants.write_text(
             json.dumps(
@@ -45,6 +45,7 @@ class PersonaRecordPathTests(unittest.TestCase):
             + "\n"
         )
         genes.write_text(json.dumps(["Example gene"]) + "\n")
+        persona.parent.mkdir()
         persona.write_text("Persona text used for the request.\n")
         argv = [
             "run_first_gene_inference_embeddings.py",
@@ -70,7 +71,7 @@ class PersonaRecordPathTests(unittest.TestCase):
             seen_personas.append(prompt_persona)
             return "response", {}
 
-        with mock.patch.object(sys, "argv", argv), mock.patch.object(
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(tool, "PERSONA_ROOT", root), mock.patch.object(
             tool, "load_openrouter_key", return_value="key"
         ), mock.patch.object(tool, "load_openai_key", return_value="key"), mock.patch.object(
             tool, "spec_from_variant", return_value={}
@@ -98,6 +99,45 @@ class PersonaRecordPathTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(record["persona_path"], expected)
         self.assertEqual(summary["persona_path"], expected)
+
+    def test_absolute_record_path_is_not_checked(self):
+        result, record, _, _, _ = self.run_generator("/srv/pool/personas/other.md")
+
+        self.assertEqual(result, 0)
+        self.assertEqual(record["persona_path"], "/srv/pool/personas/other.md")
+
+    def test_relative_record_path_must_name_the_persona_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            persona = root / "source-persona.md"
+            persona.write_text("Persona.\n")
+            (root / "personas").mkdir()
+            (root / "personas" / "generic.md").write_text("Persona.\n")
+            argv = [
+                "run_first_gene_inference_embeddings.py",
+                "--out", str(root / "out"),
+                "--persona", str(persona),
+                "--persona-record-path", "personas/generic.md",
+            ]
+            with mock.patch.object(sys, "argv", argv), mock.patch.object(tool, "PERSONA_ROOT", root):
+                with self.assertRaises(RuntimeError) as raised:
+                    tool.main()
+            self.assertFalse((root / "out").exists())
+
+        message = str(raised.exception)
+        self.assertIn(str(root / "personas" / "generic.md"), message)
+        self.assertIn(str(persona), message)
+
+    def test_default_persona_and_record_path_name_the_same_file(self):
+        argv = [
+            "run_first_gene_inference_embeddings.py",
+            "--out", "unused",
+            "--persona", "../common/etc/personas/generic.md",
+            "--persona-record-path", "personas/generic.md",
+        ]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(tool, "load_openrouter_key", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "OPENROUTER_API_KEY not found"):
+                tool.main()
 
     def test_empty_record_path_is_rejected_before_credentials(self):
         argv = [

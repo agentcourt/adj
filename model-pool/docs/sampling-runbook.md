@@ -4,7 +4,7 @@ This procedure starts with OpenRouter model IDs and produces a JSONL pool of pro
 
 ## End-to-End Runner
 
-`tools/run_end_to_end.py` runs inventory, runtime tool-use screening, endpoint eval, filtering, gene inference, PCA, clustering, cluster aggregation, and tuple sampling in order.  It accepts explicit repeated `--model-id` values or samples `--root-count` catalog models with `--root-seed`.  Each stage writes beneath `results/<run-id>/`, and the top-level `summary.json` identifies the completed stages and their summaries.
+`tools/run_end_to_end.py` runs inventory, runtime tool-use screening, endpoint eval, filtering, gene inference, PCA, clustering, cluster aggregation, and tuple sampling in order.  It accepts explicit repeated `--model-id` values or samples `--root-count` catalog models with `--root-seed`, counting one sampling unit per OpenRouter endpoint list.  Each stage writes beneath `results/<run-id>/`, and the top-level `summary.json` identifies the completed stages and their summaries.
 
 ```bash
 uv run --no-cache --script tools/run_end_to_end.py \
@@ -24,7 +24,7 @@ uv run --no-cache --script tools/run_end_to_end.py \
 
 The command defaults to five root models, one screening process, one eval trial, two genes, one sample per endpoint/gene pair, three PCA dimensions, a cluster range from `2` through `10`, and twenty pool rows.  `make pool` sets eight screening processes and eight eval processes.  Set the model IDs or root sample, question file, prompt, process counts, trial count, filter criteria, genes, sample count, PCA dimensions, cluster range, pool size, and seeds for the intended pool.  `--stop-after` accepts `inventory`, `screen`, `eval`, `filter`, `genes`, `pca`, `clusters`, `aggregate`, or `pool` and returns after writing that stage's summary.
 
-The eval stage applies a per-attempt `--timeout` and a per-child `--eval-no-progress-timeout`.  Completion requests use the council client's four-attempt policy for HTTP 408, 409, 429, 5xx, timeout, and network failures, with delays of zero, five, and thirty seconds.  `--eval-variant-timeout` adds an absolute limit for one endpoint eval and must be at least the no-progress timeout.  Each gene command finishes every configured sample and records request errors.  After all genes finish, the runner excludes a configuration from every gene when any of its completion or embedding requests failed.  PCA and later stages use the common eligible set.  The runner caps the requested PCA dimensions at the eligible embedding-row count unless `--strict-pca-dimensions` makes the mismatch an error.
+The eval stage applies a per-attempt `--timeout`, 900 seconds by default, and a per-child `--eval-no-progress-timeout`, which defaults to twice `--timeout` and at least 180 seconds.  Completion requests make up to four attempts after HTTP 408, HTTP 409, a timeout, or a network failure, with delays of zero, five, and thirty seconds.  HTTP 429 and HTTP 402 with reason `in_flight_budget_exhausted` get up to six attempts, waiting for `Retry-After` when OpenRouter sends it and otherwise backing off from five seconds.  HTTP 5xx is not retried.  An HTTP 402 that remains after these retries stops the eval or gene command with exit status 75, and the end-to-end runner then fails at that stage.  The runner passes `--stop-after-provider-errors` with the filter's provider-error count plus one, so `run_eval.py` stops testing an endpoint at the provider error that decides its rejection.  `run_eval.py` logs each tool round, so the no-progress timer measures one request of a record question rather than all of its rounds.  `--eval-variant-timeout` adds an absolute limit for one endpoint eval and must be at least the no-progress timeout.  Each gene command finishes every configured sample and records request errors.  After all genes finish, the runner excludes a configuration from every gene when any of its completion or embedding requests failed.  PCA and later stages use the common eligible set.  The runner caps the requested PCA dimensions at the eligible embedding-row count unless `--strict-pca-dimensions` makes the mismatch an error.
 
 ## Staged Procedure
 
@@ -72,11 +72,11 @@ uv run --no-cache --script tools/run_variant_batch.py \
   --tool-mode function
 ```
 
-A successful directory under `variant-runs/` contains `raw_results.jsonl`, `scores.json`, and `run_eval.log`.  The evaluator requests JSON-object responses for ordinary questions.  Record questions expose the evidence functions without a response-format parameter, matching the direct-council request, and the scorer validates the final JSON answer.  The batch directory also contains request files under `specs/`, per-endpoint results in `variant_summary.csv`, and aggregate counts in `summary.json`.  Timed-out endpoints remain in `variant_summary.csv` so the filter can reject them, while a child command or scoring failure gives the batch a nonzero exit status.
+A successful directory under `variant-runs/` contains `raw_results.jsonl`, `scores.json`, and `run_eval.log`.  Every request sets `max_tokens` to 16384 and sends no `temperature` or `response_format`, as Pi does for council members and jurors.  Record questions also expose the evidence functions with `tool_choice: auto`.  The evaluator parses a final reply that is a JSON value or one fenced block holding a JSON value, and the scorer validates the parsed answer.  The batch directory also contains request files under `specs/`, per-endpoint results in `variant_summary.csv`, and aggregate counts in `summary.json`.  Timed-out endpoints remain in `variant_summary.csv` so the filter can reject them, while a child command or scoring failure gives the batch a nonzero exit status.
 
 ### Endpoint Filtering
 
-The end-to-end filter joins inventory rows to `variant_summary.csv` by source index.  It rejects a nonzero per-variant `run_exit_code`, a `provider_error_count` different from `--filter-provider-error-count`, and a deliberation score outside the selected threshold.  `--filter-min-deliberation-score` applies an inclusive minimum, while `--filter-deliberation-score-gt` applies a strict greater-than threshold.  The provider-error count includes provider, rate-limit, credential, and runner errors.  The deliberation score excludes rows with metadata errors, including timeouts, and omits a trial that has no completed deliberation rows.  The default criteria require zero counted errors and a deliberation score of at least `0.90`.
+The end-to-end filter joins inventory rows to `variant_summary.csv` by source index.  It rejects a nonzero per-variant `run_exit_code`, a `provider_error_count` different from `--filter-provider-error-count`, a nonzero `tool_call_failure_count`, and a deliberation score outside the selected threshold.  `--filter-min-deliberation-score` applies an inclusive minimum, while `--filter-deliberation-score-gt` applies a strict greater-than threshold.  The provider-error count includes provider, rate-limit, credential, and runner errors.  The deliberation score excludes rows with metadata errors, including timeouts, and omits a trial that has no completed deliberation rows.  The default criteria require zero counted errors and a deliberation score of at least `0.90`.
 
 Run the end-to-end command with `--stop-after filter` to produce a filtered set.  The filter directory contains accepted rows in `endpoint_variants.jsonl` and `endpoint_variants.csv`, rejection records in `removed_variants.jsonl`, and counts, source paths, criteria, and accepted source indexes in `summary.json`.  A filter that accepts no endpoints fails the run.
 
@@ -86,7 +86,7 @@ The checked-in snapshot under `variants/filtered-20260529/` contains `endpoint_v
 
 ### Gene Inference and Embeddings
 
-Run one gene index at a time against the accepted endpoint set.  Each sample uses the endpoint's exact route policy and records the completion, request parameters, route metadata, status, and embedding.  The command writes directly to `records.jsonl` and summarizes expected rows, status counts, errors, and embeddings in `summary.json`.  Its output directory must be absent or empty.
+Run one gene index at a time against the accepted endpoint set.  Each sample uses the endpoint's exact route policy, sets `max_tokens` to 16384 with no `temperature` or `top_p`, and records the completion, request parameters, route metadata, status, and embedding.  A reply with no text is a completion error with `error_type` `empty_response`.  The command writes directly to `records.jsonl` and summarizes expected rows, status counts, errors, and embeddings in `summary.json`.  Its output directory must be absent or empty.
 
 ```bash
 uv run --no-cache --script tools/run_first_gene_inference_embeddings.py \
@@ -155,7 +155,7 @@ Check that every accepted endpoint has one aggregate row and that every `cluster
 
 ### Tuple-Uniform Pool Sampling
 
-The tuple sampler deduplicates equivalent provider endpoints before sampling.  It chooses a distinct cluster tuple uniformly, then chooses a representative endpoint/persona row uniformly within that tuple.  Sampling uses replacement unless `--without-replacement` is present.
+The tuple sampler deduplicates equivalent provider endpoints before sampling.  It chooses a distinct cluster tuple uniformly, then chooses a representative endpoint/persona row uniformly within that tuple.  Sampling uses replacement unless `--without-replacement` is present.  `--max-output-price <dollars>` first removes every row whose output price per million tokens is unknown or above the limit, and the end-to-end runner passes it from `--pool-max-output-price`.
 
 ```bash
 uv run --no-cache --script tools/sample-tuple-pool.py \
@@ -171,6 +171,6 @@ The equivalence key uses OpenRouter model ID, endpoint model ID, canonical slug,
 
 `pool.jsonl` contains the sampled request-spec records, and `diagnostics.jsonl` identifies the tuple and source row selected for each output row.  With `--without-replacement`, the requested pool size cannot exceed the post-deduplication sampling frame.  The sampler validates the input rows and frame size before opening the output files.
 
-Gene inference reads persona text from `--persona` and stores the reference selected by `--persona-record-path`.  `make pool` and the end-to-end command default the stored reference to `personas/generic.md`.  A standalone gene command defaults the stored reference to the source persona path when `--persona-record-path` is omitted.
+Gene inference reads persona text from `--persona` and stores the reference selected by `--persona-record-path`.  `make pool` and the end-to-end command default the stored reference to `personas/generic.md`.  A standalone gene command defaults the stored reference to the source persona path when `--persona-record-path` is omitted.  A relative `--persona-record-path` must name the `--persona` file under `common/etc/`, or the gene command fails before any request and names both paths.  An absolute record path is not checked.
 
-Runtime loaders resolve a relative persona path beside the pool file, then under `<pool-dir>/../../etc/`.  Installing the generated pool at `common/data/personas/pool.jsonl` makes `personas/generic.md` resolve to `common/etc/personas/generic.md`.  For a pool kept elsewhere, select a reference that resolves from that location, or pass an absolute persona path through `--persona-record-path`.
+Runtime loaders resolve a relative persona path beside the pool file, then under `<pool-dir>/../../etc/`.  Installing the generated pool at `common/data/personas/pool.jsonl` makes `personas/generic.md` resolve to `common/etc/personas/generic.md`.  For a pool kept elsewhere, pass an absolute persona path through `--persona-record-path`.

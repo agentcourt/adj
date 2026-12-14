@@ -102,7 +102,7 @@ def run_command(
         )
         assert process.stdout is not None
         for line in process.stdout:
-            print(line, end="")
+            print(line, end="", flush=True)
             if stdout_handle is not None:
                 stdout_handle.write(line)
         code = process.wait()
@@ -181,6 +181,9 @@ def eval_command(args: argparse.Namespace, variants_path: Path, out_dir: Path) -
         "function",
         "--no-progress-timeout",
         str(args.eval_no_progress_timeout),
+        # One provider error past the filter's allowed count decides the variant.
+        "--stop-after-provider-errors",
+        str(args.filter_provider_error_count + 1),
     ]
     if args.eval_variant_timeout is not None:
         cmd.extend(["--variant-timeout", str(args.eval_variant_timeout)])
@@ -479,6 +482,20 @@ def filter_variants(
                 }
             )
             continue
+        tool_call_failures = int_field(eval_row, "tool_call_failure_count")
+        if tool_call_failures != 0:
+            removed_variants.append(
+                {
+                    "combined_index": index,
+                    "openrouter_model_id": variant.get("openrouter_model_id"),
+                    "provider_name": variant.get("provider_name"),
+                    "endpoint_tag": variant.get("endpoint_tag"),
+                    "quantization": variant.get("quantization"),
+                    "reason": "tool_call_failure_count",
+                    "tool_call_failure_count": tool_call_failures,
+                }
+            )
+            continue
         score_rejected = score is None
         if score is not None:
             if score_operator == ">":
@@ -532,6 +549,7 @@ def filter_variants(
         "source_eval_summary_file": display_path(eval_summary_path),
         "filter_criteria": {
             "provider_error_count": args.filter_provider_error_count,
+            "tool_call_failure_count": 0,
             "deliberation_score_operator": score_operator,
             "deliberation_score_threshold": score_threshold,
         },
@@ -610,12 +628,6 @@ def run_genes(args: argparse.Namespace, run_dir: Path, filtered_dir: Path) -> di
             str(args.timeout),
             "--embedding-model",
             args.embedding_model,
-            "--temperature",
-            str(args.temperature),
-            "--top-p",
-            str(args.top_p),
-            "--max-tokens",
-            str(args.max_tokens),
             "--completion-attempts",
             str(args.completion_attempts),
             "--retry-sleep",
@@ -858,6 +870,8 @@ def run_pool(args: argparse.Namespace, run_dir: Path, aggregate_dir: Path) -> Pa
         cmd.append("--without-replacement")
     if args.one_per_model:
         cmd.append("--one-per-model")
+    if args.pool_max_output_price is not None:
+        cmd.extend(["--max-output-price", str(args.pool_max_output_price)])
     run_command(cmd, cwd=ROOT, stage="pool", stdout_path=out_dir / "sample.log")
     return out_dir
 
@@ -946,9 +960,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--persona-record-path", default="personas/generic.md")
     parser.add_argument("--samples-per-gene", type=int, default=1)
     parser.add_argument("--embedding-model", default="text-embedding-3-small")
-    parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--top-p", type=float, default=1.0)
-    parser.add_argument("--max-tokens", type=int, default=512)
     parser.add_argument("--completion-attempts", type=int, default=3)
     parser.add_argument("--retry-sleep", type=float, default=2.0)
     parser.add_argument("--pca-dimensions", type=int, default=3)
@@ -960,7 +971,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--no-dedupe-equivalent-endpoints", action="store_true")
     parser.add_argument("--without-replacement", action="store_true")
     parser.add_argument("--one-per-model", action="store_true")
-    parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument(
+        "--pool-max-output-price",
+        type=float,
+        help="Pool stage: drop endpoints whose output price exceeds this many dollars per million tokens, or is unknown.",
+    )
+    parser.add_argument("--timeout", type=int, default=900, help="Seconds per model request attempt.")
     parser.add_argument("--eval-no-progress-timeout", type=int)
     parser.add_argument("--eval-variant-timeout", type=int)
     parser.add_argument("--start-at", choices=["filter"])

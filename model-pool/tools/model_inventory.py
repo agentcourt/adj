@@ -180,15 +180,36 @@ def api_get(path_or_url: str, key: str, timeout: int, retries: int) -> Any:
     raise OpenRouterError(str(last_error))
 
 
-def endpoint_path_for_model(model: dict[str, Any]) -> str:
+def endpoint_path_or_none(model: dict[str, Any]) -> str | None:
     details = (model.get("links") or {}).get("details")
     if isinstance(details, str) and details.startswith("/api/v1/models/") and details.endswith("/endpoints"):
         return details.removeprefix("/api/v1")
     model_id = model.get("id")
     if not isinstance(model_id, str) or "/" not in model_id:
-        raise ValueError(f"model id is not usable for endpoint lookup: {model_id!r}")
+        return None
     author, slug = model_id.split("/", 1)
     return f"/models/{urllib.parse.quote(author, safe='')}/{urllib.parse.quote(slug, safe='')}/endpoints"
+
+
+def endpoint_path_for_model(model: dict[str, Any]) -> str:
+    path = endpoint_path_or_none(model)
+    if path is None:
+        raise ValueError(f"model id is not usable for endpoint lookup: {model.get('id')!r}")
+    return path
+
+
+def sampling_frame(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep the first catalog ID, in ID order, for each endpoint list.
+
+    Suffixed IDs such as `:free` and `:batch`, and `~...-latest` aliases, can
+    share another ID's `links.details` endpoint list.  Counting each as a
+    sampling unit would give that endpoint list more than one chance of
+    selection.  An ID with no usable endpoint path is its own unit.
+    """
+    frame: dict[str, dict[str, Any]] = {}
+    for model in sorted(models, key=lambda item: str(item.get("id", ""))):
+        frame.setdefault(endpoint_path_or_none(model) or f"id:{model.get('id')}", model)
+    return list(frame.values())
 
 
 def extract_models(body: Any) -> list[dict[str, Any]]:
@@ -222,15 +243,15 @@ def extract_endpoint_payload(body: Any) -> tuple[dict[str, Any], list[dict[str, 
 
 
 def select_models(models: list[dict[str, Any]], sample_models: int | None, sample_seed: int) -> list[dict[str, Any]]:
-    ordered = sorted(models, key=lambda item: str(item.get("id", "")))
     if sample_models is None:
-        return ordered
+        return sorted(models, key=lambda item: str(item.get("id", "")))
     if sample_models < 1:
         raise ValueError("--sample-models must be positive")
-    if sample_models >= len(ordered):
-        return ordered
+    frame = sampling_frame(models)
+    if sample_models >= len(frame):
+        return frame
     rng = random.Random(sample_seed)
-    return sorted(rng.sample(ordered, sample_models), key=lambda item: str(item.get("id", "")))
+    return sorted(rng.sample(frame, sample_models), key=lambda item: str(item.get("id", "")))
 
 
 def json_for_cell(value: Any) -> str:
@@ -348,7 +369,12 @@ def write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Fetch OpenRouter model endpoint inventory.")
-    parser.add_argument("--sample-models", type=int, default=None, help="Sample N models but include all endpoint variants for each sampled model.")
+    parser.add_argument(
+        "--sample-models",
+        type=int,
+        default=None,
+        help="Sample N models, one per OpenRouter endpoint list, and include all endpoint variants for each sampled model.",
+    )
     parser.add_argument("--sample-seed", type=int, default=0, help="Deterministic sampling seed. Default: 0.")
     parser.add_argument("--out-root", type=Path, default=ROOT / "results", help="Output root. Default: model-pool/results.")
     parser.add_argument("--run-id", default=None, help="Output run id. Default: model-inventory-<UTC timestamp>.")
@@ -443,6 +469,7 @@ def main(argv: list[str]) -> int:
         "started_at_utc": snapshot_timestamp,
         "completed_at_utc": dt.datetime.now(dt.UTC).isoformat().replace("+00:00", "Z"),
         "catalog_model_count": len(models),
+        "sampling_frame_count": len(sampling_frame(models)) if args.sample_models is not None and not args.model_id else None,
         "selected_model_count": len(selected),
         "sample_models": args.sample_models,
         "sample_seed": args.sample_seed if args.sample_models is not None else None,

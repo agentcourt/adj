@@ -29,8 +29,9 @@ MIN_K ?= 2
 MAX_K ?= 20
 POOL_SIZE ?= 100
 POOL_SEED ?= 0
-TIMEOUT ?= 120
-EVAL_NO_PROGRESS_TIMEOUT ?= 240
+POOL_MAX_OUTPUT_PRICE ?=
+TIMEOUT ?= 900
+EVAL_NO_PROGRESS_TIMEOUT ?= 1800
 
 .PHONY: check pool screen-command
 
@@ -76,5 +77,6 @@ pool: screen-command
 		--pool-seed "$(POOL_SEED)" \
 		--without-replacement \
 		--one-per-model \
+		$(if $(strip $(POOL_MAX_OUTPUT_PRICE)),--pool-max-output-price "$(POOL_MAX_OUTPUT_PRICE)") \
 		--timeout "$(TIMEOUT)" \
 		--eval-no-progress-timeout "$(EVAL_NO_PROGRESS_TIMEOUT)"

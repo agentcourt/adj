@@ -18,9 +18,14 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Runtime loaders resolve a relative pool persona path under common/etc/.
+PERSONA_ROOT = ROOT.parent / "common" / "etc"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from run_eval import (  # noqa: E402
+    BUDGET_EXIT_CODE,
+    MAX_OUTPUT_TOKENS,
+    OpenRouterBudgetError,
     OpenRouterHTTPError,
     attach_openrouter_error_meta,
     attach_request_spec_meta,
@@ -32,7 +37,7 @@ from run_eval import (  # noqa: E402
     response_meta,
 )
 
-REQUEST_PARAMETER_KEYS = ("temperature", "top_p", "max_tokens")
+REQUEST_PARAMETER_KEYS = ("max_tokens",)
 
 
 def utc_now() -> str:
@@ -126,24 +131,16 @@ def openrouter_completion_once(spec: dict, persona: str, gene: str, request_para
 
 
 def retry_after_seconds(exc: Exception) -> float | None:
-    if not isinstance(exc, OpenRouterHTTPError):
-        return None
-    body = exc.body_json
-    if not isinstance(body, dict):
-        return None
-    error = body.get("error")
-    if not isinstance(error, dict):
-        return None
-    metadata = error.get("metadata")
-    if not isinstance(metadata, dict):
-        return None
-    value = metadata.get("retry_after_seconds")
-    if isinstance(value, (int, float)) and value >= 0:
-        return float(value)
+    if isinstance(exc, OpenRouterHTTPError):
+        return exc.retry_after_seconds
     return None
 
 
 def retryable_completion_error(exc: Exception) -> bool:
+    if isinstance(exc, OpenRouterBudgetError):
+        return False
+    if isinstance(exc, OpenRouterHTTPError) and exc.status_code >= 500:
+        return False
     error_type = classify_error(exc)
     if error_type in {"rate_limit", "timeout"}:
         return True
@@ -154,10 +151,6 @@ def retryable_completion_error(exc: Exception) -> bool:
         "incompleteread",
         "remote end closed",
         "connection reset",
-        "temporarily unavailable",
-        "service unavailable",
-        "bad gateway",
-        "gateway timeout",
     ]
     return any(fragment in text for fragment in transient_fragments)
 
@@ -236,6 +229,37 @@ def error_row(base: dict, status: str, exc: Exception) -> dict:
     return {**base, "status": status, "response_text": "", "embedding": None, "metadata": meta}
 
 
+def sample_record(base: dict, spec: dict, persona: str, gene: str, request_params: dict, args: argparse.Namespace) -> dict:
+    try:
+        response_text, metadata = openrouter_completion(
+            spec,
+            persona,
+            gene,
+            request_params,
+            args.timeout,
+            args.completion_attempts,
+            args.retry_sleep,
+        )
+    except OpenRouterBudgetError:
+        raise
+    except Exception as exc:
+        return error_row(base, "completion_error", exc)
+    if not response_text.strip():
+        # A reasoning model can spend the whole token limit before writing text.
+        # The embedding of an empty string says nothing about the model.
+        metadata["error_type"] = "empty_response"
+        metadata["error_message"] = f"reply has no text (finish_reason {metadata.get('finish_reason')})"
+        return {**base, "status": "completion_error", "response_text": "", "embedding": None, "metadata": metadata}
+    try:
+        embedding, embedding_meta = embedding_request(response_text, args.embedding_model, args.timeout)
+    except Exception as exc:
+        metadata["embedding_error_type"] = classify_error(exc)
+        metadata["embedding_error_message"] = str(exc)
+        return {**base, "status": "embedding_error", "response_text": response_text, "embedding": None, "metadata": metadata}
+    metadata.update(embedding_meta)
+    return {**base, "status": "ok", "response_text": response_text, "embedding": embedding, "metadata": metadata}
+
+
 def completion_cost(metadata: dict) -> float | None:
     value = metadata.get("cost")
     try:
@@ -258,9 +282,7 @@ def main() -> int:
     parser.add_argument("--gene-index", type=int, default=0)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--embedding-model", default="text-embedding-3-small")
-    parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--top-p", type=float, default=1.0)
-    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--max-tokens", type=int, default=MAX_OUTPUT_TOKENS)
     parser.add_argument("--completion-attempts", type=int, default=3)
     parser.add_argument("--retry-sleep", type=float, default=2.0)
     parser.add_argument("--allow-record-errors", action="store_true")
@@ -271,6 +293,13 @@ def main() -> int:
         persona_record_path = persona_record_path.strip()
         if not persona_record_path:
             raise RuntimeError("--persona-record-path must not be empty")
+    persona_path = ROOT / args.persona
+    if persona_record_path is not None and not Path(persona_record_path).is_absolute():
+        recorded = PERSONA_ROOT / persona_record_path
+        if recorded.resolve() != persona_path.resolve():
+            raise RuntimeError(
+                f"--persona-record-path {persona_record_path} names {recorded}, which is not the --persona file {persona_path}"
+            )
     if not load_openrouter_key():
         raise RuntimeError("OPENROUTER_API_KEY not found in environment or secrets/openrouter.api.txt")
     if not load_openai_key():
@@ -282,7 +311,6 @@ def main() -> int:
 
     variants_path = ROOT / args.variants
     genes_path = ROOT / args.genes
-    persona_path = ROOT / args.persona
     if persona_record_path is None:
         persona_record_path = display_path(persona_path)
     out = Path(args.out)
@@ -306,7 +334,7 @@ def main() -> int:
     if not variants:
         raise RuntimeError(f"{variants_path}: no variants found")
 
-    requested_params = {"temperature": args.temperature, "top_p": args.top_p, "max_tokens": args.max_tokens}
+    requested_params = {"max_tokens": args.max_tokens}
     expected = len(variants) * args.samples
     records_path = out / "records.jsonl"
     summary_path = out / "summary.json"
@@ -316,6 +344,7 @@ def main() -> int:
     rows: list[dict] = []
     observed_completion_cost = 0.0
     completion_cost_observations = 0
+    budget_error: OpenRouterBudgetError | None = None
     with records_path.open("w") as handle:
         completed = 0
         for variant_order, row in enumerate(variants, 1):
@@ -342,39 +371,10 @@ def main() -> int:
                     "embedding_model": args.embedding_model,
                 }
                 try:
-                    response_text, metadata = openrouter_completion(
-                        spec,
-                        persona,
-                        gene,
-                        request_params,
-                        args.timeout,
-                        args.completion_attempts,
-                        args.retry_sleep,
-                    )
-                except Exception as exc:
-                    record = error_row(base, "completion_error", exc)
-                else:
-                    try:
-                        embedding, embedding_meta = embedding_request(response_text, args.embedding_model, args.timeout)
-                    except Exception as exc:
-                        metadata["embedding_error_type"] = classify_error(exc)
-                        metadata["embedding_error_message"] = str(exc)
-                        record = {
-                            **base,
-                            "status": "embedding_error",
-                            "response_text": response_text,
-                            "embedding": None,
-                            "metadata": metadata,
-                        }
-                    else:
-                        metadata.update(embedding_meta)
-                        record = {
-                            **base,
-                            "status": "ok",
-                            "response_text": response_text,
-                            "embedding": embedding,
-                            "metadata": metadata,
-                        }
+                    record = sample_record(base, spec, persona, gene, request_params, args)
+                except OpenRouterBudgetError as exc:
+                    budget_error = exc
+                    break
                 rows.append(record)
                 cost = completion_cost(record["metadata"])
                 if cost is not None:
@@ -399,6 +399,8 @@ def main() -> int:
                     ),
                     flush=True,
                 )
+            if budget_error is not None:
+                break
 
     hydrate_posthoc_generation_metadata(rows, args.timeout)
     costs = [cost for row in rows if (cost := completion_cost(row["metadata"])) is not None]
@@ -432,8 +434,12 @@ def main() -> int:
         "embedding_count": sum(1 for row in rows if isinstance(row.get("embedding"), list)),
         "observed_completion_cost": sum(costs),
         "completion_cost_observations": len(costs),
+        "budget_stopped": budget_error is not None,
     }
     summary_path.write_text(json.dumps(summary, indent=2) + "\n")
+    if budget_error is not None:
+        print(json.dumps({"event": "budget_stop", "records_written": len(rows), "error": str(budget_error)}, sort_keys=True), flush=True)
+        return BUDGET_EXIT_CODE
     print(json.dumps({"event": "finished", "summary": summary}, sort_keys=True), flush=True)
     if summary["records_written"] != expected:
         return 1

@@ -78,6 +78,21 @@ class SummaryTests(unittest.TestCase):
 
         self.assertEqual(command[command.index("--tool-mode") + 1], "function")
         self.assertEqual(command[command.index("--trials") + 1], "3")
+        self.assertNotIn("--stop-after-provider-errors", command)
+
+    def test_eval_command_passes_provider_error_stop(self):
+        command = run_variant_batch.eval_command(
+            questions_path=run_variant_batch.ROOT / "sets/core20/questions.jsonl",
+            prompt="prompts/juror-single.md",
+            spec_path=run_variant_batch.ROOT / "spec.json",
+            variant_dir=run_variant_batch.ROOT / "out",
+            trials=1,
+            timeout=900,
+            tool_mode="function",
+            stop_after_provider_errors=1,
+        )
+
+        self.assertEqual(command[command.index("--stop-after-provider-errors") + 1], "1")
 
     def test_precheck_rejects_known_route_and_capability_failures(self):
         reasons = run_variant_batch.precheck_reasons(
@@ -93,7 +108,19 @@ class SummaryTests(unittest.TestCase):
 
         self.assertEqual(
             reasons,
-            ["exact_route_ambiguous", "text_output_unsupported", "tools_unsupported"],
+            ["exact_route_ambiguous", "text_output_unsupported", "tools_unsupported", "tool_choice_unsupported"],
+        )
+
+    def test_precheck_requires_the_sent_parameters_only(self):
+        base = {"openrouter_model_id": "example/model", "provider_name": "provider"}
+
+        self.assertEqual(
+            run_variant_batch.precheck_reasons({**base, "supported_parameters": ["tools", "tool_choice", "temperature", "response_format"]}),
+            ["max_tokens_unsupported"],
+        )
+        self.assertEqual(
+            run_variant_batch.precheck_reasons({**base, "supported_parameters": ["max_tokens", "tools", "tool_choice"]}),
+            [],
         )
 
 
@@ -165,6 +192,36 @@ class BatchIdentityTests(unittest.TestCase):
         self.assertEqual(rows[0]["expected_rows"], "1")
         self.assertEqual(batch_summary["tool_mode"], "function")
         self.assertEqual(batch_summary["observed_cost"], 0.25)
+
+    def test_budget_stop_starts_no_further_variant(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            variants = root / "variants.jsonl"
+            questions = root / "questions.jsonl"
+            output = root / "output"
+            variants.write_text(
+                "".join(
+                    json.dumps({"combined_index": index, "openrouter_model_id": f"example/model-{index}", "endpoint_tag": "provider"}) + "\n"
+                    for index in (1, 2)
+                )
+            )
+            questions.write_text(json.dumps({"id": "one"}) + "\n")
+            budget = run_variant_batch.CommandResult(run_variant_batch.BUDGET_EXIT_CODE, "command_failed", None, 0.1)
+
+            with mock.patch.object(run_variant_batch, "run_command", return_value=budget) as run_command, mock.patch.object(
+                run_variant_batch.subprocess, "run"
+            ) as score, mock.patch.object(run_variant_batch, "send_event") as send_event:
+                status = run_variant_batch.main(
+                    ["--variants", str(variants), "--questions", str(questions), "--out", str(output), "--trials", "1"]
+                )
+            batch_summary = json.loads((output / "summary.json").read_text())
+
+        self.assertEqual(status, 75)
+        self.assertEqual(run_command.call_count, 1)
+        score.assert_not_called()
+        self.assertTrue(batch_summary["budget_stopped"])
+        self.assertEqual(batch_summary["completed_variants"], 0)
+        self.assertIn("budget_stop", [call.args[0] for call in send_event.call_args_list])
 
 
 if __name__ == "__main__":

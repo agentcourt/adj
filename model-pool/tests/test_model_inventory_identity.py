@@ -70,6 +70,49 @@ class ModelInventoryIdentityTests(unittest.TestCase):
         )
         self.assertEqual(len({row["endpoint_variant_id"] for row in rows}), 2)
 
+    def test_sampled_roots_count_one_unit_per_endpoint_list(self):
+        catalog = {
+            "data": [
+                catalog_model("example/model:free"),
+                catalog_model("example/model"),
+                catalog_model("example/model:batch"),
+                {**catalog_model("other/model"), "links": {"details": "/api/v1/models/other/model/endpoints"}},
+            ]
+        }
+
+        def respond(path, *_):
+            if path == "/models":
+                return catalog
+            model_id = path.removeprefix("/models/").removesuffix("/endpoints")
+            return {"data": {"id": model_id, "endpoints": [{"provider_name": "Provider", "tag": "provider", "model_id": model_id}]}}
+
+        with tempfile.TemporaryDirectory() as temporary, mock.patch.object(
+            model_inventory, "load_openrouter_key", return_value="key"
+        ), mock.patch.object(model_inventory, "api_get", side_effect=respond), mock.patch("builtins.print"):
+            status = model_inventory.main(
+                ["--out-root", temporary, "--run-id", "inventory", "--sample-models", "5"]
+            )
+            rows = [
+                json.loads(line)
+                for line in (Path(temporary) / "inventory" / "endpoint_variants.jsonl").read_text().splitlines()
+            ]
+            summary = json.loads((Path(temporary) / "inventory" / "summary.json").read_text())
+
+        self.assertEqual(status, 0)
+        self.assertEqual([row["openrouter_model_id"] for row in rows], ["example/model", "other/model"])
+        self.assertEqual(summary["catalog_model_count"], 4)
+        self.assertEqual(summary["sampling_frame_count"], 2)
+
+    def test_sampling_draws_from_the_endpoint_list_frame(self):
+        models = [catalog_model(f"example/model:{suffix}") for suffix in ("a", "b", "c")]
+        models.append({**catalog_model("other/model"), "links": {"details": "/api/v1/models/other/model/endpoints"}})
+
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                selected = model_inventory.select_models(models, 1, seed)
+                self.assertIn([model["id"] for model in selected], (["example/model:a"], ["other/model"]))
+        self.assertEqual(len(model_inventory.select_models(models, None, 0)), 4)
+
     def test_duplicate_catalog_rows_are_retained_and_marked_ambiguous(self):
         catalog = {"data": [catalog_model("example/model")]}
         endpoint_response = {

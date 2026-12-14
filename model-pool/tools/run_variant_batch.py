@@ -11,12 +11,22 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from run_eval import BUDGET_EXIT_CODE  # noqa: E402
+
 TIMEOUT_EXIT_CODE = 124
+
+# The evaluator sends max_tokens in every request and tools and tool_choice in
+# tool rounds, all with provider.require_parameters, so OpenRouter rejects an
+# endpoint that does not list one of them.
+REQUIRED_PARAMETERS = ("max_tokens", "tools", "tool_choice")
 
 OPERATIONAL_METRICS = (
     "provider_error_count",
@@ -151,10 +161,9 @@ def precheck_reasons(spec: dict) -> list[str]:
     }:
         reasons.append("text_output_unsupported")
     supported_parameters = spec.get("supported_parameters")
-    if isinstance(supported_parameters, list) and "tools" not in {
-        str(value).strip().lower() for value in supported_parameters
-    }:
-        reasons.append("tools_unsupported")
+    if isinstance(supported_parameters, list):
+        supported = {str(value).strip().lower() for value in supported_parameters}
+        reasons.extend(f"{name}_unsupported" for name in REQUIRED_PARAMETERS if name not in supported)
     return reasons
 
 
@@ -167,8 +176,9 @@ def eval_command(
     trials: int,
     timeout: int,
     tool_mode: str,
+    stop_after_provider_errors: int | None = None,
 ) -> list[str]:
-    return [
+    cmd = [
         "uv",
         "run",
         "--no-cache",
@@ -188,6 +198,9 @@ def eval_command(
         "--tool-mode",
         tool_mode,
     ]
+    if stop_after_provider_errors is not None:
+        cmd.extend(["--stop-after-provider-errors", str(stop_after_provider_errors)])
+    return cmd
 
 
 def exit_code_value(row: dict) -> int | None:
@@ -378,6 +391,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--tool-mode", choices=["context", "function"], default="function")
     ap.add_argument("--no-progress-timeout", type=int)
     ap.add_argument("--variant-timeout", type=int)
+    ap.add_argument("--stop-after-provider-errors", type=int, help="Passed to run_eval.py: stop testing a variant after this many provider errors.")
     return ap.parse_args(argv)
 
 
@@ -409,6 +423,8 @@ def main(argv: list[str] | None = None) -> int:
         args.variant_timeout = max(args.timeout * expected_rows * 2, args.no_progress_timeout)
     if args.variant_timeout < args.no_progress_timeout:
         raise SystemExit("--variant-timeout must be greater than or equal to --no-progress-timeout")
+    if args.stop_after_provider_errors is not None and args.stop_after_provider_errors < 1:
+        raise SystemExit("--stop-after-provider-errors must be at least 1")
     specs_dir = out_dir / "specs"
     runs_dir = out_dir / "variant-runs"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -434,6 +450,7 @@ def main(argv: list[str] | None = None) -> int:
     completed = 0
     succeeded = 0
     failed = 0
+    budget_stopped = False
     summaries: list[dict] = []
     for index, spec in enumerate(variants, 1):
         combined_index = variant_combined_index(spec, index)
@@ -500,6 +517,7 @@ def main(argv: list[str] | None = None) -> int:
             trials=args.trials,
             timeout=args.timeout,
             tool_mode=args.tool_mode,
+            stop_after_provider_errors=args.stop_after_provider_errors,
         )
         result = run_command(
             cmd,
@@ -515,6 +533,17 @@ def main(argv: list[str] | None = None) -> int:
         )
         code = result.exit_code
         variant_status = result.status
+        if code == BUDGET_EXIT_CODE:
+            budget_stopped = True
+            send_event(
+                "budget_stop",
+                completed_variants=completed,
+                total_variants=len(variants),
+                current_variant=variant_label,
+                log_path=display_path(log_path),
+                tail=tail_lines(log_path, 4),
+            )
+            break
 
         if code == 0:
             score_cmd = ["uv", "run", "--no-cache", "tools/score_eval.py", "score", "--run", display_path(variant_dir), "--questions", display_path(questions_path)]
@@ -579,6 +608,7 @@ def main(argv: list[str] | None = None) -> int:
         "timed_out": sum(1 for row in summaries if row_timed_out(row)),
         "score_failed": sum(1 for row in summaries if row_score_failed(row)),
         "command_failed": sum(1 for row in summaries if row_command_failed(row)),
+        "budget_stopped": budget_stopped,
         "prompt": args.prompt,
         "questions": display_path(questions_path),
         "tool_mode": args.tool_mode,
@@ -590,6 +620,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     (out_dir / "summary.json").write_text(json.dumps(final, indent=2, sort_keys=True) + "\n")
     send_event("run_finished", **final)
+    if budget_stopped:
+        return BUDGET_EXIT_CODE
     return 1 if final["command_failed"] or final["score_failed"] else 0
 
 

@@ -119,6 +119,37 @@ class SampleTuplePoolTests(unittest.TestCase):
             self.assertEqual(fixed_random.stops, [3, 1, 2, 1, 1, 1])
             self.assertTrue(all(item["one_per_model"] for item in diagnostics))
 
+    def test_output_price_limit_drops_expensive_and_unpriced_endpoints(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            input_path = directory / "input.jsonl"
+            output_path = directory / "output.jsonl"
+            rows = [
+                {**row("cheap", "model-a", [0]), "pricing_completion": "0.000002"},
+                {**row("limit", "model-b", [1]), "model_pricing": {"completion": "0.00001"}},
+                {**row("expensive", "model-c", [0]), "pricing_completion": "0.0000100001"},
+                row("unpriced", "model-d", [1]),
+            ]
+            write_jsonl(input_path, rows)
+
+            self.run_sampler(
+                input_path,
+                output_path,
+                "--pool-size",
+                "2",
+                "--without-replacement",
+                "--no-dedupe-equivalent-endpoints",
+                "--max-output-price",
+                "10",
+            )
+
+            sampled = read_jsonl(output_path)
+            self.assertEqual({item["name"] for item in sampled}, {"cheap", "limit"})
+
+    def test_output_price_limit_that_removes_every_row_fails(self):
+        with self.assertRaises(RuntimeError), mock.patch("builtins.print"):
+            sample_tuple_pool.within_price_limit([{**row("a", "model-a", [0]), "pricing_completion": "0.00002"}], 10)
+
     def test_capacity_failures_do_not_open_outputs(self):
         cases = [
             ("without-replacement", [row("a", "model-a", [0]), row("b", "model-b", [1])], ["--without-replacement"]),

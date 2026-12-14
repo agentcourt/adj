@@ -4,7 +4,7 @@
 
 Use `model-pool/` as the working directory unless a command says otherwise.  OpenRouter calls require `OPENROUTER_API_KEY` in the environment or an ignored `secrets/openrouter.api.txt` file containing `OPENROUTER_API_KEY=<key>` or `export OPENROUTER_API_KEY=<key>`.  Gene-response embedding calls also require `OPENAI_API_KEY` in the environment or an ignored `secrets/openai.api.txt` file using the corresponding `OPENAI_API_KEY` assignment.  A bare token in either file is rejected.
 
-The runner requests strict JSON responses and records raw outputs, parsed responses, tool traces, provider metadata, timing data, and cost data.  Generated results stay under `results/`, while the checked-in accepted endpoint set lives under `variants/filtered-20260529/`.  Claims about current provider behavior require a refreshed inventory and fresh evals.
+The runner parses each reply as a JSON value or as one fenced block holding a JSON value, and records raw outputs, parsed responses, tool traces, provider metadata, timing data, and cost data.  Generated results stay under `results/`, while the checked-in accepted endpoint set lives under `variants/filtered-20260529/`.  Claims about current provider behavior require a refreshed inventory and fresh evals.
 
 ## Purpose
 
@@ -38,9 +38,9 @@ Refresh endpoint inventories when a claim depends on current provider behavior. 
 
 The procedure accepts OpenRouter model IDs and produces `pool.jsonl`, a JSONL file of endpoint/persona records.  A provider endpoint is evaluated as its own unit because one OpenRouter model ID can route to multiple provider endpoints with different provider tags, quantization, context limits, supported parameters, pricing, and behavior.  Each output row supplies a runtime model request and persona reference.
 
-Gene inference reads persona text from `--persona` and stores the reference selected by `--persona-record-path`.  `make pool` and the end-to-end command default the stored reference to `personas/generic.md`.  A standalone gene command defaults the stored reference to the source persona path when `--persona-record-path` is omitted.
+Gene inference reads persona text from `--persona` and stores the reference selected by `--persona-record-path`.  `make pool` and the end-to-end command default the stored reference to `personas/generic.md`.  A standalone gene command defaults the stored reference to the source persona path when `--persona-record-path` is omitted.  A relative `--persona-record-path` must name the `--persona` file under `common/etc/`, or the gene command fails before any request and names both paths.  An absolute record path is not checked.
 
-Runtime loaders resolve a relative persona path beside the pool file, then under `<pool-dir>/../../etc/`.  Installing the generated pool at `common/data/personas/pool.jsonl` makes `personas/generic.md` resolve to `common/etc/personas/generic.md`.  For a pool kept elsewhere, select a reference that resolves from that location, or pass an absolute persona path through `--persona-record-path`.
+Runtime loaders resolve a relative persona path beside the pool file, then under `<pool-dir>/../../etc/`.  Installing the generated pool at `common/data/personas/pool.jsonl` makes `personas/generic.md` resolve to `common/etc/personas/generic.md`.  For a pool kept elsewhere, pass an absolute persona path through `--persona-record-path`.
 
 | Step | Input | Script | Output |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Runtime loaders resolve a relative persona path beside the pool file, then under
 
 `tools/run_end_to_end.py` executes those stages in one command.  It prints structured stage and command events while it runs.  Stage directories and `summary.json` contain the results.
 
-Run `make pool RUN_ID=pool-YYYYMMDDTHHMMSSZ` from `model-pool/` to use the full-catalog Makefile configuration.  That configuration uses eight screening processes and eight evaluation processes, runs three evaluation trials, samples fourteen genes with five responses per endpoint and gene, requests eight PCA dimensions, searches cluster counts from `2` through `20`, and selects 100 records without replacement with at most one record per model.  The completed pool appears at `results/<run-id>/pool/pool.jsonl`, and Make variables override each setting.
+Run `make pool RUN_ID=pool-YYYYMMDDTHHMMSSZ` from `model-pool/` to use the full-catalog Makefile configuration.  That configuration uses eight screening processes and eight evaluation processes, runs three evaluation trials, samples fourteen genes with five responses per endpoint and gene, requests eight PCA dimensions, searches cluster counts from `2` through `20`, and selects 100 records without replacement with at most one record per model.  It allows 900 seconds for each model request attempt and stops an eval child that writes no output for 1800 seconds.  `POOL_MAX_OUTPUT_PRICE=<dollars>` passes `--pool-max-output-price`, which keeps only endpoints whose output price per million tokens is known and at most that value.  The completed pool appears at `results/<run-id>/pool/pool.jsonl`, and Make variables override each setting.
 
 ```bash
 uv run --no-cache --script tools/run_end_to_end.py \
@@ -122,7 +122,7 @@ The command requires both source files and joins them by `combined_index`.  `--f
 
 ## Question-Set Evaluation
 
-Question-set evaluation tests whether a model or pinned provider endpoint answers the question set correctly and returns the required JSON.  It records formatting failures, request errors, tool failures, latency, and cost as separate fields.  Endpoint filtering uses each variant's run exit code, combined provider-error count, and deliberation score.  Completion count, latency, timeout count, schema violations, tool failures, invalid votes, malformed JSON, context-limit errors, and cost remain in the score output but do not independently affect that filter.
+Question-set evaluation tests whether a model or pinned provider endpoint answers the question set correctly and returns the required JSON.  It records formatting failures, request errors, tool failures, latency, and cost as separate fields.  Endpoint filtering uses each variant's run exit code, combined provider-error count, tool-call failure count, and deliberation score.  Completion count, latency, timeout count, schema violations, invalid votes, malformed JSON, context-limit errors, and cost remain in the score output but do not independently affect that filter.
 
 | Input | Meaning |
 | --- | --- |
@@ -269,7 +269,7 @@ uv run --no-cache --script tools/run_model_screen.py \
   --screen-command ../.bin/model-config-screen
 ```
 
-The coordinator rejects rows whose metadata lacks a model, provider route, text input, text output, or tool support.  A model or provider refusal rejects that configuration and allows the next configuration to run.  Missing credentials, container startup failures, and malformed Pi transcripts stop the partition as infrastructure errors.  Each rejection record identifies the failing check and its returned error.
+The coordinator rejects rows whose metadata lacks a model, provider route, text input, or text output, or whose `supported_parameters` omits `max_tokens`, `tools`, or `tool_choice`.  It does not require `temperature` or `response_format`, because the evaluator and gene runner do not send them.  A model or provider refusal rejects that configuration and allows the next configuration to run.  Missing credentials, container startup failures, and malformed Pi transcripts stop the partition as infrastructure errors.  Each rejection record identifies the failing check and its returned error.
 
 | File | Contents |
 | --- | --- |
@@ -325,6 +325,8 @@ Provider-endpoint evaluations use exact routing constraints.  For known quantiza
 X-OpenRouter-Experimental-Metadata: enabled
 ```
 
+Every eval and gene request sets `max_tokens` to 16384, the output limit Pi uses for council members and jurors, and sends no `temperature` or `response_format`.  A spec's `request` object can set `max_tokens`, `temperature`, or `top_p`, and the evaluator sends each value the spec sets.  The evaluator parses a final reply that is a JSON value, or that is one Markdown fenced block (```` ```json ```` or a plain fence) holding a JSON value.  A reply with text outside the JSON value or the fence counts as malformed JSON.  After a tool call, the evaluator sends back the assistant message as Pi 1.8.0 does: the reply text or null, the tool calls with re-encoded arguments, and `reasoning_details` or else `reasoning`.  Tool results carry no `name` field.
+
 Eval result rows record the routed endpoint from response metadata and `/api/v1/generation?id=<generation_id>` when OpenRouter returns it.  The metadata can include provider, endpoint, usage, cost, latency, native token counts, and upstream IDs.  The request measures the routed OpenRouter endpoint product, while exact weights, serving engine, GPU type, KV-cache precision, and provider prompts require provider attestations or controlled deployments.
 
 Use `tools/run_variant_batch.py` to evaluate an endpoint inventory one variant at a time.  The batch runner writes one exact spec file per variant, calls `tools/run_eval.py`, scores each completed run with `tools/score_eval.py`, and writes per-variant summary rows.  The output directory must be absent or empty.
@@ -350,7 +352,7 @@ uv run --no-cache --script tools/run_variant_batch.py \
 | `variant_summary.csv` | Tabular per-variant summary. |
 | `summary.json` | Batch status and aggregate counts. |
 
-The batch runner accepts `--no-progress-timeout` and `--variant-timeout`.  `--timeout` sets the timeout for each completion attempt.  Completion requests use the council client's four-attempt policy for HTTP 408, 409, 429, 5xx, timeout, and network failures, with delays of zero, five, and thirty seconds.  `--no-progress-timeout` terminates a child process that stops writing output or result rows.  A timed-out variant remains in `variant_summary.csv`, and downstream filtering excludes it before gene inference.
+The batch runner accepts `--no-progress-timeout` and `--variant-timeout`.  `--timeout` sets the timeout for each completion attempt.  Completion requests make up to four attempts after HTTP 408, HTTP 409, a timeout, or a network failure, with delays of zero, five, and thirty seconds.  HTTP 429 and HTTP 402 with reason `in_flight_budget_exhausted` get up to six attempts, waiting for the `Retry-After` time when OpenRouter sends one and otherwise for 5, 10, 20, 40, and 80 seconds.  HTTP 5xx and other HTTP errors are not retried.  Any other HTTP 402, or an in-flight 402 after the sixth attempt, stops the run: `run_eval.py` writes no row for that item and exits with status 75, and the batch runner writes its summaries, starts no further variant, and exits with status 75.  `--stop-after-provider-errors N` passes to `run_eval.py`, which stops testing a model after its Nth provider error, and the end-to-end runner sets N to the filter's provider-error count plus one.  A `:batch` model submits every item at once and ignores that limit.  `--no-progress-timeout` terminates a child process that stops writing output or result rows.  `run_eval.py` logs a `tool_round` line after each tool round, so the timer measures one request of a record question rather than all of its rounds.  A timed-out variant remains in `variant_summary.csv`, and downstream filtering excludes it before gene inference.
 
 The checked-in accepted endpoint set is `variants/filtered-20260529/`.  It contains 32 accepted provider endpoints from a 72-endpoint source set.  Its filter criteria are recorded in `summary.json`: `provider_error_count == 0` and `deliberation_score >= 0.90`.
 
@@ -401,7 +403,7 @@ uv run --no-cache --script tools/run_first_gene_inference_embeddings.py \
   --out results/gene-1-inference-embeddings-YYYYMMDDTHHMMSSZ
 ```
 
-A standalone gene command returns a nonzero exit status after recording a completion or embedding error.  The end-to-end runner passes `--allow-record-errors`, completes every selected gene, and then excludes any configuration with a failed or missing sample from all genes.  It writes the eligible records and exclusion reasons under `gene-filter/`.  PCA consumes those eligible records.
+Each gene request sets `max_tokens` to 16384 and sends no `temperature` or `top_p`.  A reply with no text is a completion error with `error_type` `empty_response`, and the command requests no embedding for it.  An HTTP 402 that remains after the evaluator's request retries stops the command, which writes the finished records and `summary.json` and exits with status 75.  A standalone gene command returns a nonzero exit status after recording a completion or embedding error.  The end-to-end runner passes `--allow-record-errors`, completes every selected gene, and then excludes any configuration with a failed or missing sample from all genes.  It writes the eligible records and exclusion reasons under `gene-filter/`.  PCA consumes those eligible records.
 
 ### PCA Reduction
 
@@ -449,7 +451,7 @@ uv run --no-cache --script tools/sample-tuple-pool.py \
   --seed 0
 ```
 
-`tools/sample-tuple-pool.py` deduplicates equivalent provider endpoints before sampling.  It groups rows by OpenRouter model ID, endpoint model ID, canonical slug, Hugging Face ID, quantization, and modalities.  The grouping excludes provider name, endpoint tag, context limits, prompt and completion limits, supported parameters, price, latency, and uptime, because those fields describe provider-route capability or serving behavior rather than model-configuration identity.  For each group, it ranks representatives by fewer provider errors, higher deliberation score, fewer schema violations, fewer timeouts and context-limit errors, higher context and token capacity, higher uptime, lower latency, lower price, then stable endpoint identifiers.  Missing error counts rank as zero.  Missing deliberation score, capacity, and uptime rank below known values, while missing latency or price ranks after known values.  Standard end-to-end survivor rows contain the filter's provider-error count and deliberation score but omit schema-violation, timeout, and context-limit-error counts, so those three counts rank as zero and do not distinguish rows from that pipeline.
+`tools/sample-tuple-pool.py` deduplicates equivalent provider endpoints before sampling.  It groups rows by OpenRouter model ID, endpoint model ID, canonical slug, Hugging Face ID, quantization, and modalities.  The grouping excludes provider name, endpoint tag, context limits, prompt and completion limits, supported parameters, price, latency, and uptime, because those fields describe provider-route capability or serving behavior rather than model-configuration identity.  For each group, it ranks representatives by fewer provider errors, higher deliberation score, fewer schema violations, fewer timeouts and context-limit errors, higher context and token capacity, higher uptime, lower latency, lower price, then stable endpoint identifiers.  Missing error counts rank as zero.  Missing deliberation score, capacity, and uptime rank below known values, while missing latency or price ranks after known values.  Standard end-to-end survivor rows contain the filter's provider-error count and deliberation score but omit schema-violation, timeout, and context-limit-error counts, so those three counts rank as zero and do not distinguish rows from that pipeline.  With `--max-output-price <dollars>`, the sampler first removes every row whose output price per million tokens is unknown or above the limit, and it fails if no row remains.
 
 Each emitted row names one concrete provider endpoint.  `equivalence.jsonl` records every provider endpoint in each equivalent group, including the selected representative, provider name, endpoint tag, quantization, limits, operational fields, and cluster vector.  Use `--no-dedupe-equivalent-endpoints` only when the pool is meant to compare provider routes for the same model configuration.
 
@@ -468,7 +470,7 @@ Pass `--without-replacement` when each row from the sampling frame may appear at
 | `item_variation_count` | Count of items with differing outcomes, schema validity, or response values across trials. |
 | `operational_metrics` | Latency, timeouts, provider errors, malformed JSON, schema violations, invalid votes, tool-call failures, context-limit errors, and cost. |
 
-Endpoint filtering uses each variant row's `run_exit_code`, `provider_error_count`, and `deliberation_score`.  The provider-error field combines provider, rate-limit, credential, and runner errors, while the deliberation score excludes every row with a metadata error.  Equivalent-endpoint representative ranking uses the score, error, capacity, uptime, latency, price, and identifier fields present in its input.  Missing error counts rank as zero, missing deliberation score, capacity, and uptime rank below known values, and missing latency or price ranks after known values.  Standard end-to-end survivor rows omit schema-violation, timeout, and context-limit-error counts, so those fields rank as zero.  Trial scores, score spread, and item variation do not affect filtering or representative selection.
+Endpoint filtering uses each variant row's `run_exit_code`, `provider_error_count`, `tool_call_failure_count`, and `deliberation_score`, and it rejects any tool-call failure.  The provider-error field combines provider, rate-limit, credential, and runner errors, while the deliberation score excludes every row with a metadata error.  Equivalent-endpoint representative ranking uses the score, error, capacity, uptime, latency, price, and identifier fields present in its input.  Missing error counts rank as zero, missing deliberation score, capacity, and uptime rank below known values, and missing latency or price ranks after known values.  Standard end-to-end survivor rows omit schema-violation, timeout, and context-limit-error counts, so those fields rank as zero.  Trial scores, score spread, and item variation do not affect filtering or representative selection.
 
 ## Troubleshooting
 
