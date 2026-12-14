@@ -53,11 +53,11 @@ cd arb
   --council-size 5 \
   --required-votes 3 \
   --plaintiff-lawyer pi \
-  --plaintiff-lawyer-model openai/gpt-5.6-sol \
+  --plaintiff-lawyer-model openai/gpt-6.2-sol \
   --plaintiff-lawyer-auth subscription \
   --plaintiff-lawyer-reasoning-effort xhigh \
   --defendant-lawyer pi \
-  --defendant-lawyer-model openai/gpt-5.6-sol \
+  --defendant-lawyer-model openai/gpt-6.2-sol \
   --defendant-lawyer-auth subscription \
   --defendant-lawyer-reasoning-effort xhigh \
   --lawyer-web-search=true \
