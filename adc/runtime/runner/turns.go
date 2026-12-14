@@ -764,6 +764,25 @@ func appendOpportunityAllowedTools(allowed []string, reference []string, mayPass
 	return out
 }
 
+func opportunityPayloadDefaults(toolName string, opportunity leanOpportunity) map[string]any {
+	constraints := opportunity.Constraints
+	if scoped, exists := mapOrEmpty(constraints["by_tool"])[toolName]; exists {
+		constraints = mapOrEmpty(scoped)
+	}
+	return mapOrEmpty(constraints["payload_defaults"])
+}
+
+func missingPayloadFields(toolName string, opportunity leanOpportunity) []string {
+	defaults := opportunityPayloadDefaults(toolName, opportunity)
+	var missing []string
+	for _, field := range requiredFieldsForTool(toolName) {
+		if _, ok := defaults[field]; !ok {
+			missing = append(missing, field)
+		}
+	}
+	return missing
+}
+
 func (r *Runner) applyOpportunityPayloadDefaults(toolName string, arguments map[string]any, opportunity leanOpportunity) (map[string]any, *correctionIssue, error) {
 	if toolName == "import_case_file" {
 		if !contains(opportunity.AllowedTools, toolName) {
@@ -775,11 +794,7 @@ func (r *Runner) applyOpportunityPayloadDefaults(toolName string, arguments map[
 		}
 		arguments = prepared
 	}
-	constraints := opportunity.Constraints
-	if scoped, exists := mapOrEmpty(constraints["by_tool"])[toolName]; exists {
-		constraints = mapOrEmpty(scoped)
-	}
-	defaults := mapOrEmpty(constraints["payload_defaults"])
+	defaults := opportunityPayloadDefaults(toolName, opportunity)
 	merged := clonePayload(arguments)
 	conflicts := make([]string, 0)
 	for key, want := range defaults {
@@ -1289,25 +1304,11 @@ func containsIssueText(issues []correctionIssue, fragment string) bool {
 }
 
 func requiredFieldsForTool(toolName string) []string {
-	schema := toolSchema(toolName)
-	if schema == nil {
+	required, _ := toolSchema(toolName)["required"].([]string)
+	if len(required) == 0 {
 		return nil
 	}
-	raw, ok := schema["required"].([]any)
-	if !ok {
-		return nil
-	}
-	fields := make([]string, 0, len(raw))
-	for _, item := range raw {
-		field := strings.TrimSpace(fmt.Sprintf("%v", item))
-		if field == "" {
-			continue
-		}
-		fields = append(fields, field)
-	}
-	if len(fields) == 0 {
-		return nil
-	}
+	fields := append([]string{}, required...)
 	sort.Strings(fields)
 	return fields
 }

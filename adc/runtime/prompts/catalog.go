@@ -49,6 +49,7 @@ const (
 	RuntimeCorrectionSupportID     = "runtime.correction.support-budget-exhausted"
 	RuntimeCorrectionFixedID       = "runtime.correction.fixed-fields"
 	RuntimeCorrectionMalformedID   = "runtime.correction.malformed-arguments"
+	RuntimeCorrectionNoPayloadID   = "runtime.correction.missing-payload"
 	RuntimeResultImportUploadID    = "runtime.result.import-upload-fields"
 	RuntimeResultUnknownFileID     = "runtime.result.unknown-case-file"
 	RuntimeResultTextExtensionID   = "runtime.result.unsupported-case-text-extension"
@@ -140,6 +141,7 @@ var fixedDefinitions = []definition{
 	def(RuntimeCorrectionSupportID, "runtime/correction/support-budget-exhausted.md", "You have inspected enough record material for this opportunity. Submit a legal decision now, or pass if passing is allowed.", nil),
 	def(RuntimeCorrectionFixedID, "runtime/correction/fixed-fields.md", "This opportunity fixes {{FIXED_FIELDS}}. Keep those values and supply only the remaining fields.", []string{"{{FIXED_FIELDS}}"}),
 	def(RuntimeCorrectionMalformedID, "runtime/correction/malformed-arguments.md", "Your previous tool-call arguments were malformed. Call the tool again with valid JSON arguments.", nil),
+	def(RuntimeCorrectionNoPayloadID, "runtime/correction/missing-payload.md", "The submit_decision call for {{TOOL}} had no payload object. Put {{FIELDS}} in payload.", []string{"{{TOOL}}", "{{FIELDS}}"}),
 	def(RuntimeResultImportUploadID, "runtime/result/import-upload-fields.md", "Use the assigned adc-mcp import-file command for workspace files when available. Programmatic clients can submit original_name and file bytes encoded as content_base64.", nil),
 	def(RuntimeResultUnknownFileID, "runtime/result/unknown-case-file.md", "Use a case file identifier, not a filename. {{FILE_ID}} is not a known file_id. Available file_id values: {{AVAILABLE_FILE_IDS}}.", []string{"{{FILE_ID}}", "{{AVAILABLE_FILE_IDS}}"}),
 	def(RuntimeResultTextExtensionID, "runtime/result/unsupported-case-text-extension.md", "read_case_text_file only supports .md, .txt, .pem, and .b64 files. {{CASE_FILE}} has extension {{EXTENSION}}.", []string{"{{CASE_FILE}}", "{{EXTENSION}}"}),

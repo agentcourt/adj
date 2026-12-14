@@ -193,6 +193,51 @@ func TestRoleAPIRejectsMalformedRule60GrantedBeforeEngine(t *testing.T) {
 	}
 }
 
+func TestRoleAPINamesMissingPayloadFields(t *testing.T) {
+	api, turn := testRoleAPIWithActiveTurn(t)
+	turn.opportunity.AllowedTools = []string{"answer_voir_dire_question"}
+	turn.opportunity.Constraints = map[string]any{"payload_defaults": map[string]any{"juror_id": "J2"}}
+
+	response, statusCode := api.doLocked(roleAPIRequest{
+		CaseID:        "case-1",
+		RoleID:        "plaintiff",
+		OpportunityID: "opp-1",
+		Tool:          "submit_decision",
+		Arguments:     map[string]any{"kind": "tool", "tool_name": "answer_voir_dire_question"},
+	})
+	if statusCode != http.StatusOK || response["ok"] != false {
+		t.Fatalf("response = (%d, %#v)", statusCode, response)
+	}
+	errorObject, _ := response["error"].(map[string]any)
+	message, _ := errorObject["message"].(string)
+	if errorObject["code"] != "invalid_decision" || !strings.Contains(message, "answer_voir_dire_question had no payload object") || !strings.Contains(message, "Put exchange_id, response in payload.") {
+		t.Fatalf("error = %#v", errorObject)
+	}
+	if turn.attemptsRemaining != 2 || turn.completed {
+		t.Fatalf("turn = %+v", turn)
+	}
+}
+
+func TestRequiredFieldsForToolReadsActionSchema(t *testing.T) {
+	if got := strings.Join(requiredFieldsForTool("answer_voir_dire_question"), ","); got != "exchange_id,juror_id,response" {
+		t.Fatalf("required fields = %q", got)
+	}
+}
+
+func TestRoleAPISubmitDecisionPayloadAllowsAnyProperties(t *testing.T) {
+	api, _ := testRoleAPIWithActiveTurn(t)
+	spec, err := api.r.roleAPIToolSpec("submit_decision", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parameters, _ := spec["parameters"].(map[string]any)
+	properties, _ := parameters["properties"].(map[string]any)
+	payload, _ := properties["payload"].(map[string]any)
+	if payload["type"] != "object" || payload["additionalProperties"] != true {
+		t.Fatalf("payload schema = %#v", payload)
+	}
+}
+
 func TestWorkNotesStayOutOfTurnTranscript(t *testing.T) {
 	api, turn := testRoleAPIWithActiveTurn(t)
 

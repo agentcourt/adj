@@ -906,6 +906,18 @@ func (api *roleAPIServer) submitDecisionLocked(turn *externalOpportunityTurn, ar
 	}
 	if strings.TrimSpace(stringOrDefault(decision["kind"], "")) == "tool" {
 		toolName := strings.TrimSpace(stringOrDefault(decision["tool_name"], ""))
+		if _, hasPayload := args["payload"].(map[string]any); !hasPayload {
+			if missing := missingPayloadFields(toolName, turn.opportunity); len(missing) > 0 {
+				message, err := api.r.prompts.Render(adcprompts.RuntimeCorrectionNoPayloadID, map[string]string{
+					"{{TOOL}}":   toolName,
+					"{{FIELDS}}": strings.Join(missing, ", "),
+				})
+				if err != nil {
+					return nil, map[string]any{"ok": false, "case_id": api.caseID(), "error": roleAPIError("prompt_render_failed", err.Error())}
+				}
+				return nil, api.rejectDecisionLocked(turn, errors.New(message))
+			}
+		}
 		payload, _ := decision["payload"].(map[string]any)
 		merged, issue, renderErr := api.r.applyOpportunityPayloadDefaults(toolName, payload, turn.opportunity)
 		if renderErr != nil {
@@ -1162,7 +1174,7 @@ func (r *Runner) roleAPIToolSpec(name string, mayPass bool) (map[string]any, err
 		return simpleToolSpec(name, description, map[string]any{
 			"kind":      map[string]any{"type": "string", "enum": []string{"tool", "pass"}},
 			"tool_name": map[string]any{"type": "string"},
-			"payload":   map[string]any{"type": "object"},
+			"payload":   decisionPayloadSchema(),
 			"reason":    map[string]any{"type": "string"},
 		}), nil
 	default:
@@ -1172,6 +1184,13 @@ func (r *Runner) roleAPIToolSpec(name string, mayPass bool) (map[string]any, err
 		}
 		return map[string]any{"name": name, "description": description, "parameters": schema}, nil
 	}
+}
+
+// decisionPayloadSchema declares additionalProperties true: some OpenRouter
+// providers, such as SiliconFlow, drop the arguments of an object parameter
+// that declares no properties.
+func decisionPayloadSchema() map[string]any {
+	return map[string]any{"type": "object", "additionalProperties": true}
 }
 
 func simpleToolSpec(name string, description string, properties map[string]any) map[string]any {

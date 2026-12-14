@@ -368,13 +368,16 @@ func failureSchema() map[string]any {
 	return map[string]any{"type": "object", "properties": map[string]any{"message": map[string]any{"type": "string"}}, "required": []string{"message"}, "additionalProperties": false}
 }
 
+// submitDecisionSchema declares payload with additionalProperties true: some
+// OpenRouter providers, such as SiliconFlow, drop the arguments of an object
+// parameter that declares no properties.
 func submitDecisionSchema() map[string]any {
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
 			"kind":      map[string]any{"type": "string", "enum": []string{"tool", "pass"}},
 			"tool_name": map[string]any{"type": "string"},
-			"payload":   map[string]any{"type": "object"},
+			"payload":   map[string]any{"type": "object", "additionalProperties": true},
 			"reason":    map[string]any{"type": "string"},
 		},
 		"required":             []string{"kind"},

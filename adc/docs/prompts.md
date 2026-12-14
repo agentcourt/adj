@@ -1,6 +1,6 @@
 # ADC Prompt Authoring
 
-ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 211 entries comprise 67 fixed definitions, 92 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
+ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 212 entries comprise 68 fixed definitions, 92 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
 
 ## Resolution and overrides
 
@@ -76,6 +76,7 @@ Paths in this table are relative to a `--prompt-dir` directory and to the conven
 | `runtime.correction.support-budget-exhausted` | `runtime/correction/support-budget-exhausted.md` | — |
 | `runtime.correction.fixed-fields` | `runtime/correction/fixed-fields.md` | `{{FIXED_FIELDS}}` |
 | `runtime.correction.malformed-arguments` | `runtime/correction/malformed-arguments.md` | — |
+| `runtime.correction.missing-payload` | `runtime/correction/missing-payload.md` | `{{TOOL}}`, `{{FIELDS}}` |
 | `runtime.result.import-upload-fields` | `runtime/result/import-upload-fields.md` | — |
 | `runtime.result.unknown-case-file` | `runtime/result/unknown-case-file.md` | `{{FILE_ID}}`, `{{AVAILABLE_FILE_IDS}}` |
 | `runtime.result.unsupported-case-text-extension` | `runtime/result/unsupported-case-text-extension.md` | `{{CASE_FILE}}`, `{{EXTENSION}}` |
