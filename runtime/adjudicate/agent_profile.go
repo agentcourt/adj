@@ -25,7 +25,6 @@ func participantWorkDir(recordDir, role string) string {
 const (
 	defaultDockerCommand = "docker"
 	defaultPodmanCommand = "podman"
-	defaultOpenClawImage = "ghcr.io/openclaw/openclaw:latest"
 	defaultOpenClawModel = "gpt-5.5"
 	defaultPiImage       = "agentcourt-pi-sandbox"
 	defaultPiMCPAdapter  = "/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter"
@@ -71,15 +70,14 @@ func resolvedLawyerLaunchProfile(profile ResolvedAgentProfile, timeout Duration)
 			return lawyerlaunch.Profile{}, fmt.Errorf("unsupported OpenClaw authentication source %q", profile.Authentication.Source)
 		}
 		launch.OpenClaw = lawyerlaunch.OpenClawProfile{
-			Command:                  defaultDockerCommand,
-			Image:                    defaultOpenClawImage,
-			Network:                  "host",
-			Provider:                 provider,
-			Model:                    model,
-			Thinking:                 openClawReasoningEffort(profile.ReasoningEffort),
-			AgentTimeoutSeconds:      seconds,
-			LawyerTurnTimeoutSeconds: seconds,
-			Auth:                     auth,
+			Command:             defaultDockerCommand,
+			Image:               lawyerlaunch.DefaultOpenClawImage,
+			Network:             "host",
+			Provider:            provider,
+			Model:               model,
+			Thinking:            openClawReasoningEffort(profile.ReasoningEffort),
+			AgentTimeoutSeconds: seconds,
+			Auth:                auth,
 		}
 		return launch, nil
 	}

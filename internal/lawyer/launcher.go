@@ -25,6 +25,10 @@ import (
 	"github.com/agentcourt/adj/runtime/runstate"
 )
 
+// DefaultOpenClawImage is the OpenClaw image for OpenClaw lawyers, pinned by
+// version and digest.
+const DefaultOpenClawImage = "ghcr.io/openclaw/openclaw:2026.12.6@sha256:6c0395d7c81417b33d9206ae9a8cfc1554923ba1018da15a4e0dc31fb8d1389a"
+
 const (
 	openClawCodexContainerHome = "/aar-codex"
 	openClawContainerState     = "/home/node/.openclaw"
@@ -73,15 +77,14 @@ type OpenClawAuth struct {
 }
 
 type OpenClawProfile struct {
-	Command                  string
-	Image                    string
-	Provider                 string
-	Model                    string
-	Thinking                 string
-	AgentTimeoutSeconds      int
-	LawyerTurnTimeoutSeconds int
-	Network                  string
-	Auth                     OpenClawAuth
+	Command             string
+	Image               string
+	Provider            string
+	Model               string
+	Thinking            string
+	AgentTimeoutSeconds int
+	Network             string
+	Auth                OpenClawAuth
 }
 
 type Profile struct {
@@ -573,7 +576,7 @@ func (s *Supervisor) startOpenClaw(ctx context.Context, profile OpenClawProfile,
 			returnErr = errors.Join(returnErr, cleanup())
 		}
 	}()
-	configPrefix, err := openClawConfigPatchCommand(profile.Provider, profile.LawyerTurnTimeoutSeconds, assignment.WebSearch)
+	configPrefix, err := openClawConfigPatchCommand(profile.Provider, assignment.WebSearch)
 	if err != nil {
 		return nil, err
 	}
@@ -624,8 +627,8 @@ func validateOpenClawProfile(profile OpenClawProfile, baseEnv []string) error {
 	if strings.TrimSpace(profile.Command) == "" || strings.TrimSpace(profile.Image) == "" || strings.TrimSpace(profile.Model) == "" || strings.TrimSpace(profile.Thinking) == "" {
 		return errors.New("OpenClaw command, image, model, and thinking level are required")
 	}
-	if profile.AgentTimeoutSeconds <= 0 || profile.LawyerTurnTimeoutSeconds <= 0 {
-		return errors.New("OpenClaw agent and lawyer-turn timeouts must be positive")
+	if profile.AgentTimeoutSeconds <= 0 {
+		return errors.New("OpenClaw agent timeout must be positive")
 	}
 	if profile.Network != "" && profile.Network != "host" {
 		return fmt.Errorf("invalid OpenClaw network %q; expected host or empty", profile.Network)
@@ -704,8 +707,11 @@ func restoreOpenClawWorkspaceOwnership(command, image, workDir string, hostUID, 
 	return fmt.Errorf("restore retained OpenClaw workspace ownership: %w", err)
 }
 
+// openClawSessionKey returns a session key for OpenClaw's default agent,
+// main.  OpenClaw requires the agent id in an agent:<id>: key to name a
+// configured agent, and the container configures only main.
 func openClawSessionKey(prefix string, assignment Assignment) string {
-	parts := []string{"agent", prefix, assignment.CaseID}
+	parts := []string{"agent", "main", prefix, assignment.CaseID}
 	if runID := strings.TrimSpace(assignment.RunID); runID != "" {
 		parts = append(parts, runID)
 	}
@@ -796,15 +802,11 @@ func (s *Supervisor) stageOpenClawCodexAuth(role, source string) (string, func()
 
 func noCleanup() error { return nil }
 
-func openClawConfigPatchCommand(providerName string, lawyerTimeoutSeconds int, webSearch *bool) (string, error) {
-	if lawyerTimeoutSeconds <= 0 {
-		return "", fmt.Errorf("lawyer timeout must be positive")
-	}
+func openClawConfigPatchCommand(providerName string, webSearch *bool) (string, error) {
 	provider, err := resolveOpenClawProvider(providerName)
 	if err != nil {
 		return "", err
 	}
-	timeoutMS := lawyerTimeoutSeconds * 1000
 	patch := map[string]any{
 		"agents": map[string]any{
 			"defaults": map[string]any{
@@ -813,15 +815,7 @@ func openClawConfigPatchCommand(providerName string, lawyerTimeoutSeconds int, w
 		},
 		"plugins": map[string]any{
 			"entries": map[string]any{
-				"codex": map[string]any{
-					"enabled": true,
-					"config": map[string]any{
-						"appServer": map[string]any{
-							"turnCompletionIdleTimeoutMs":                 timeoutMS,
-							"postToolRawAssistantCompletionIdleTimeoutMs": timeoutMS,
-						},
-					},
-				},
+				"codex": map[string]any{"enabled": true},
 			},
 		},
 		"tools": map[string]any{

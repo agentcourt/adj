@@ -229,12 +229,11 @@ func TestOpenClawRetainsWorkspaceWithoutHostState(t *testing.T) {
 	profile := Profile{
 		Runner: RunnerOpenClaw,
 		OpenClaw: OpenClawProfile{
-			Command:                  command,
-			Image:                    "openclaw-image",
-			Model:                    "gpt-5.5",
-			Thinking:                 "xhigh",
-			AgentTimeoutSeconds:      900,
-			LawyerTurnTimeoutSeconds: 900,
+			Command:             command,
+			Image:               "openclaw-image",
+			Model:               "gpt-5.5",
+			Thinking:            "xhigh",
+			AgentTimeoutSeconds: 900,
 			Auth: OpenClawAuth{
 				Mode:      OpenClawAuthAPIKey,
 				APIKeyEnv: "SELECTED_OPENCLAW_KEY",
@@ -1119,7 +1118,7 @@ func TestOpenClawAuthenticationIsStagedAndCleaned(t *testing.T) {
 
 func TestOpenClawCommandConfiguration(t *testing.T) {
 	webSearch := true
-	command, err := openClawConfigPatchCommand("openai", 900, &webSearch)
+	command, err := openClawConfigPatchCommand("openai", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1132,11 +1131,9 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 	if err := json.Unmarshal([]byte(command[start+1:end]), &patch); err != nil {
 		t.Fatal(err)
 	}
-	appServer := patch["plugins"].(map[string]any)["entries"].(map[string]any)["codex"].(map[string]any)["config"].(map[string]any)["appServer"].(map[string]any)
-	for _, name := range []string{"turnCompletionIdleTimeoutMs", "postToolRawAssistantCompletionIdleTimeoutMs"} {
-		if appServer[name] != float64(900000) {
-			t.Fatalf("%s = %#v", name, appServer[name])
-		}
+	codex := patch["plugins"].(map[string]any)["entries"].(map[string]any)["codex"].(map[string]any)
+	if len(codex) != 1 || codex["enabled"] != true {
+		t.Fatalf("OpenClaw Codex plugin configuration = %#v", codex)
 	}
 	search := patch["tools"].(map[string]any)["web"].(map[string]any)["search"].(map[string]any)
 	if search["enabled"] != true || len(search) != 4 {
@@ -1174,7 +1171,7 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 		}
 	}
 	webSearch = false
-	disabledCommand, err := openClawConfigPatchCommand("openai", 900, &webSearch)
+	disabledCommand, err := openClawConfigPatchCommand("openai", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1199,7 +1196,7 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 	}
 
 	webSearch = true
-	anthropicCommand, err := openClawConfigPatchCommand("anthropic", 900, &webSearch)
+	anthropicCommand, err := openClawConfigPatchCommand("anthropic", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1256,7 +1253,7 @@ func TestOpenClawCommandConfiguration(t *testing.T) {
 	if strings.Contains(joined, "host.docker.internal") {
 		t.Fatalf("host-network arguments = %#v", args)
 	}
-	if got := openClawSessionKey("quick", Assignment{CaseID: "case-1", RunID: "run-2", RoleID: "plaintiff"}); got != "agent:quick:case-1:run-2:plaintiff" {
+	if got := openClawSessionKey("quick", Assignment{CaseID: "case-1", RunID: "run-2", RoleID: "plaintiff"}); got != "agent:main:quick:case-1:run-2:plaintiff" {
 		t.Fatalf("OpenClaw session key = %q", got)
 	}
 }
@@ -1297,7 +1294,7 @@ func TestOpenClawSearchPatchClearsRetainedProviderState(t *testing.T) {
 	}
 
 	webSearch := true
-	command, err := openClawConfigPatchCommand("openai", 900, &webSearch)
+	command, err := openClawConfigPatchCommand("openai", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1321,7 +1318,7 @@ func TestOpenClawSearchPatchClearsRetainedProviderState(t *testing.T) {
 		t.Fatalf("OpenAI search did not preserve the Codex plugin: %#v", entries["codex"])
 	}
 
-	command, err = openClawConfigPatchCommand("anthropic", 900, &webSearch)
+	command, err = openClawConfigPatchCommand("anthropic", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1341,7 +1338,7 @@ func TestOpenClawSearchPatchClearsRetainedProviderState(t *testing.T) {
 	}
 
 	webSearch = false
-	command, err = openClawConfigPatchCommand("anthropic", 900, &webSearch)
+	command, err = openClawConfigPatchCommand("anthropic", &webSearch)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1444,7 +1441,7 @@ func TestOpenClawAgentCommandPreservesFailureStatus(t *testing.T) {
 		"AAR_RETAINED_WORKSPACE=/work",
 		"AAR_MCP_NAME=court",
 		"AAR_MCP_JSON={}",
-		"AAR_SESSION_KEY=agent:quick:case:run:plaintiff",
+		"AAR_SESSION_KEY=agent:main:quick:case:run:plaintiff",
 		"AAR_ASSIGNMENT=analyze",
 	}
 	output, err := command.CombinedOutput()
@@ -1509,7 +1506,7 @@ exit 9
 				"AAR_RETAINED_WORKSPACE=/work",
 				"AAR_MCP_NAME=court",
 				"AAR_MCP_JSON={}",
-				"AAR_SESSION_KEY=agent:quick:case:run:plaintiff",
+				"AAR_SESSION_KEY=agent:main:quick:case:run:plaintiff",
 				"AAR_ASSIGNMENT=analyze",
 			}
 			output, err := command.CombinedOutput()

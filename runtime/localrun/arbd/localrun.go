@@ -38,7 +38,6 @@ import (
 )
 
 const (
-	defaultOpenClawImage          = "ghcr.io/openclaw/openclaw:latest"
 	defaultOpenClawModel          = "gpt-5.5"
 	defaultOpenClawThinking       = "low"
 	defaultOpenClawTimeoutSeconds = 3600
@@ -898,7 +897,7 @@ func applyDefaults(opts Options) Options {
 		opts.PodmanCommand = DefaultPodmanCommand
 	}
 	if strings.TrimSpace(opts.OpenClawImage) == "" {
-		opts.OpenClawImage = defaultOpenClawImage
+		opts.OpenClawImage = lawyerlaunch.DefaultOpenClawImage
 	}
 	if strings.TrimSpace(opts.OpenClawModel) == "" {
 		opts.OpenClawModel = defaultOpenClawModel
@@ -1621,14 +1620,13 @@ func (s *runState) startLawyer(ctx context.Context, role string, mcpPort string)
 			thinking = s.opts.OpenClawThinking
 		}
 		launchProfile.OpenClaw = lawyerlaunch.OpenClawProfile{
-			Command:                  s.opts.DockerCommand,
-			Image:                    s.opts.OpenClawImage,
-			Provider:                 string(profile.Provider),
-			Model:                    model,
-			Thinking:                 thinking,
-			AgentTimeoutSeconds:      s.opts.OpenClawTimeoutSeconds,
-			LawyerTurnTimeoutSeconds: effectiveLawyerTurnTimeoutSeconds(s.opts),
-			Network:                  s.opts.OpenClawNetwork,
+			Command:             s.opts.DockerCommand,
+			Image:               s.opts.OpenClawImage,
+			Provider:            string(profile.Provider),
+			Model:               model,
+			Thinking:            thinking,
+			AgentTimeoutSeconds: s.opts.OpenClawTimeoutSeconds,
+			Network:             s.opts.OpenClawNetwork,
 			Auth: lawyerlaunch.OpenClawAuth{
 				Mode:          lawyerlaunch.OpenClawAuthMode(auth.Mode),
 				CodexAuthPath: auth.CodexAuthPath,
@@ -1732,13 +1730,6 @@ func writeExclusiveFile(path string, raw []byte, mode os.FileMode, created func(
 		return io.ErrShortWrite
 	}
 	return nil
-}
-
-func effectiveLawyerTurnTimeoutSeconds(opts Options) int {
-	if opts.LawyerTimeoutSeconds > 0 {
-		return opts.LawyerTimeoutSeconds
-	}
-	return DefaultRunLawyerTimeoutSeconds
 }
 
 func (s *runState) waitOpenClawStartDelay(ctx context.Context) error {

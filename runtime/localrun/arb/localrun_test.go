@@ -587,15 +587,6 @@ func TestResolveOpenClawLawyerAuthUsesRoleProfile(t *testing.T) {
 	}
 }
 
-func TestEffectiveLawyerTurnTimeoutSeconds(t *testing.T) {
-	if got := effectiveLawyerTurnTimeoutSeconds(Options{}); got != DefaultRunLawyerTimeoutSeconds {
-		t.Fatalf("default timeout = %d", got)
-	}
-	if got := effectiveLawyerTurnTimeoutSeconds(Options{LawyerTimeoutSeconds: 123}); got != 123 {
-		t.Fatalf("override timeout = %d", got)
-	}
-}
-
 func TestApplyDefaultsOpenClawStartDelay(t *testing.T) {
 	if got := applyDefaults(Options{OpenClawStartDelaySeconds: -1}).OpenClawStartDelaySeconds; got != defaultOpenClawStartDelay {
 		t.Fatalf("default start delay = %d", got)
