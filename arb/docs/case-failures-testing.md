@@ -19,7 +19,7 @@ The fixture uses a small complaint, short bounded timeouts, and a one-attempt bu
 | LF-1 | Process | Lawyer exhausts attempts | Child exits `0`; stdout and `run.json` report a failed case with reason `attempts_exhausted`; events contain `opportunity_failed`. |
 | LF-2 | Process | Lawyer deadline expires | Child exits `0`; stdout and `run.json` report a failed case with reason `deadline_expired`; events contain `opportunity_failed`. |
 | CF-1 | Council API | Council member reports agent failure | The active turn completes; the member records `status: "failed"`; the response identifies the member, opportunity, and reason. |
-| CF-2 | Council API | Failed member waits again | The response has `status: "failed"`, no mutating tools, and the stored failure object. |
+| CF-2 | Council API | Failed member waits again | The response has `status: "failed"`, `failure_scope: "member"`, no mutating tools, and the stored failure object. |
 | CF-3 | Proceeding | Council member exhausts response attempts | The member records `attempts_exhausted`; events preserve the invalid-response cause. |
 | CF-4 | Proceeding | Council member deadline expires | The member records `deadline_expired`; events preserve the failed opportunity and member removal. |
 | RF-1 | Process | Startup input is invalid | Child exits nonzero; stdout reports `status: "error"`; no Role API starts. |

@@ -332,7 +332,7 @@ Council tools include `get_case`, evidence inspection tools, and `submit_council
 
 The runtime derives the member's exact opportunity authority, and Lean checks that authority before recording the answer or failure.  A successful answer completes that member's participation, while a stale or mismatched request leaves state unchanged.  Successful Council API evidence reads consume the member's opportunity budget and create `evidence_read` events.
 
-`POST /councilapi/v1/fail` reports a council-member failure for an active opportunity.  The request reason must identify an agent exit or output-limit failure accepted by the API.  The case marks that unanswered member failed and continues with the remaining seated members unless the complete-answer rule closes the case.
+`POST /councilapi/v1/fail` reports a council-member failure for an active opportunity.  The request reason must identify an agent exit or output-limit failure accepted by the API.  The case marks that unanswered member failed and continues with the remaining seated members unless the complete-answer rule closes the case.  A later `wait` by the failed member returns `status: "failed"` with `failure_scope: "member"`, which the MCP wait tool reports with the `mcp.wait.member_failed` text.
 
 ## Output Packet
 

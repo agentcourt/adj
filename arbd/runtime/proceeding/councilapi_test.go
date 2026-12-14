@@ -109,8 +109,8 @@ func TestCouncilWaitReturnsFailedForFailedMember(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("status = %d, want %d", status, http.StatusOK)
 	}
-	if got["status"] != "failed" {
-		t.Fatalf("status field = %#v, want failed", got["status"])
+	if got["status"] != "failed" || got["failure_scope"] != "member" {
+		t.Fatalf("status field = %#v, failure_scope = %#v, want failed member", got["status"], got["failure_scope"])
 	}
 	wait, ok := got["wait"].(map[string]any)
 	if !ok || wait["reason"] != "failed" {

@@ -37,6 +37,7 @@ func arbitrationBasePromptDefinitions(session string, descriptions map[string]st
 		{ID: "mcp.wait.waiting", RelativePath: "mcp/wait/waiting.md", Fallback: "No opportunity is ready. Call wait_for_opportunity again with after_version."},
 		{ID: "mcp.wait.done", RelativePath: "mcp/wait/done.md", Fallback: "The case is done. Stop acting on this assignment."},
 		{ID: "mcp.wait.failed", RelativePath: "mcp/wait/failed.md", Fallback: "The case failed. Stop acting on this assignment."},
+		{ID: "mcp.wait.member_failed", RelativePath: "mcp/wait/member_failed.md", Fallback: "Your seat failed, and the case continues without you. Stop acting on this assignment."},
 		{ID: "mcp.wait.error", RelativePath: "mcp/wait/error.md", Fallback: "This assignment cannot continue without operator attention."},
 	}
 	for _, name := range []string{

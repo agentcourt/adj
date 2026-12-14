@@ -150,7 +150,7 @@ An eval candidate uses literal `{{token}}` replacement and may omit any supporte
 
 `quick-mcp`, `aar-mcp`, `aard-mcp`, and `adc-mcp` expose procedure APIs as MCP servers.  Each adapter owns model-facing session instructions, wait-state guidance, and MCP tool descriptions, all identified by an `mcp.` prefix.  The adapters translate MCP requests to the case-owned HTTP APIs and hold no procedural state.
 
-Every adapter uses the five wait entries shown below.  These entries and all tool-description entries accept no replacement token.  The session entry accepts the listed identity tokens and renders once for each MCP session.
+Every adapter uses the five wait entries shown below for all procedures.  AAR and AARD add `mcp.wait.member_failed`, which the wait tool returns to a council member whose seat failed while the case continues.  These entries and all tool-description entries accept no replacement token.  The session entry accepts the listed identity tokens and renders once for each MCP session.
 
 | Procedures | ID | Relative path | Available tokens |
 | --- | --- | --- | --- |
@@ -160,6 +160,7 @@ Every adapter uses the five wait entries shown below.  These entries and all too
 | All four | `mcp.wait.waiting` | `mcp/wait/waiting.md` | — |
 | All four | `mcp.wait.done` | `mcp/wait/done.md` | — |
 | All four | `mcp.wait.failed` | `mcp/wait/failed.md` | — |
+| AAR, AARD | `mcp.wait.member_failed` | `mcp/wait/member_failed.md` | — |
 | All four | `mcp.wait.error` | `mcp/wait/error.md` | — |
 
 Each tool name in the next table defines one complete catalog entry.  Its ID is `mcp.tool.NAME`, its relative path is `mcp/tools/NAME.md`, and it accepts no replacement token.  The table lists every tool-description entry for each adapter, including names shared by several procedures.
@@ -167,8 +168,8 @@ Each tool name in the next table defines one complete catalog entry.  Its ID is 
 | Procedure | Total MCP entries | Complete tool-name set |
 | --- | ---: | --- |
 | Quick | 16 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `list_evidence`, `stat_evidence`, `read_evidence_range`, `send_work_notes`, `submit_decision` |
-| AAR | 23 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `get_turn`, `list_events`, `send_work_notes`, `list_evidence`, `stat_evidence`, `read_evidence_range`, `begin_evidence_upload`, `write_evidence_chunk`, `commit_evidence_upload`, `submit_evidence`, `submit_decision`, `submit_council_vote` |
-| AARD | 23 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `get_turn`, `list_events`, `send_work_notes`, `list_evidence`, `stat_evidence`, `read_evidence_range`, `begin_evidence_upload`, `write_evidence_chunk`, `commit_evidence_upload`, `submit_evidence`, `submit_decision`, `submit_council_answer` |
+| AAR | 24 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `get_turn`, `list_events`, `send_work_notes`, `list_evidence`, `stat_evidence`, `read_evidence_range`, `begin_evidence_upload`, `write_evidence_chunk`, `commit_evidence_upload`, `submit_evidence`, `submit_decision`, `submit_council_vote` |
+| AARD | 24 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `get_turn`, `list_events`, `send_work_notes`, `list_evidence`, `stat_evidence`, `read_evidence_range`, `begin_evidence_upload`, `write_evidence_chunk`, `commit_evidence_upload`, `submit_evidence`, `submit_decision`, `submit_council_answer` |
 | ADC | 20 | `get_current_opportunity`, `wait_for_opportunity`, `case_status`, `get_case`, `get_case_result`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, `get_juror_context`, `send_work_notes`, `submit_decision`, `report_failure` |
 
 An adapter validates its complete MCP subset when it starts.  Repeated `--prompt-file ID=PATH` flags supply a partial MCP set, and `--prompt-file mcp.session.instructions=PATH` replaces the session entry.  `--prompt-dir DIR` supplies every non-overridden MCP entry beneath `DIR/mcp/`.

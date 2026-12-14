@@ -989,6 +989,7 @@ func (api *councilAPIServer) statusResponseLocked(caseID string, memberID string
 	response := api.responseBaseLocked(caseID, memberID)
 	if failure := api.failedCouncilMemberPayloadLocked(memberID); failure != nil {
 		response["status"] = "failed"
+		response["failure_scope"] = "member"
 		response["prompt"] = ""
 		response["tools"] = []map[string]any{}
 		response["failure"] = failure

@@ -374,6 +374,9 @@ func arbitrationWaitState(value map[string]any) string {
 	case "ready":
 		return "ready"
 	case "failed":
+		if String(value["failure_scope"]) == "member" {
+			return "member_failed"
+		}
 		return "failed"
 	case "done", "terminal", "complete", "completed":
 		return "done"
@@ -394,7 +397,7 @@ func arbitrationOpportunityID(value map[string]any) string {
 
 func arbitrationWaitPromptID(state string) string {
 	switch state {
-	case "ready", "done", "failed", "error":
+	case "ready", "done", "failed", "member_failed", "error":
 		return "mcp.wait." + state
 	default:
 		return "mcp.wait.waiting"

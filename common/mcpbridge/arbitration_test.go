@@ -80,3 +80,25 @@ func TestArbitrationAssignmentProfiles(t *testing.T) {
 		})
 	}
 }
+
+func TestArbitrationWaitStateSeparatesMemberFailure(t *testing.T) {
+	tests := []struct {
+		value  map[string]any
+		state  string
+		prompt string
+	}{
+		{map[string]any{"ok": true, "status": "failed"}, "failed", "mcp.wait.failed"},
+		{map[string]any{"ok": true, "status": "failed", "failure_scope": "member"}, "member_failed", "mcp.wait.member_failed"},
+		{map[string]any{"ok": true, "status": "ready"}, "ready", "mcp.wait.ready"},
+		{map[string]any{"ok": false, "status": "failed", "failure_scope": "member"}, "error", "mcp.wait.error"},
+	}
+	for _, test := range tests {
+		state := arbitrationWaitState(test.value)
+		if state != test.state {
+			t.Fatalf("arbitrationWaitState(%#v) = %q, want %q", test.value, state, test.state)
+		}
+		if prompt := arbitrationWaitPromptID(state); prompt != test.prompt {
+			t.Fatalf("arbitrationWaitPromptID(%q) = %q, want %q", state, prompt, test.prompt)
+		}
+	}
+}

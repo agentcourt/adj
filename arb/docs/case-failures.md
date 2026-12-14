@@ -40,7 +40,7 @@ Observer tools have no active turn or invalid-attempt budget.  Observer input va
 
 When a lawyer opportunity failure makes the case terminal, every role API reports the failed case.  `get`, `wait`, `status`, and `result` return `status: "failed"` and include the same structured failure object.  An external client can therefore stop without interpreting the event stream.
 
-When a council member fails, that member's API should report `status: "failed"` with the failure object and no mutating tools.  Other council members and lawyers should see the case as running unless AAR has reached a separate terminal rule.  Observers should see the member failure in the case status and events.
+When a council member fails, that member's API should report `status: "failed"` and `failure_scope: "member"` with the failure object and no mutating tools.  The MCP wait tool then gives that member the `mcp.wait.member_failed` text, which states that the case continues.  Other council members and lawyers should see the case as running unless AAR has reached a separate terminal rule.  Observers should see the member failure in the case status and events.
 
 ## Process Reporting
 
