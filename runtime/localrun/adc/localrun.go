@@ -231,6 +231,7 @@ type processRecord struct {
 
 	mu            sync.Mutex
 	exited        bool
+	stopped       bool
 	forcedReason  string
 	forcedMessage string
 	forcedDetails map[string]any
@@ -2096,6 +2097,7 @@ func (s *runState) stopInactiveJurorProcesses(active jurorTurn) error {
 	s.mu.Unlock()
 	var errs []error
 	for _, entry := range stale {
+		entry.proc.markStopped()
 		if err := stopContainerProcess(entry.proc); err != nil {
 			errs = append(errs, err)
 			continue
@@ -2556,13 +2558,13 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 			stdoutErr: closeStdout(),
 			stderrErr: stderr.Close(),
 		}
-		exit.canceled = ctx.Err() != nil
+		exit.canceled = ctx.Err() != nil || record.isStopped()
 		if record.jurorTarget != nil {
 			exit.recordErr = s.modelServer.Unbind(record.jurorTarget.modelToken)
 		}
 		processErr := exit.err()
 		state := runstate.Completed
-		if ctx.Err() != nil {
+		if exit.canceled {
 			state = runstate.Canceled
 		} else if processErr != nil {
 			state = runstate.Failed
@@ -2581,7 +2583,7 @@ func (s *runState) startProcess(ctx context.Context, name string, kind string, c
 		processErr = exit.err()
 		record.markExited()
 		record.done <- exit
-		if ctx.Err() != nil {
+		if exit.canceled {
 			return
 		}
 		if targetCopy != nil {
@@ -2613,6 +2615,20 @@ func (p *processRecord) isExited() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.exited
+}
+
+// markStopped records that the launcher ends the process, so that its exit is
+// recorded as canceled.
+func (p *processRecord) markStopped() {
+	p.mu.Lock()
+	p.stopped = true
+	p.mu.Unlock()
+}
+
+func (p *processRecord) isStopped() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.stopped
 }
 
 func (p *processRecord) setForcedFailure(reason string, message string, details map[string]any) {

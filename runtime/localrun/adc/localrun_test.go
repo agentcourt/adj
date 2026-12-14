@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/agentcourt/adj/internal/launcherprompt"
 	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
+	"github.com/agentcourt/adj/runtime/runstate"
 )
 
 var pairedCoreBinDir = flag.String("core-bin-dir", "", "Directory containing paired core executables")
@@ -1125,5 +1127,79 @@ func TestJurorInstructionsStateOutputLimit(t *testing.T) {
 	}
 	if !strings.Contains(got, "at most 16384 output tokens") {
 		t.Fatalf("instructions do not state the output limit:\n%s", got)
+	}
+}
+
+type processFinishRecorder struct {
+	mu       sync.Mutex
+	finishes []runstate.ProcessFinish
+}
+
+func (r *processFinishRecorder) StartProcess(runstate.ProcessStart) (runstate.FinishProcess, error) {
+	return func(finish runstate.ProcessFinish) error {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.finishes = append(r.finishes, finish)
+		return nil
+	}, nil
+}
+
+func TestStoppedJurorProcessIsCanceled(t *testing.T) {
+	dir := t.TempDir()
+	pidPath := filepath.Join(dir, "container.pid")
+	runtimePath := filepath.Join(dir, "podman")
+	script := `#!/bin/sh
+if [ "$1" = run ]; then
+	printf '%064d\n' 0 | tr 0 a > "$3"
+	echo $$ > "$FAKE_CONTAINER_PID_FILE"
+	exec sleep 60
+fi
+kill "$(cat "$FAKE_CONTAINER_PID_FILE")"
+`
+	if err := os.WriteFile(runtimePath, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	recorder := &processFinishRecorder{}
+	s := &runState{
+		opts:           Options{ProcessObserver: recorder},
+		logDir:         dir,
+		jurorProcesses: map[string]*processRecord{},
+		agentErrs:      make(chan error, 1),
+	}
+	t.Setenv("FAKE_CONTAINER_PID_FILE", pidPath)
+	proc, err := s.startProcess(context.Background(), "pi-J1", "podman", runtimePath, []string{"run", "pi-image"}, os.Environ(), "pi-j1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if !proc.isExited() {
+			_ = proc.command.Process.Kill()
+			<-proc.finished
+		}
+	})
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		if _, err := os.Stat(pidPath); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("fake container runtime did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	s.jurorProcesses["J1"] = proc
+	if err := s.stopInactiveJurorProcesses(jurorTurn{principalID: "J2", opportunityID: "o1", stateVersion: 2}); err != nil {
+		t.Fatalf("stop inactive juror processes: %v", err)
+	}
+	recorder.mu.Lock()
+	finishes := append([]runstate.ProcessFinish(nil), recorder.finishes...)
+	recorder.mu.Unlock()
+	if len(finishes) != 1 || finishes[0].State != runstate.Canceled {
+		t.Fatalf("process finishes = %#v, want one canceled", finishes)
+	}
+	select {
+	case err := <-s.agentErrs:
+		t.Fatalf("stopped juror process reported an error: %v", err)
+	default:
 	}
 }
