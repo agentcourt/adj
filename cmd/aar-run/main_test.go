@@ -5,8 +5,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-
-	headless "github.com/agentcourt/adj/runtime/agent"
 )
 
 func TestCommandHelpAndArguments(t *testing.T) {
@@ -29,33 +27,5 @@ func TestCommandHelpAndArguments(t *testing.T) {
 	}
 	if err := runLocal(context.Background(), []string{"one", "two"}, &stdout, &stderr); err == nil || !strings.Contains(err.Error(), "at most one example") {
 		t.Fatalf("argument error = %v", err)
-	}
-}
-
-func TestAgentAuthModeAcceptsCommandSpelling(t *testing.T) {
-	if got := agentAuthMode("api-key"); got != headless.AuthAPIKey {
-		t.Fatalf("api-key auth mode = %q", got)
-	}
-	if got := agentAuthMode("subscription"); got != headless.AuthSubscription {
-		t.Fatalf("subscription auth mode = %q", got)
-	}
-}
-
-func TestOptionalBoolFlagDistinguishesOmission(t *testing.T) {
-	var flag optionalBoolFlag
-	if flag.Pointer() != nil {
-		t.Fatal("omitted flag returned a value")
-	}
-	if err := flag.Set("false"); err != nil {
-		t.Fatal(err)
-	}
-	if value := flag.Pointer(); value == nil || *value {
-		t.Fatalf("false flag value = %#v", value)
-	}
-	if err := flag.Set("true"); err != nil {
-		t.Fatal(err)
-	}
-	if value := flag.Pointer(); value == nil || !*value {
-		t.Fatalf("true flag value = %#v", value)
 	}
 }

@@ -9,51 +9,17 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/agentcourt/adj/common/cliio"
-	lawyerlaunch "github.com/agentcourt/adj/internal/lawyer"
-	headless "github.com/agentcourt/adj/runtime/agent"
+	"github.com/agentcourt/adj/internal/lawyerflag"
 	"github.com/agentcourt/adj/runtime/localrun/arbd"
 )
 
 type explicitFileList struct {
 	values []string
-}
-
-type optionalBoolFlag struct {
-	set   bool
-	value bool
-}
-
-func (f *optionalBoolFlag) String() string {
-	if f == nil || !f.set {
-		return ""
-	}
-	return strconv.FormatBool(f.value)
-}
-
-func (f *optionalBoolFlag) Set(value string) error {
-	parsed, err := strconv.ParseBool(value)
-	if err != nil {
-		return err
-	}
-	f.set = true
-	f.value = parsed
-	return nil
-}
-
-func (f *optionalBoolFlag) IsBoolFlag() bool { return true }
-
-func (f *optionalBoolFlag) Pointer() *bool {
-	if f == nil || !f.set {
-		return nil
-	}
-	value := f.value
-	return &value
 }
 
 func (f *explicitFileList) String() string {
@@ -88,8 +54,6 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	var promptFiles cliio.Assignments
 	var launcherPromptFiles cliio.Assignments
 	var councilEndpoints cliio.StringList
-	var plaintiffLawyerResume optionalBoolFlag
-	var defendantLawyerResume optionalBoolFlag
 	coreCommand := fs.String("aard-bin", localrun.DefaultCoreCommand, "Core aard executable")
 	coreWorkingDir := fs.String("aard-working-dir", "", "Optional working directory for the core aard process")
 	mcpCommand := fs.String("mcp-bin", localrun.DefaultMCPCommand, "ARBD MCP executable")
@@ -119,24 +83,8 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	caseID := fs.String("case-id", "", "Case ID")
 	autoLawyers := fs.String("auto-lawyers", localrun.DefaultAutoLawyers, "Lawyers started by aard-run: both, plaintiff, defendant, or none")
 	lawyerWebSearch := fs.Bool("lawyer-web-search", true, "Allow lawyer web search")
-	plaintiffLawyer := fs.String("plaintiff-lawyer", string(localrun.LawyerPi), "Plaintiff lawyer runner: openclaw, pi, codex, or claude")
-	plaintiffLawyerProvider := fs.String("plaintiff-lawyer-provider", "", "Plaintiff provider")
-	plaintiffLawyerCommand := fs.String("plaintiff-lawyer-command", "", "Plaintiff Codex or Claude command")
-	plaintiffLawyerModel := fs.String("plaintiff-lawyer-model", "", "Plaintiff model; Pi requires a provider-qualified model and defaults to "+lawyerlaunch.DefaultPiModel)
-	plaintiffLawyerReasoning := fs.String("plaintiff-lawyer-reasoning-effort", "", "Plaintiff reasoning effort")
-	plaintiffLawyerAuth := fs.String("plaintiff-lawyer-auth", "", "Plaintiff authentication: subscription or api-key")
-	plaintiffLawyerCredentials := fs.String("plaintiff-lawyer-credentials", "", "Plaintiff subscription credential file")
-	plaintiffLawyerAPIKeyEnv := fs.String("plaintiff-lawyer-api-key-env", "", "Plaintiff API-key source environment variable")
-	fs.Var(&plaintiffLawyerResume, "plaintiff-lawyer-resume", "Resume the plaintiff session after a successful invocation")
-	defendantLawyer := fs.String("defendant-lawyer", string(localrun.LawyerPi), "Defendant lawyer runner: openclaw, pi, codex, or claude")
-	defendantLawyerProvider := fs.String("defendant-lawyer-provider", "", "Defendant provider")
-	defendantLawyerCommand := fs.String("defendant-lawyer-command", "", "Defendant Codex or Claude command")
-	defendantLawyerModel := fs.String("defendant-lawyer-model", "", "Defendant model; Pi requires a provider-qualified model and defaults to "+lawyerlaunch.DefaultPiModel)
-	defendantLawyerReasoning := fs.String("defendant-lawyer-reasoning-effort", "", "Defendant reasoning effort")
-	defendantLawyerAuth := fs.String("defendant-lawyer-auth", "", "Defendant authentication: subscription or api-key")
-	defendantLawyerCredentials := fs.String("defendant-lawyer-credentials", "", "Defendant subscription credential file")
-	defendantLawyerAPIKeyEnv := fs.String("defendant-lawyer-api-key-env", "", "Defendant API-key source environment variable")
-	fs.Var(&defendantLawyerResume, "defendant-lawyer-resume", "Resume the defendant session after a successful invocation")
+	plaintiffLawyer := lawyerflag.Register(fs, "plaintiff", string(localrun.LawyerPi))
+	defendantLawyer := lawyerflag.Register(fs, "defendant", string(localrun.LawyerPi))
 	mcpPublicBaseURL := fs.String("mcp-public-base-url", "", "Externally reachable MCP base URL written to manual-lawyer skills. Required for a wildcard --mcp-listen address")
 	dockerCommand := fs.String("docker", localrun.DefaultDockerCommand, "Docker command")
 	podmanCommand := fs.String("podman", localrun.DefaultPodmanCommand, "Podman command")
@@ -168,6 +116,8 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	if help {
 		return nil
 	}
+	plaintiffProfile := plaintiffLawyer.Profile()
+	defendantProfile := defendantLawyer.Profile()
 	if fs.NArg() != 0 {
 		return fmt.Errorf("aard-run accepts at most one example name")
 	}
@@ -183,7 +133,7 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 			*caseID = "arbd-" + example + "-" + now
 		}
 		if strings.TrimSpace(*outDir) == "" {
-			*outDir = filepath.Join("out", example+"-"+*plaintiffLawyer+"-"+*defendantLawyer+"-"+now)
+			*outDir = filepath.Join("out", example+"-"+plaintiffProfile.Runner+"-"+defendantProfile.Runner+"-"+now)
 		}
 	} else if strings.TrimSpace(*caseID) == "" {
 		*caseID = "arbd-" + now
@@ -195,57 +145,37 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		*outDir = filepath.Join("out", strings.TrimSpace(*caseID))
 	}
 	opts := localrun.Options{
-		CoreCommand:             strings.TrimSpace(*coreCommand),
-		CoreWorkingDir:          strings.TrimSpace(*coreWorkingDir),
-		MCPCommand:              strings.TrimSpace(*mcpCommand),
-		MCPWorkingDir:           strings.TrimSpace(*mcpWorkingDir),
-		ComplaintPath:           *complaintPath,
-		CaseFiles:               caseFiles.values,
-		OutputDir:               *outDir,
-		PolicyPath:              *policyPath,
-		CouncilSize:             *councilSize,
-		JudgmentStandard:        *judgmentStandard,
-		PromptDir:               strings.TrimSpace(*promptDir),
-		PromptFiles:             promptFiles.Map(),
-		LauncherPromptDir:       strings.TrimSpace(*launcherPromptDir),
-		LauncherPromptFiles:     launcherPromptFiles.Map(),
-		CommonRoot:              *commonRoot,
-		CouncilPoolPath:         *councilPool,
-		CouncilAllowedEndpoints: councilEndpoints.Values(),
-		CouncilMinEndpoints:     *minimumDistinctCouncilEndpoints,
-		CaseAPIAddr:             *caseAPIAddr,
-		MCPListenAddr:           *mcpListenAddr,
-		CouncilTimeoutSeconds:   *councilTimeoutSeconds,
-		LawyerTimeoutSeconds:    *lawyerTimeoutSeconds,
-		MaxResponseBytes:        *maxResponseBytes,
-		InvalidAttemptLimit:     *invalidAttemptLimit,
-		EnginePath:              *enginePath,
-		RunID:                   *runID,
-		CaseID:                  *caseID,
-		AutoLawyers:             *autoLawyers,
-		LawyerWebSearch:         lawyerWebSearch,
-		PlaintiffLawyer: localrun.LawyerProfile{
-			Runner:          localrun.LawyerRunner(strings.TrimSpace(*plaintiffLawyer)),
-			Provider:        headless.Provider(strings.TrimSpace(*plaintiffLawyerProvider)),
-			Command:         strings.TrimSpace(*plaintiffLawyerCommand),
-			Model:           strings.TrimSpace(*plaintiffLawyerModel),
-			ReasoningEffort: strings.TrimSpace(*plaintiffLawyerReasoning),
-			AuthMode:        agentAuthMode(*plaintiffLawyerAuth),
-			CredentialsFile: strings.TrimSpace(*plaintiffLawyerCredentials),
-			APIKeyEnv:       strings.TrimSpace(*plaintiffLawyerAPIKeyEnv),
-			Resume:          plaintiffLawyerResume.Pointer(),
-		},
-		DefendantLawyer: localrun.LawyerProfile{
-			Runner:          localrun.LawyerRunner(strings.TrimSpace(*defendantLawyer)),
-			Provider:        headless.Provider(strings.TrimSpace(*defendantLawyerProvider)),
-			Command:         strings.TrimSpace(*defendantLawyerCommand),
-			Model:           strings.TrimSpace(*defendantLawyerModel),
-			ReasoningEffort: strings.TrimSpace(*defendantLawyerReasoning),
-			AuthMode:        agentAuthMode(*defendantLawyerAuth),
-			CredentialsFile: strings.TrimSpace(*defendantLawyerCredentials),
-			APIKeyEnv:       strings.TrimSpace(*defendantLawyerAPIKeyEnv),
-			Resume:          defendantLawyerResume.Pointer(),
-		},
+		CoreCommand:               strings.TrimSpace(*coreCommand),
+		CoreWorkingDir:            strings.TrimSpace(*coreWorkingDir),
+		MCPCommand:                strings.TrimSpace(*mcpCommand),
+		MCPWorkingDir:             strings.TrimSpace(*mcpWorkingDir),
+		ComplaintPath:             *complaintPath,
+		CaseFiles:                 caseFiles.values,
+		OutputDir:                 *outDir,
+		PolicyPath:                *policyPath,
+		CouncilSize:               *councilSize,
+		JudgmentStandard:          *judgmentStandard,
+		PromptDir:                 strings.TrimSpace(*promptDir),
+		PromptFiles:               promptFiles.Map(),
+		LauncherPromptDir:         strings.TrimSpace(*launcherPromptDir),
+		LauncherPromptFiles:       launcherPromptFiles.Map(),
+		CommonRoot:                *commonRoot,
+		CouncilPoolPath:           *councilPool,
+		CouncilAllowedEndpoints:   councilEndpoints.Values(),
+		CouncilMinEndpoints:       *minimumDistinctCouncilEndpoints,
+		CaseAPIAddr:               *caseAPIAddr,
+		MCPListenAddr:             *mcpListenAddr,
+		CouncilTimeoutSeconds:     *councilTimeoutSeconds,
+		LawyerTimeoutSeconds:      *lawyerTimeoutSeconds,
+		MaxResponseBytes:          *maxResponseBytes,
+		InvalidAttemptLimit:       *invalidAttemptLimit,
+		EnginePath:                *enginePath,
+		RunID:                     *runID,
+		CaseID:                    *caseID,
+		AutoLawyers:               *autoLawyers,
+		LawyerWebSearch:           lawyerWebSearch,
+		PlaintiffLawyer:           lawyerProfile(plaintiffProfile),
+		DefendantLawyer:           lawyerProfile(defendantProfile),
 		MCPPublicBaseURL:          *mcpPublicBaseURL,
 		DockerCommand:             *dockerCommand,
 		PodmanCommand:             *podmanCommand,
@@ -278,10 +208,17 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	return nil
 }
 
-func agentAuthMode(value string) headless.AuthMode {
-	value = strings.TrimSpace(value)
-	if value == "api-key" {
-		return headless.AuthAPIKey
+// lawyerProfile converts the options of one lawyer to the launcher profile.
+func lawyerProfile(p lawyerflag.Profile) localrun.LawyerProfile {
+	return localrun.LawyerProfile{
+		Runner:          localrun.LawyerRunner(p.Runner),
+		Provider:        p.Provider,
+		Command:         p.Command,
+		Model:           p.Model,
+		ReasoningEffort: p.ReasoningEffort,
+		AuthMode:        p.AuthMode,
+		CredentialsFile: p.CredentialsFile,
+		APIKeyEnv:       p.APIKeyEnv,
+		Resume:          p.Resume,
 	}
-	return headless.AuthMode(value)
 }

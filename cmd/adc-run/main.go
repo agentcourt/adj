@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/agentcourt/adj/common/cliio"
+	"github.com/agentcourt/adj/internal/lawyerflag"
 	"github.com/agentcourt/adj/runtime/localrun/adc"
 )
 
@@ -83,6 +84,8 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	caseID := fs.String("case-id", "", "Case ID")
 	autoLawyers := fs.String("auto-lawyers", localrun.DefaultAutoLawyers, "Lawyers started by adc-run: both, plaintiff, defendant, or none")
 	lawyerWebSearch := fs.Bool("lawyer-web-search", true, "Allow lawyer web search")
+	plaintiffLawyer := lawyerflag.Register(fs, "plaintiff", string(localrun.LawyerPi))
+	defendantLawyer := lawyerflag.Register(fs, "defendant", string(localrun.LawyerPi))
 	mcpPublicBaseURL := fs.String("mcp-public-base-url", "", "Externally reachable MCP base URL written to manual-lawyer skills. Required for a wildcard --mcp-listen address")
 	dockerCommand := fs.String("docker", localrun.DefaultDockerCommand, "Docker command")
 	podmanCommand := fs.String("podman", localrun.DefaultPodmanCommand, "Podman command")
@@ -182,6 +185,8 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		CaseID:                    strings.TrimSpace(*caseID),
 		AutoLawyers:               strings.TrimSpace(*autoLawyers),
 		LawyerWebSearch:           lawyerWebSearch,
+		PlaintiffLawyer:           lawyerProfile(plaintiffLawyer.Profile()),
+		DefendantLawyer:           lawyerProfile(defendantLawyer.Profile()),
 		MCPPublicBaseURL:          strings.TrimSpace(*mcpPublicBaseURL),
 		DockerCommand:             strings.TrimSpace(*dockerCommand),
 		PodmanCommand:             strings.TrimSpace(*podmanCommand),
@@ -211,6 +216,21 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 		return fmt.Errorf("write run result: %w", err)
 	}
 	return nil
+}
+
+// lawyerProfile converts the options of one lawyer to the launcher profile.
+func lawyerProfile(p lawyerflag.Profile) localrun.LawyerProfile {
+	return localrun.LawyerProfile{
+		Runner:          localrun.LawyerRunner(p.Runner),
+		Provider:        p.Provider,
+		Command:         p.Command,
+		Model:           p.Model,
+		ReasoningEffort: p.ReasoningEffort,
+		AuthMode:        p.AuthMode,
+		CredentialsFile: p.CredentialsFile,
+		APIKeyEnv:       p.APIKeyEnv,
+		Resume:          p.Resume,
+	}
 }
 
 func validateNumericFlags(temperature string, nonJurorTemperature string, jurorTemperature string, unanimousRequired string, jurorCount int, minimumConcurring int) error {

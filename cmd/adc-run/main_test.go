@@ -15,7 +15,7 @@ func TestCommandHelpAndArguments(t *testing.T) {
 	if !strings.Contains(stderr.String(), "Usage: adc-run") {
 		t.Fatalf("help output = %q", stderr.String())
 	}
-	for _, flagName := range []string{"-launcher-prompt-dir", "-launcher-prompt-file", "-council-endpoint", "-minimum-distinct-council-endpoints", "-court-submission-error-limit"} {
+	for _, flagName := range []string{"-launcher-prompt-dir", "-launcher-prompt-file", "-council-endpoint", "-minimum-distinct-council-endpoints", "-court-submission-error-limit", "-plaintiff-lawyer", "-defendant-lawyer-model", "-defendant-lawyer-resume"} {
 		if !strings.Contains(stderr.String(), flagName) {
 			t.Fatalf("help output lacks %s: %q", flagName, stderr.String())
 		}
