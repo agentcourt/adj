@@ -30,7 +30,7 @@ The root command reports the current subcommands through `adc help`.  Each subco
 
 ## Build and Environment
 
-ADC requires Go 1.25, Lean 4.32.0, `lake`, and `make`.  The Go runtime starts `.bin/adcengine` by default, so a normal adjudication requires both binaries.  The following commands build the binaries, run the Go tests, and build the Lean proof tree.  The `ex1` acceptance fixture also requires OpenSSL to generate its linked signature inputs.
+ADC requires Go 1.25, Lean 4.36.0, `lake`, and `make`.  The Go runtime starts `.bin/adcengine` by default, so a normal adjudication requires both binaries.  The following commands build the binaries, run the Go tests, and build the Lean proof tree.  The `ex1` acceptance fixture also requires OpenSSL to generate its linked signature inputs.
 
 ```bash
 make build

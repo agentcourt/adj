@@ -1,6 +1,6 @@
 # Lean Proving Guide
 
-This guide covers Lean proof construction, tactic selection, and optional proof libraries.  ADC uses Lean 4.32.0.  Its [Lake configuration](../engine/lakefile.toml) declares the local `ADC`, `Main`, and `Proofs` libraries, and its [package manifest](../engine/lake-manifest.json) has an empty dependency list.
+This guide covers Lean proof construction, tactic selection, and optional proof libraries.  ADC uses Lean 4.36.0.  Its [Lake configuration](../engine/lakefile.toml) declares the local `ADC`, `Main`, and `Proofs` libraries, and its [package manifest](../engine/lake-manifest.json) has an empty dependency list.
 
 Core Lean supplies the tactics used by the maintained ADC proofs.  The mathlib and Aesop entries in this guide describe optional dependencies.  Using those entries requires an approved dependency change and the corresponding imports.  The [ADC proving notes](proving.md) describe the maintained proof root and procedure-specific proof work.
 

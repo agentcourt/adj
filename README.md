@@ -16,7 +16,7 @@ The three formal procedures use Lean to control procedural phases, opportunities
 
 ## Build and Test
 
-Go 1.25 builds all five procedures, and Lean 4.32.0 builds the ADC, ARB, and AARD engines and proof trees.  The root Makefile builds the procedure commands, the three formal local-run commands, and `.bin/adjudicate`.  Each procedure Makefile writes its commands beneath that procedure's `.bin/` directory, including `aar-run`, `aard-run`, or `adc-run` for a complete formal case with local or remote lawyers.
+Go 1.25 builds all five procedures, and Lean 4.36.0 builds the ADC, ARB, and AARD engines and proof trees.  The root Makefile builds the procedure commands, the three formal local-run commands, and `.bin/adjudicate`.  Each procedure Makefile writes its commands beneath that procedure's `.bin/` directory, including `aar-run`, `aard-run`, or `adc-run` for a complete formal case with local or remote lawyers.
 
 ```bash
 make build

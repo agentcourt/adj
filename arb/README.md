@@ -19,7 +19,7 @@ The manual documents the core commands, case-owned HTTP APIs, outputs, and certi
 | Requirement | Purpose |
 | --- | --- |
 | Go `1.25` | Builds the AAR runtime. |
-| Lean `4.32.0` and `lake` | Builds the Lean engine and proof tree. |
+| Lean `4.36.0` and `lake` | Builds the Lean engine and proof tree. |
 | Model-provider credentials | The selected pool determines credentials.  The [model-endpoint guide](../docs/model-endpoints.md) covers Anthropic, DeepSeek, Google, Hugging Face, OpenAI, OpenRouter, and xAI.  The default pool requires `OPENROUTER_API_KEY`. |
 | Rootless Podman and the [Pi image](../containers/pi/README.md) | `aar-run` uses Pi for its council and for lawyers whose profiles select Pi. |
 
