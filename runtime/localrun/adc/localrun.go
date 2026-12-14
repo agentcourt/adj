@@ -66,7 +66,6 @@ const (
 	DefaultLLMTimeoutSeconds       = 180
 	DefaultMaxResponseBytes        = 128 * 1024
 	DefaultInvalidAttemptLimit     = 3
-	DefaultJurorMaxOutputTokens    = 4096
 	DefaultReportModel             = "gpt-4.1-mini"
 	DefaultPlannerModel            = "gpt-4.1-mini"
 	DefaultNonJurorModel           = "gpt-5.4"
@@ -213,6 +212,7 @@ type instructionData struct {
 	MCPJSON            string
 	Workspace          string
 	SearchInstructions string
+	MaxOutputTokens    int64
 }
 
 type processRecord struct {
@@ -2196,17 +2196,6 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	if err != nil {
 		return err
 	}
-	instructions, err := s.renderLauncherPrompt("juror.pi", instructionData{
-		CaseID:           s.opts.CaseID,
-		PrincipalID:      active.principalID,
-		OpportunityID:    active.opportunityID,
-		OpportunityPhase: active.phase,
-		MCPServer:        server,
-		MCPURL:           url,
-	})
-	if err != nil {
-		return err
-	}
 	processName := jurorProcessName(active)
 	home, err := createOutputSubdir(s.opts.OutputDir, processName, 0o755)
 	if err != nil {
@@ -2218,7 +2207,19 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	if s.modelServer == nil {
 		return fmt.Errorf("juror model server is not running")
 	}
-	spec := active.requestSpec.WithFallbackMaxOutputTokens(DefaultJurorMaxOutputTokens)
+	spec := active.requestSpec.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
+	instructions, err := s.renderLauncherPrompt("juror.pi", instructionData{
+		CaseID:           s.opts.CaseID,
+		PrincipalID:      active.principalID,
+		OpportunityID:    active.opportunityID,
+		OpportunityPhase: active.phase,
+		MCPServer:        server,
+		MCPURL:           url,
+		MaxOutputTokens:  *spec.MaxOutputTokens(),
+	})
+	if err != nil {
+		return err
+	}
 	binding, err := s.modelServer.Bind(processName, spec)
 	if err != nil {
 		return fmt.Errorf("authorize juror model for %s: %w", active.principalID, err)
@@ -2367,6 +2368,7 @@ func instructionValues(data instructionData) map[string]string {
 		"{{MCP_JSON}}":            data.MCPJSON,
 		"{{WORKSPACE}}":           data.Workspace,
 		"{{SEARCH_INSTRUCTIONS}}": data.SearchInstructions,
+		"{{MAX_OUTPUT_TOKENS}}":   strconv.FormatInt(data.MaxOutputTokens, 10),
 	}
 }
 
@@ -3069,7 +3071,7 @@ func writeRunSummary(outDir string, result Result, opts Options) error {
 		"openclaw_lawyer_start_delay_seconds": opts.OpenClawStartDelaySeconds,
 		"juror_output_limit_bytes":            opts.JurorOutputLimitBytes,
 		"court_submission_error_limit":        opts.CourtSubmissionErrorLimit,
-		"juror_default_max_output_tokens":     DefaultJurorMaxOutputTokens,
+		"juror_default_max_output_tokens":     pimodel.MaxOutputTokens,
 		"assertion_count":                     len(result.Assertions),
 		"turn_count":                          len(result.TurnLogs),
 	})

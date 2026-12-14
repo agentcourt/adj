@@ -133,6 +133,45 @@ func TestFormalParticipantPromptRequirements(t *testing.T) {
 	}
 }
 
+func TestPiCouncilAndJurorPromptsStateOutputLimit(t *testing.T) {
+	for procedure, id := range map[string]string{"arb": "council.pi", "arbd": "council.pi", "adc": "juror.pi"} {
+		values := map[string]string{"{{MAX_OUTPUT_TOKENS}}": "16384"}
+		for _, spec := range catalogs[procedure].specs {
+			if spec.id != id {
+				continue
+			}
+			for _, token := range spec.tokens {
+				if values[token] == "" {
+					values[token] = "value"
+				}
+			}
+		}
+		// The empty prompt directory selects the fallback, because the package
+		// directory has no prompts directory.
+		for _, promptDir := range []string{filepath.Join("..", "..", "prompts", procedure), ""} {
+			sources, err := Resolve(procedure, promptDir, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := sources.Render(id, values)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, "at most 16384 output tokens") {
+				t.Errorf("%s %s prompt from %q does not state the output limit:\n%s", procedure, id, promptDir, got)
+			}
+		}
+	}
+
+	path := filepath.Join(t.TempDir(), "council.md")
+	if err := os.WriteFile(path, []byte("{{MEMBER_ID}} {{MCP_SERVER}}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Resolve("arb", "", map[string]string{"council.pi": path}); err == nil || !strings.Contains(err.Error(), "required token {{MAX_OUTPUT_TOKENS}} is absent") {
+		t.Fatalf("missing output limit token error = %v", err)
+	}
+}
+
 func TestFormalRemoteSkillEnvironmentInstructions(t *testing.T) {
 	for _, procedure := range []string{"arb", "arbd", "adc"} {
 		for _, spec := range catalogs[procedure].specs {

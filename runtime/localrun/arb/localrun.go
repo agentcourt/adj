@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -87,7 +88,6 @@ const (
 	DefaultRunCouncilTimeoutSeconds = 15 * 60
 	DefaultRunLawyerTimeoutSeconds  = DefaultRunCouncilTimeoutSeconds
 	DefaultCouncilOutputLimitBytes  = 128 * 1024 * 1024
-	DefaultCouncilMaxOutputTokens   = 4096
 	DefaultAutoLawyers              = "both"
 	DefaultDockerCommand            = "docker"
 	DefaultPodmanCommand            = "podman"
@@ -184,6 +184,7 @@ type instructionData struct {
 	MCPJSON            string
 	Workspace          string
 	SearchInstructions string
+	MaxOutputTokens    int64
 }
 
 type processRecord struct {
@@ -1930,15 +1931,6 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	if err != nil {
 		return err
 	}
-	instructions, err := s.renderLauncherPrompt("council.pi", instructionData{
-		CaseID:    s.opts.CaseID,
-		MemberID:  entry.MemberID,
-		MCPServer: server,
-		MCPURL:    mcpURL,
-	})
-	if err != nil {
-		return err
-	}
 	s.councilProcessMu.Lock()
 	defer s.councilProcessMu.Unlock()
 	if err := s.stopPriorCouncilProcesses(entry.MemberID, opportunityID); err != nil {
@@ -1954,7 +1946,17 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	if err != nil {
 		return err
 	}
-	spec = spec.WithFallbackMaxOutputTokens(DefaultCouncilMaxOutputTokens)
+	spec = spec.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
+	instructions, err := s.renderLauncherPrompt("council.pi", instructionData{
+		CaseID:          s.opts.CaseID,
+		MemberID:        entry.MemberID,
+		MCPServer:       server,
+		MCPURL:          mcpURL,
+		MaxOutputTokens: *spec.MaxOutputTokens(),
+	})
+	if err != nil {
+		return err
+	}
 	binding, err := s.modelServer.Bind(entry.MemberID+":"+opportunityID, spec)
 	if err != nil {
 		return fmt.Errorf("authorize council model for %s: %w", entry.MemberID, err)
@@ -2140,6 +2142,7 @@ func instructionValues(data instructionData) map[string]string {
 		"{{MCP_JSON}}":            data.MCPJSON,
 		"{{WORKSPACE}}":           data.Workspace,
 		"{{SEARCH_INSTRUCTIONS}}": data.SearchInstructions,
+		"{{MAX_OUTPUT_TOKENS}}":   strconv.FormatInt(data.MaxOutputTokens, 10),
 	}
 }
 

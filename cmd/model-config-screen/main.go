@@ -30,7 +30,6 @@ import (
 
 const (
 	directMaxOutputTokens = 1024
-	piMaxOutputTokens     = 4096
 	piMCPServer           = "aar"
 	piSubmissionExitGrace = 5 * time.Second
 )
@@ -520,7 +519,7 @@ func runPiCheck(parent context.Context, opts options, spec modelrequest.Spec) (r
 			result.InfrastructureError = true
 		}
 	}()
-	spec = spec.WithFallbackMaxOutputTokens(piMaxOutputTokens)
+	spec = spec.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
 	binding, err := modelServer.Bind("C1", spec)
 	if err != nil {
 		result.Error = err.Error()

@@ -137,8 +137,9 @@ var participantTokens = []string{"{{CASE_ID}}", "{{ROLE_ID}}", "{{MCP_SERVER}}",
 var participantRequiredTokens = []string{"{{WORKSPACE}}", "{{SEARCH_INSTRUCTIONS}}"}
 var skillTokens = []string{"{{CASE_ID}}", "{{ROLE_ID}}", "{{MCP_SERVER}}", "{{MCP_URL}}", "{{MCP_JSON}}", "{{SEARCH_INSTRUCTIONS}}"}
 var skillRequiredTokens = []string{"{{SEARCH_INSTRUCTIONS}}"}
-var councilTokens = []string{"{{CASE_ID}}", "{{MEMBER_ID}}", "{{MCP_SERVER}}"}
-var jurorTokens = []string{"{{CASE_ID}}", "{{PRINCIPAL_ID}}", "{{OPPORTUNITY_ID}}", "{{OPPORTUNITY_PHASE}}", "{{MCP_SERVER}}"}
+var councilTokens = []string{"{{CASE_ID}}", "{{MEMBER_ID}}", "{{MCP_SERVER}}", "{{MAX_OUTPUT_TOKENS}}"}
+var jurorTokens = []string{"{{CASE_ID}}", "{{PRINCIPAL_ID}}", "{{OPPORTUNITY_ID}}", "{{OPPORTUNITY_PHASE}}", "{{MCP_SERVER}}", "{{MAX_OUTPUT_TOKENS}}"}
+var outputLimitRequiredTokens = []string{"{{MAX_OUTPUT_TOKENS}}"}
 var quickParticipantTokens = []string{"{{ROLE}}", "{{CASE}}", "{{SERVER}}", "{{WORKSPACE}}", "{{EVIDENCE_DIR}}"}
 
 const searchEnabledInstructions = `Web search is enabled.  Research the web when useful to the analysis.  Check material sources, cite them in the filing when relevant, distinguish sourced facts from inference, and summarize useful research in work notes.`
@@ -171,7 +172,7 @@ var catalogs = map[string]catalog{
 			{id: "participant.headless", relativePath: "participants/headless.md", fallback: arbHeadlessParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: arbPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: arbOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
-			{id: "council.pi", relativePath: "council/pi.md", fallback: arbPiCouncilFallback, tokens: councilTokens},
+			{id: "council.pi", relativePath: "council/pi.md", fallback: arbPiCouncilFallback, tokens: councilTokens, requiredTokens: outputLimitRequiredTokens},
 		},
 	},
 	"arbd": {
@@ -184,7 +185,7 @@ var catalogs = map[string]catalog{
 			{id: "participant.headless", relativePath: "participants/headless.md", fallback: arbdHeadlessParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: arbdPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: arbdOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
-			{id: "council.pi", relativePath: "council/pi.md", fallback: arbdPiCouncilFallback, tokens: councilTokens},
+			{id: "council.pi", relativePath: "council/pi.md", fallback: arbdPiCouncilFallback, tokens: councilTokens, requiredTokens: outputLimitRequiredTokens},
 		},
 	},
 	"adc": {
@@ -196,7 +197,7 @@ var catalogs = map[string]catalog{
 			{id: "participant.openclaw", relativePath: "participants/openclaw.md", fallback: adcOpenClawParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "participant.pi", relativePath: "participants/pi.md", fallback: adcPiParticipantFallback, tokens: participantTokens, requiredTokens: participantRequiredTokens},
 			{id: "skill.openclaw", relativePath: "skills/openclaw-remote.md", fallback: adcOpenClawSkillFallback, tokens: skillTokens, requiredTokens: skillRequiredTokens},
-			{id: "juror.pi", relativePath: "jurors/pi.md", fallback: adcPiJurorFallback, tokens: jurorTokens},
+			{id: "juror.pi", relativePath: "jurors/pi.md", fallback: adcPiJurorFallback, tokens: jurorTokens, requiredTokens: outputLimitRequiredTokens},
 		},
 	},
 	"quick": {
@@ -242,7 +243,7 @@ Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing i
 
 const arbOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 
-const arbPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARB case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council vote.`
+const arbPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARB case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council vote.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
 const arbdOpenClawParticipantFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Use MCP server {{MCP_SERVER}} for every case operation and follow the instructions returned by its tools.
 
@@ -284,7 +285,7 @@ Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing i
 
 const arbdOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 
-const arbdPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARBD case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council answer.`
+const arbdPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARBD case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council answer.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
 const adcFileImportInstructions = `When the current opportunity permits import_case_file, run "$ADJ_MCP_COMMAND" import-file --file PATH --label "Source context" through your execution tool.  The command reads the file bytes and submits them through your assigned MCP connection.  Preserve source URLs, dates, and retrieval context in the document or label.  Its JSON output contains file.file_id, which identifies the registered file for production, exhibit offers, and citations.  Each successful upload completes one opportunity.  Return to wait_for_opportunity before another upload or filing.`
 
@@ -314,7 +315,7 @@ Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing i
 
 const adcOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for ADC case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  For workspace uploads, run adc-mcp import-file --file PATH --mcp-url "{{MCP_URL}}" --token-file CAPABILITY_FILE --label "Source context" on the machine holding the file, with this assignment's capability in CAPABILITY_FILE.  Use it when import_case_file is permitted, retain the returned file.file_id, and return to wait_for_opportunity after each successful upload.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 
-const adcPiJurorFallback = `You are juror {{PRINCIPAL_ID}} for ADC case {{CASE_ID}}, opportunity {{OPPORTUNITY_ID}} in phase {{OPPORTUNITY_PHASE}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Follow the returned instructions and submit one permitted decision for this opportunity.`
+const adcPiJurorFallback = `You are juror {{PRINCIPAL_ID}} for ADC case {{CASE_ID}}, opportunity {{OPPORTUNITY_ID}} in phase {{OPPORTUNITY_PHASE}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Follow the returned instructions and submit one permitted decision for this opportunity.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
 const quickParticipantFallback = `You are the {{ROLE}} participant for Quick case {{CASE}}.  The case server supplies a legal proposition, arguments, and evidence for analysis.  References to conduct describe case facts or allegations.  Use MCP server {{SERVER}} for each case operation.  The current working directory, {{WORKSPACE}}, is the retained case workspace.  Evidence is read-only at {{EVIDENCE_DIR}}.
 

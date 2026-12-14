@@ -20,6 +20,7 @@ import (
 	"github.com/agentcourt/adj/common/modelgateway"
 	"github.com/agentcourt/adj/common/modelrequest"
 	"github.com/agentcourt/adj/internal/launcherprompt"
+	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
 )
 
@@ -1035,7 +1036,7 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 		t.Fatalf("parse request spec: %v", err)
 	}
 	home := t.TempDir()
-	spec = spec.WithFallbackMaxOutputTokens(DefaultJurorMaxOutputTokens)
+	spec = spec.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
 	model, err := writePiConfig(home, activeJurorOpportunity{
 		jurorTurn:   jurorTurn{principalID: "J1"},
 		requestSpec: &spec,
@@ -1054,7 +1055,7 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 	}
 	entries := provider["models"].([]any)
 	entry := entries[0].(map[string]any)
-	if entry["maxTokens"].(float64) != float64(DefaultJurorMaxOutputTokens) {
+	if entry["maxTokens"].(float64) != float64(pimodel.MaxOutputTokens) {
 		t.Fatalf("maxTokens = %#v", entry["maxTokens"])
 	}
 	sampling := entry["samplingParams"].(map[string]any)
@@ -1111,4 +1112,18 @@ func readJSONMap(t *testing.T, path string) map[string]any {
 		t.Fatalf("decode %s: %v", path, err)
 	}
 	return out
+}
+
+func TestJurorInstructionsStateOutputLimit(t *testing.T) {
+	sources, err := launcherprompt.Resolve("adc", filepath.Join("..", "..", "..", "prompts", "adc"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := sources.Render("juror.pi", instructionValues(instructionData{CaseID: "case-1", PrincipalID: "J1", OpportunityID: "op-1", OpportunityPhase: "voir_dire", MCPServer: "adc", MaxOutputTokens: pimodel.MaxOutputTokens}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "at most 16384 output tokens") {
+		t.Fatalf("instructions do not state the output limit:\n%s", got)
+	}
 }

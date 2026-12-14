@@ -20,6 +20,7 @@ import (
 	"github.com/agentcourt/adj/common/modelgateway"
 	"github.com/agentcourt/adj/common/modelrequest"
 	"github.com/agentcourt/adj/internal/launcherprompt"
+	"github.com/agentcourt/adj/internal/pimodel"
 	headless "github.com/agentcourt/adj/runtime/agent"
 )
 
@@ -395,7 +396,7 @@ func TestWritePiConfigAddsDefaultMaxTokens(t *testing.T) {
 	spec := modelrequest.Spec{
 		Endpoint: "openrouter",
 		Model:    "anthropic/claude-opus-4.6-fast",
-	}.WithFallbackMaxOutputTokens(DefaultCouncilMaxOutputTokens)
+	}.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
 	_, err := writePiConfig(home, councilRosterEntry{
 		MemberID:    "C1",
 		RequestSpec: &spec,
@@ -408,7 +409,7 @@ func TestWritePiConfigAddsDefaultMaxTokens(t *testing.T) {
 	provider := providers["adj"].(map[string]any)
 	modelList := provider["models"].([]any)
 	modelEntry := modelList[0].(map[string]any)
-	want := float64(DefaultCouncilMaxOutputTokens)
+	want := float64(pimodel.MaxOutputTokens)
 	if modelEntry["maxTokens"] != want {
 		t.Fatalf("model entry maxTokens = %#v, want %#v", modelEntry["maxTokens"], want)
 	}
@@ -1355,4 +1356,18 @@ func writeCodexAuth(t *testing.T, dir string) string {
 		t.Fatalf("write Codex auth: %v", err)
 	}
 	return path
+}
+
+func TestCouncilInstructionsStateOutputLimit(t *testing.T) {
+	sources, err := launcherprompt.Resolve("arbd", filepath.Join("..", "..", "..", "prompts", "arbd"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := sources.Render("council.pi", instructionValues(instructionData{CaseID: "case-1", MemberID: "C1", MCPServer: "aard", MaxOutputTokens: pimodel.MaxOutputTokens}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(got, "at most 16384 output tokens") {
+		t.Fatalf("instructions do not state the output limit:\n%s", got)
+	}
 }
