@@ -42,15 +42,6 @@ func sampleAvailableCouncil(ctx context.Context, cfg Config, client councilRespo
 		return nil, nil, fmt.Errorf("council size must be positive")
 	}
 	candidates := councilCandidates(specs)
-	if NormalizeCouncilBackend(cfg.CouncilBackend) == councilBackendAPI {
-		return preflightCouncilCandidatesWithOptions(ctx, candidates, councilsample.Options{
-			Count:                    cfg.Policy.CouncilSize,
-			AllowedEndpoints:         cfg.CouncilAllowedEndpoints,
-			MinimumDistinctEndpoints: cfg.CouncilMinEndpoints,
-		}, func(context.Context, CouncilSeat) error {
-			return nil
-		})
-	}
 	check := func(ctx context.Context, seat CouncilSeat) error {
 		return checkCouncilSeatAvailableWithConfig(ctx, cfg, client, seat)
 	}
@@ -102,6 +93,9 @@ func preflightCouncilCandidatesWithOptions(
 	replacements := make([]councilPreflightReplacement, 0)
 	available := make(map[int]bool)
 	for i := 0; i < opts.Count; i++ {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, err
+		}
 		memberID := fmt.Sprintf("C%d", i+1)
 		failed := make([]councilPreflightReplacement, 0)
 		for {
@@ -129,6 +123,12 @@ func preflightCouncilCandidatesWithOptions(
 				break
 			}
 			if err := check(ctx, candidate); err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return nil, nil, ctxErr
+				}
+				if errors.Is(err, context.Canceled) {
+					return nil, nil, err
+				}
 				failed = append(failed, councilPreflightReplacement{
 					MemberID:               memberID,
 					UnavailableModel:       candidate.Model,

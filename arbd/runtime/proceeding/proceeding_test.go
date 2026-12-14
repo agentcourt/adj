@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -1975,5 +1976,57 @@ func assertFailedCouncilMember(t *testing.T, rc *runContext, reason string) {
 	}
 	if got := mapString(event.Payload["failure_reason"]); got != reason {
 		t.Fatalf("failure_reason = %q, want %s", got, reason)
+	}
+}
+
+func TestPreflightCouncilCandidatesReturnsCancellation(t *testing.T) {
+	canceled := &openaiapi.ProviderError{Class: openaiapi.ProviderErrorTransient, Err: context.Canceled}
+	_, replacements, err := preflightCouncilCandidates(
+		context.Background(),
+		[]CouncilSeat{{Model: "model", PersonaFile: "persona.md"}},
+		1,
+		func(_ context.Context, _ CouncilSeat) error { return canceled },
+	)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("preflight error = %v, want context.Canceled", err)
+	}
+	if len(replacements) != 0 {
+		t.Fatalf("replacements = %#v, want none", replacements)
+	}
+}
+
+func TestSampleAvailableCouncilChecksCouncilAPISeats(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "personas"), 0o755); err != nil {
+		t.Fatalf("mkdir personas: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "personas", "juror.txt"), []byte("skeptical juror"), 0o644); err != nil {
+		t.Fatalf("write persona: %v", err)
+	}
+	pool := filepath.Join(dir, "pool.jsonl")
+	lines := `{"openrouter_model_id":"example/model-a","endpoint_tag":"provider-a","persona":"personas/juror.txt"}
+{"openrouter_model_id":"example/model-b","endpoint_tag":"provider-b","persona":"personas/juror.txt"}
+`
+	if err := os.WriteFile(pool, []byte(lines), 0o644); err != nil {
+		t.Fatalf("write pool: %v", err)
+	}
+	cfg := Config{CouncilPoolPath: pool, CommonRoot: dir, CouncilBackend: councilBackendAPI}
+	cfg.Policy.CouncilSize = 1
+	client := &fakeCouncilResponseClient{
+		errs:      []error{errors.New("404 No allowed providers are available for the selected model")},
+		responses: []openaiapi.Response{{}, {}},
+	}
+	seated, replacements, err := sampleAvailableCouncil(context.Background(), cfg, client)
+	if err != nil {
+		t.Fatalf("sampleAvailableCouncil error = %v", err)
+	}
+	if client.calls != 2 {
+		t.Fatalf("availability requests = %d, want 2", client.calls)
+	}
+	if len(seated) != 1 || len(replacements) != 1 {
+		t.Fatalf("seated = %#v, replacements = %#v", seated, replacements)
+	}
+	if replacements[0].UnavailableModel == seated[0].Model || replacements[0].ReplacementModel != seated[0].Model {
+		t.Fatalf("replacement = %#v, seated = %#v", replacements[0], seated[0])
 	}
 }

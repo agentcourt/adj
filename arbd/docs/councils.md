@@ -9,7 +9,7 @@ The Go runtime draws council members from a pool file, assigns seat ids, and sen
 | Command configuration | [`runtime/cmd/aard/case.go`](../runtime/cmd/aard/case.go) | Parses council size, pool, endpoint, and backend flags, then builds proceeding options. |
 | Policy validation | [`runtime/proceeding/policy.go`](../runtime/proceeding/policy.go) | Requires a positive council size and a non-empty judgment standard. |
 | Pool loading | [`common/persona/persona.go`](../../common/persona/persona.go) | Reads pool records, resolves persona files, and loads persona text. |
-| Selection | [`runtime/proceeding/council_preflight.go`](../runtime/proceeding/council_preflight.go) | Balances endpoint and configuration use, checks direct-mode availability, and assigns `C1`, `C2`, and later seat ids. |
+| Selection | [`runtime/proceeding/council_preflight.go`](../runtime/proceeding/council_preflight.go) | Balances endpoint and configuration use, checks availability, and assigns `C1`, `C2`, and later seat ids. |
 | Engine initialization | [`engine/AARD/Core.lean`](../engine/AARD/Core.lean) | Checks the council, stores seated members, and opens the case. |
 | Recording | [`runtime/proceeding/run.go`](../runtime/proceeding/run.go) and [`runtime/proceeding/render.go`](../runtime/proceeding/render.go) | Writes initialization events and final run artifacts. |
 
@@ -23,7 +23,7 @@ Each usable line becomes one eligible configuration.  The shared `modelrequest` 
 
 For each seat, the selector chooses among the eligible endpoints with the fewest assigned seats, then among that endpoint's configurations with the fewest assigned seats.  It uses `crypto/rand` to break ties.  One configuration may occupy more than one seat.  The first accepted configuration becomes `C1`, the second becomes `C2`, and the sequence continues until the runtime has filled `policy.council_size` seats.  Each seat carries public metadata, private persona text, and the full request specification.
 
-Direct mode checks each selected configuration before seating it.  A failed configuration becomes ineligible, while a missing endpoint credential makes every configuration for that endpoint ineligible.  Council API mode selects the roster without a provider request because external council clients own model execution.  The complete local runner checks the selected endpoint credentials before starting Pi council agents.  Repeated `--council-endpoint` flags restrict the eligible endpoints, and `--minimum-distinct-council-endpoints` sets a minimum for the completed council.
+Both council backends check each selected configuration with a short provider request before seating it.  A failed configuration becomes ineligible and another configuration takes the seat, while a missing endpoint credential makes every configuration for that endpoint ineligible.  Each replacement appears in `events.ndjson` as a `council_member_replaced` event with its cause.  The complete local runner checks the selected endpoint credentials before starting Pi council agents.  Repeated `--council-endpoint` flags restrict the eligible endpoints, and `--minimum-distinct-council-endpoints` sets a minimum for the completed council.
 
 ## Lean State
 
