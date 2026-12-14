@@ -7,9 +7,9 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Metric | Value |
 |---|---:|
 | Proof files | 71 |
-| Total proofs | 611 |
-| Total lines | 10830 |
-| Total bytes | 429303 |
+| Total proofs | 613 |
+| Total lines | 10888 |
+| Total bytes | 432522 |
 
 ## By Category
 
@@ -17,7 +17,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 315 | 12959 |
 | Domain | 3 | 25 | 266 | 11084 |
-| Flow/Invariants | 56 | 490 | 9367 | 371324 |
+| Flow/Invariants | 56 | 492 | 9425 | 374543 |
 | Validation | 7 | 69 | 882 | 33936 |
 
 ## By File
@@ -35,17 +35,17 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | AdjudicationResolution.lean | 9 | 164 | 5582 |
 | Flow/Invariants | ApplyDecision.lean | 11 | 343 | 13044 |
 | Flow/Invariants | AvailableActionsPostJudgment.lean | 5 | 71 | 3334 |
-| Flow/Invariants | AvailableActionsPretrial.lean | 10 | 183 | 9782 |
+| Flow/Invariants | AvailableActionsPretrial.lean | 11 | 202 | 10546 |
 | Flow/Invariants | BenchReasoning.lean | 5 | 82 | 2488 |
 | Flow/Invariants | CaseDisposition.lean | 7 | 94 | 3131 |
 | Flow/Invariants | CertificateExamples.lean | 5 | 84 | 2606 |
 | Flow/Invariants | CertificateFacts.lean | 4 | 90 | 2975 |
 | Flow/Invariants | CertificateOutcomeExamples.lean | 22 | 423 | 14463 |
 | Flow/Invariants | CertificateOutcomeFacts.lean | 9 | 269 | 10910 |
-| Flow/Invariants | DecisionConfinement.lean | 12 | 489 | 21390 |
+| Flow/Invariants | DecisionConfinement.lean | 13 | 519 | 23085 |
 | Flow/Invariants | DeclaratoryDamages.lean | 13 | 270 | 8932 |
 | Flow/Invariants | DefaultJudgment.lean | 3 | 50 | 1508 |
-| Flow/Invariants | ExecutionConfinement.lean | 1 | 85 | 3702 |
+| Flow/Invariants | ExecutionConfinement.lean | 1 | 85 | 3794 |
 | Flow/Invariants | InitializeCase.lean | 5 | 121 | 3891 |
 | Flow/Invariants | Interrogatories.lean | 4 | 77 | 2702 |
 | Flow/Invariants | JudgmentEligibility.lean | 7 | 59 | 2125 |
@@ -55,8 +55,8 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | JuryInstructions.lean | 6 | 88 | 3211 |
 | Flow/Invariants | JurySetup.lean | 6 | 88 | 3234 |
 | Flow/Invariants | LocalRuleOverrideStep.lean | 4 | 59 | 2032 |
-| Flow/Invariants | OpportunityClosure.lean | 1 | 134 | 5493 |
-| Flow/Invariants | OpportunityConfinement.lean | 3 | 194 | 8091 |
+| Flow/Invariants | OpportunityClosure.lean | 1 | 134 | 5569 |
+| Flow/Invariants | OpportunityConfinement.lean | 3 | 194 | 8205 |
 | Flow/Invariants | OpportunitySelection.lean | 3 | 138 | 5824 |
 | Flow/Invariants | OrchestrationCore.lean | 11 | 127 | 4494 |
 | Flow/Invariants | PhaseClaim.lean | 82 | 1097 | 44833 |
@@ -79,7 +79,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | Rule56.lean | 10 | 231 | 9786 |
 | Flow/Invariants | Rule56Eligibility.lean | 3 | 73 | 3092 |
 | Flow/Invariants | Rule56Lifecycle.lean | 4 | 135 | 5862 |
-| Flow/Invariants | Rule56WindowBasics.lean | 4 | 100 | 4396 |
+| Flow/Invariants | Rule56WindowBasics.lean | 4 | 109 | 4874 |
 | Flow/Invariants | Rule68.lean | 6 | 119 | 3770 |
 | Flow/Invariants | RuleWindows.lean | 6 | 83 | 2826 |
 | Flow/Invariants | StateNonInterference.lean | 13 | 70 | 2692 |

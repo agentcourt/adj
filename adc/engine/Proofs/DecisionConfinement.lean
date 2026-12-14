@@ -320,6 +320,36 @@ theorem applyDecision_pass_success_has_no_action
   rw [applyDecision_pass_success_shape req opportunity hcurrent hversion hid hrole hpass hmay]
 
 /--
+A pass on a per-file production opportunity appends the decline trace, records
+the opportunity identifier, advances the state version, and keeps every pass
+recorded earlier.
+
+The proof plan first computes `applyOpportunityPassToCase?` from the
+`case_file_production` pass effect and the outcome computed from the required
+payload.  Unfolding `recordOpportunityPassFor` then selects the branch that
+records the pass without `updateCase`, so the earlier passes remain a prefix of
+the new list.
+-/
+theorem recordOpportunityPassFor_case_file_production_keeps_passes
+    (s : CourtState)
+    (opportunity : OpportunitySpec)
+    (outcome : String)
+    (heffect : opportunity.pass_effect = "case_file_production")
+    (houtcome : caseFileProductionPassOutcome? opportunity = some outcome) :
+    recordOpportunityPassFor s opportunity =
+      { s with
+        case := appendTrace s.case "pass_case_file_production" outcome ["FRCP 34"]
+        state_version := s.state_version + 1
+        passed_opportunities := s.passed_opportunities.concat opportunity.opportunity_id } := by
+  have happly :
+      applyOpportunityPassToCase? s.case opportunity =
+        some (appendTrace s.case "pass_case_file_production" outcome ["FRCP 34"]) := by
+    simp [applyOpportunityPassToCase?, heffect, houtcome]
+  unfold recordOpportunityPassFor
+  rw [happly]
+  simp [heffect, recordOpportunityPass, bumpStateVersion]
+
+/--
 If a request names the current opportunity and the current opportunity belongs
 to another role, `applyDecision` rejects the request with `WRONG_ROLE`.
 

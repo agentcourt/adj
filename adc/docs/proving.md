@@ -8,9 +8,9 @@ The maintained tree contains symbolic results, finite computed checks, replay ex
 
 ## Opportunity identity and passes
 
-`availableOpportunities` constructs the complete agenda, finalizes its entries, and assigns the identifiers `o1`, `o2`, and so on before it removes passed opportunities.  The identifiers are distinct within one agenda.  Filtering a passed opportunity therefore preserves the identifiers of the remaining entries from that agenda.
+`availableOpportunities` constructs the complete agenda, finalizes its entries, and assigns the identifiers `o1`, `o2`, and so on before it removes passed opportunities.  The identifiers are distinct within one agenda.  Filtering a passed opportunity therefore preserves the identifiers of the remaining entries from that agenda.  `availableOpportunities` removes declined per-file productions after identifier assignment, and `openOpportunities` then removes the opportunities whose identifiers the state records as passed.
 
-An opportunity declares its pass behavior through `pass_effect`.  A transient pass records the opportunity identifier.  Rule 37 and Rule 56 passes update their party-specific procedural windows.  Voir dire question, for-cause challenge, and peremptory challenge passes update the corresponding selection record.  The pass proofs state these effects separately from executable tool decisions.
+An opportunity declares its pass behavior through `pass_effect`.  A transient pass records the opportunity identifier, and `updateCase` clears the recorded identifiers at the next case change.  Rule 37 and Rule 56 passes update their party-specific procedural windows.  Voir dire question, for-cause challenge, and peremptory challenge passes update the corresponding selection record.  A `case_file_production` pass appends a `pass_case_file_production` trace and records the opportunity identifier without clearing the identifiers recorded earlier.  `recordOpportunityPassFor_case_file_production_keeps_passes` states that effect, and `availableOpportunities_excludes_declined_productions` states that no declined production reenters the agenda.  The pass proofs state these effects separately from executable tool decisions.
 
 ## Decision and replay authority
 

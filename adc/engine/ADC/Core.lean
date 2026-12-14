@@ -831,6 +831,15 @@ def requiredPayloadString? (constraints : Json) (field : String) : Option String
       | .error _ => none
   | .error _ => none
 
+def caseFileProductionPassOutcome? (opportunity : OpportunitySpec) : Option String :=
+  match requiredPayloadString? opportunity.constraints "produced_by",
+        requiredPayloadString? opportunity.constraints "produced_to",
+        requiredPayloadString? opportunity.constraints "file_id",
+        requiredPayloadString? opportunity.constraints "request_ref" with
+  | some producedBy, some producedTo, some fileId, some requestRef =>
+      some s!"{normalizePartyToken producedBy}:{normalizePartyToken producedTo}:{fileId}:{requestRef}"
+  | _, _, _, _ => none
+
 def closeRule56WindowFor (c : CaseState) (party : String) : CaseState :=
   let normalized := normalizePartyToken party
   if normalized = "" || c.rule56_window_closed_for.contains normalized then
@@ -886,12 +895,19 @@ def applyOpportunityPassToCase? (c : CaseState) (opportunity : OpportunitySpec) 
     some (appendTrace c "pass_juror_for_cause_challenge" (normalizePartyToken opportunity.role) ["FRCP 47(a)"])
   else if opportunity.pass_effect = "peremptory_challenge" then
     some (appendTrace c "pass_juror_peremptory_strike" (normalizePartyToken opportunity.role) ["FRCP 47"])
+  else if opportunity.pass_effect = "case_file_production" then
+    (caseFileProductionPassOutcome? opportunity).map fun outcome =>
+      appendTrace c "pass_case_file_production" outcome ["FRCP 34"]
   else
     none
 
 def recordOpportunityPassFor (s : CourtState) (opportunity : OpportunitySpec) : CourtState :=
   if let some c1 := applyOpportunityPassToCase? s.case opportunity then
-    updateCase s c1
+    if opportunity.pass_effect = "case_file_production" then
+      -- A production decline leaves every opportunity id unchanged (see `availableOpportunities`), so earlier passes stay valid.
+      recordOpportunityPass { s with case := c1 } opportunity.opportunity_id
+    else
+      updateCase s c1
   else
     recordOpportunityPass s opportunity.opportunity_id
 
@@ -1052,6 +1068,12 @@ def hasPendingVoirDireQuestionFrom (c : CaseState) (jurorId askedBy : String) : 
 
 def hasDecisionTraceOutcome (c : CaseState) (action outcome : String) : Bool :=
   c.decision_traces.any (fun t => t.action = action && t.outcome = outcome)
+
+def hasCaseFileProductionPass (c : CaseState) (opportunity : OpportunitySpec) : Bool :=
+  opportunity.pass_effect = "case_file_production" &&
+    match caseFileProductionPassOutcome? opportunity with
+    | some outcome => hasDecisionTraceOutcome c "pass_case_file_production" outcome
+    | none => false
 
 def hasVoirDireQuestionPassBy (c : CaseState) (jurorId askedBy : String) : Bool :=
   hasDecisionTraceOutcome c "pass_voir_dire_question" s!"{normalizePartyToken askedBy}:{jurorId}"
@@ -2692,6 +2714,7 @@ def pretrialCandidates (req : OpportunityRequest) (c : CaseState) (facts : TurnF
             if fileId != "" && !hasFileProductionByTo c responding servedBy fileId then
               actions := actions.concat
                 ({ (mkTurn responding s!"For case 0, produce case file {fileId} if it is responsive to request-for-production set_index {setIndex}. Otherwise pass." ["produce_case_file"] false maxSteps) with
+                    pass_effect := "case_file_production"
                     constraints := fixedPayloadConstraints [
                       ("file_id", toJson fileId),
                       ("produced_by", toJson responding),
@@ -3367,7 +3390,9 @@ def availableOpportunities (req : OpportunityRequest) : List OpportunitySpec := 
       }
     else opportunity
   let allActions := actions ++ jurisdictionDismissalCandidates req c maxSteps
-  return assignOpportunityIds (finalizeOpportunities c allActions)
+  -- Declined productions are removed after id assignment so that a decline renumbers no other opportunity.
+  return (assignOpportunityIds (finalizeOpportunities c allActions)).filter
+    (fun opportunity => !hasCaseFileProductionPass c opportunity)
 
 def openOpportunities (req : OpportunityRequest) : List OpportunitySpec :=
   (availableOpportunities req).filter (fun action =>

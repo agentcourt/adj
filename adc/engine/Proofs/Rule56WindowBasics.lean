@@ -58,7 +58,10 @@ private theorem applyOpportunityPassToCase_non_rule56_preserves_window
       · simp [hcause, appendTrace]
       · by_cases hperemptory : opportunity.pass_effect = "peremptory_challenge"
         · simp [hperemptory, appendTrace]
-        · simp [hrule37, h, hvoir, hcause, hperemptory]
+        · by_cases hproduction : opportunity.pass_effect = "case_file_production"
+          · simp [hproduction]
+            cases caseFileProductionPassOutcome? opportunity <;> simp [appendTrace]
+          · simp [hrule37, h, hvoir, hcause, hperemptory, hproduction]
 
 theorem recordOpportunityPassFor_non_rule56_preserves_window
     (s : CourtState) (opportunity : OpportunitySpec)
@@ -73,7 +76,9 @@ theorem recordOpportunityPassFor_non_rule56_preserves_window
       have hpreserve :=
         applyOpportunityPassToCase_non_rule56_preserves_window s.case opportunity h
       rw [happly] at hpreserve
-      simp [updateCase, clearPassedOpportunities, bumpStateVersion, hpreserve]
+      by_cases hdecline : opportunity.pass_effect = "case_file_production" <;>
+        simp [hdecline, recordOpportunityPass, updateCase, clearPassedOpportunities,
+          bumpStateVersion, hpreserve]
 
 /--
 Passing a Rule 56 opportunity closes the Rule 56 window for that role.
@@ -92,8 +97,12 @@ theorem recordOpportunityPassFor_rule56_closes_window
       applyOpportunityPassToCase? s.case opportunity =
         some (closeRule56WindowFor s.case opportunity.role) := by
     simp [applyOpportunityPassToCase?, heffect]
+  have hdecline : opportunity.pass_effect ≠ "case_file_production" := by
+    rw [heffect]
+    decide
   unfold recordOpportunityPassFor
   rw [happly]
+  simp only [hdecline, ↓reduceIte]
   change rule56WindowClosedFor (closeRule56WindowFor s.case opportunity.role) opportunity.role = true
   exact closeRule56WindowFor_marks_party_closed s.case opportunity.role hrole
 

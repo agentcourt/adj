@@ -180,4 +180,23 @@ theorem pretrialCandidates_reopens_rule37_after_discovery_changes :
       (fun t => t.role = "plaintiff" ∧ t.allowed_tools = ["file_rule37_motion"]) = true := by
   native_decide
 
+/--
+No available opportunity is a per-file production that its party has declined
+for the same receiving party, file, and request.
+
+The proof plan unfolds `availableOpportunities`.  A closed case has no
+opportunities.  Otherwise the result is a filter of the identified agenda, and
+membership in that filter supplies the required fact.
+-/
+theorem availableOpportunities_excludes_declined_productions
+    (req : OpportunityRequest)
+    (opportunity : OpportunitySpec)
+    (hmem : opportunity ∈ availableOpportunities req) :
+    hasCaseFileProductionPass req.state.case opportunity = false := by
+  unfold availableOpportunities at hmem
+  by_cases hclosed : req.state.case.status = "closed"
+  · simp [hclosed] at hmem
+  · simp [hclosed] at hmem
+    exact hmem.2
+
 end ADCProofs.AvailableActionsPretrial
