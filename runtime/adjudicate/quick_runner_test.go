@@ -900,7 +900,7 @@ func TestResolvedLawyerLaunchProfileMapsAuthentication(t *testing.T) {
 	if openclaw.OpenClaw.Auth.Mode != lawyerlaunch.OpenClawAuthAPIKey || openclaw.OpenClaw.Auth.APIKeyEnv != "SELECTED_OPENAI_KEY" || openclaw.OpenClaw.Network != "host" || openclaw.OpenClaw.Thinking != "xhigh" {
 		t.Fatalf("OpenClaw launch profile = %+v", openclaw.OpenClaw)
 	}
-	if got := openClawReasoningEffort(""); got != "low" {
+	if got := openClawReasoningEffort(""); got != "medium" {
 		t.Fatalf("default OpenClaw reasoning effort = %q", got)
 	}
 }

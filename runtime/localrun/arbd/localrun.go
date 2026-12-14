@@ -38,8 +38,6 @@ import (
 )
 
 const (
-	defaultOpenClawModel          = "gpt-5.5"
-	defaultOpenClawThinking       = "low"
 	defaultOpenClawTimeoutSeconds = 3600
 	defaultOpenClawAuth           = "codex"
 	defaultOpenClawStartDelay     = 15
@@ -900,10 +898,10 @@ func applyDefaults(opts Options) Options {
 		opts.OpenClawImage = lawyerlaunch.DefaultOpenClawImage
 	}
 	if strings.TrimSpace(opts.OpenClawModel) == "" {
-		opts.OpenClawModel = defaultOpenClawModel
+		opts.OpenClawModel = lawyerlaunch.DefaultOpenClawModel
 	}
 	if strings.TrimSpace(opts.OpenClawThinking) == "" {
-		opts.OpenClawThinking = defaultOpenClawThinking
+		opts.OpenClawThinking = lawyerlaunch.DefaultOpenClawThinking
 	}
 	if opts.LawyerWebSearch == nil {
 		enabled := true

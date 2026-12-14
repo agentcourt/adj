@@ -25,7 +25,6 @@ func participantWorkDir(recordDir, role string) string {
 const (
 	defaultDockerCommand = "docker"
 	defaultPodmanCommand = "podman"
-	defaultOpenClawModel = "gpt-5.5"
 	defaultPiImage       = "agentcourt-pi-sandbox"
 	defaultPiMCPAdapter  = "/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter"
 	defaultPiWebSearch   = "/opt/pi-extensions/pi-web-access/node_modules/pi-web-access/index.ts"
@@ -46,7 +45,7 @@ func resolvedLawyerLaunchProfile(profile ResolvedAgentProfile, timeout Duration)
 	if profile.Runner == RunnerOpenClaw {
 		model := strings.TrimSpace(profile.Model)
 		if model == "" {
-			model = defaultOpenClawModel
+			model = lawyerlaunch.DefaultOpenClawModel
 		}
 		provider := strings.ToLower(strings.TrimSpace(string(profile.Provider)))
 		if provider == "" {
@@ -113,7 +112,7 @@ func openClawReasoningEffort(configured string) string {
 	if effort := strings.TrimSpace(configured); effort != "" {
 		return effort
 	}
-	return "low"
+	return lawyerlaunch.DefaultOpenClawThinking
 }
 
 func openClawModelSupported(provider, model string) bool {

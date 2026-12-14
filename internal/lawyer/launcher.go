@@ -25,6 +25,13 @@ import (
 	"github.com/agentcourt/adj/runtime/runstate"
 )
 
+// DefaultOpenClawModel and DefaultOpenClawThinking are the model and
+// reasoning effort of an OpenClaw lawyer whose profile sets none.
+const (
+	DefaultOpenClawModel    = "gpt-6.2-sol"
+	DefaultOpenClawThinking = "medium"
+)
+
 // DefaultOpenClawImage is the OpenClaw image for OpenClaw lawyers, pinned by
 // version and digest.
 const DefaultOpenClawImage = "ghcr.io/openclaw/openclaw:2026.12.6@sha256:6c0395d7c81417b33d9206ae9a8cfc1554923ba1018da15a4e0dc31fb8d1389a"
