@@ -52,13 +52,13 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 	var origins mcpcli.Origins
 	var promptFiles mcpbridge.PromptFiles
 	listenAddr := fs.String("listen", arbdmcp.DefaultListenAddr, "MCP listen address")
-	caseAPIBase := fs.String("caseapi-base", "", "Base URL for the ARBD case API")
+	caseAPIBase := fs.String("caseapi-base", "", "Base URL for the AARD case API")
 	signingKeyFile := fs.String("signing-key-file", "", "Read the MCP capability signing key from PATH")
 	apiBearerToken := fs.String("api-bearer-token", "", "Optional bearer token sent to the case API")
 	sessionTTL := fs.Duration("session-ttl", arbdmcp.DefaultSessionTTL, "Idle MCP session TTL; 0 disables expiry")
 	cleanupInterval := fs.Duration("session-cleanup-interval", arbdmcp.DefaultSessionCleanupInterval, "Interval for deleting expired MCP sessions")
 	readyFile := fs.String("ready-file", "", "Publish the selected listen address as JSON after binding")
-	promptDir := fs.String("prompt-dir", "", "Complete ARBD prompt directory; MCP prompts are read below mcp/")
+	promptDir := fs.String("prompt-dir", "", "Complete AARD prompt directory; MCP prompts are read below mcp/")
 	fs.Var(&origins, "allow-origin", "Allowed HTTP Origin; repeat for non-local browser origins")
 	fs.Var(&promptFiles, "prompt-file", "MCP prompt override as ID=PATH; repeat for a partial set")
 	fs.Usage = func() {

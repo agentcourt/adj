@@ -39,7 +39,7 @@ Service may reach a private case API only through its configured loopback addres
 | Procedure | Paths owned by core |
 | --- | --- |
 | ADC | `/health`; `/roleapi/v1/get`; `/roleapi/v1/wait_for_opportunity`; `/roleapi/v1/status`; `/roleapi/v1/result`; `/roleapi/v1/do`; `/roleapi/v1/fail`. |
-| ARB | `/health`; `/lawyerapi/v1/get`; `/lawyerapi/v1/wait`; `/lawyerapi/v1/status`; `/lawyerapi/v1/result`; `/lawyerapi/v1/do`; `/councilapi/v1/get`; `/councilapi/v1/wait`; `/councilapi/v1/do`; `/councilapi/v1/fail`. |
+| AAR | `/health`; `/lawyerapi/v1/get`; `/lawyerapi/v1/wait`; `/lawyerapi/v1/status`; `/lawyerapi/v1/result`; `/lawyerapi/v1/do`; `/councilapi/v1/get`; `/councilapi/v1/wait`; `/councilapi/v1/do`; `/councilapi/v1/fail`. |
 | AARD | `/health`; `/lawyerapi/v1/get`; `/lawyerapi/v1/wait`; `/lawyerapi/v1/status`; `/lawyerapi/v1/result`; `/lawyerapi/v1/do`; `/councilapi/v1/get`; `/councilapi/v1/wait`; `/councilapi/v1/do`; `/councilapi/v1/fail`. |
 | Quick | `/health`; `/lawyerapi/v1/get`; `/lawyerapi/v1/wait`; `/lawyerapi/v1/status`; `/lawyerapi/v1/result`; `/lawyerapi/v1/do`; `/lawyerapi/v1/fail`. |
 | Simple | No private HTTP API. |
@@ -76,7 +76,7 @@ The manifest declares startup identity and addressing.  `run.json` records termi
 
 ## Durable Record
 
-Core writes each durable adjudication record beneath the selected output directory.  Service may list, read, range-serve, and render documented files without changing them.  ADC, ARB, and AARD provide certificate verifiers that replay accepted actions and compare the replayed terminal state with the recorded state.
+Core writes each durable adjudication record beneath the selected output directory.  Service may list, read, range-serve, and render documented files without changing them.  ADC, AAR, and AARD provide certificate verifiers that replay accepted actions and compare the replayed terminal state with the recorded state.
 
 | File or directory | Owner and use |
 | --- | --- |
@@ -104,6 +104,6 @@ The service reporter descends past outer `local-run.json`, `service-case.json`, 
 
 `adj` tests verify core argument construction, startup, failure, process cleanup, record reconciliation, private API startup, direct cases, and terminal records.  Unified-command tests cover five-way settings and registration, AAR, AARD, and ADC request and result mapping, and simple and quick process arguments, participant supervision, cancellation, and record freshness.  Service integration tests invoke selected `adj` binaries and verify managed process and artifact behavior.
 
-The `service/compat/adc`, `service/compat/arb`, and `service/compat/arbd` packages in `adjservices` exercise managed Clerk programs against selected `adj` binaries.  The ADC package completes a bench case with external parties, an internal judge, digest generation, terminal record reconciliation, and certificate replay.  The ARB and AARD packages cover participant failures, deadlines, complete MCP cases, terminal records, and service reconciliation.  All three packages accept explicit service binary, `adj` binary, and checkout paths through test flags.  Simple and quick use the unified-command path described above.
+The `service/compat/adc`, `service/compat/arb`, and `service/compat/arbd` packages in `adjservices` exercise managed Clerk programs against selected `adj` binaries.  The ADC package completes a bench case with external parties, an internal judge, digest generation, terminal record reconciliation, and certificate replay.  The AAR and AARD packages cover participant failures, deadlines, complete MCP cases, terminal records, and service reconciliation.  All three packages accept explicit service binary, `adj` binary, and checkout paths through test flags.  Simple and quick use the unified-command path described above.
 
 Changes to command names, required flags, private routes, consumed request or response fields, exit behavior, or record names require coordinated edits in each consumer.  The `adj` and `adjservices` documentation must describe the same installed-command interface.  The affected command and service integration tests must pass before release.

@@ -1,6 +1,6 @@
 # Council and Jury Model Endpoints
 
-Quick, ARB, ARBD, and ADC select council or juror model configurations from a JSONL pool.  One shared executor sends those requests to OpenAI, Anthropic, Google, xAI, DeepSeek, Hugging Face Inference Providers, or OpenRouter.  The endpoint named in each pool record determines the provider and credential.  The executor does not change endpoints after selection.
+Quick, AAR, AARD, and ADC select council or juror model configurations from a JSONL pool.  One shared executor sends those requests to OpenAI, Anthropic, Google, xAI, DeepSeek, Hugging Face Inference Providers, or OpenRouter.  The endpoint named in each pool record determines the provider and credential.  The executor does not change endpoints after selection.
 
 Simple has a separate direct-model interface.  It accepts `openai://MODEL` and `openrouter://MODEL` because its optional web search uses those providers' Responses APIs.
 
@@ -29,16 +29,16 @@ The pool may contain the same configuration more than once, and one configuratio
 
 The default `common/data/personas/pool.jsonl` contains the generated OpenRouter pool.  The optional `common/data/personas/direct-lab-pool.jsonl` contains `openai://gpt-5.6-luna`, `anthropic://claude-sonnet-5`, and `google://gemini-3.5-flash` configurations that completed Quick's availability and vote requests through the named lab services.  Select either file through the procedure's pool option.
 
-Quick, ARB, and ARBD run a bounded availability request before accepting a configuration.  ARB and ARBD run it in the core process with either council backend, so the core needs the selected endpoints' credentials even when Pi agents cast the votes.  ADC runs a `submit_juror_vote` request through the selected configuration before assigning an automatically generated candidate juror.  A failed configuration becomes ineligible.  A missing endpoint credential makes every configuration for that endpoint ineligible.  A configuration that passed an earlier availability request may occupy another seat without a repeated check.  A rejection ends selection when it leaves too few endpoints to meet the configured minimum.  Quick, ARB, and ARBD fail before participant work begins when they cannot fill the requested council.  ADC fails the candidate-assignment action when it cannot select an available configuration.
+Quick, AAR, and AARD run a bounded availability request before accepting a configuration.  AAR and AARD run it in the core process with either council backend, so the core needs the selected endpoints' credentials even when Pi agents cast the votes.  ADC runs a `submit_juror_vote` request through the selected configuration before assigning an automatically generated candidate juror.  A failed configuration becomes ineligible.  A missing endpoint credential makes every configuration for that endpoint ineligible.  A configuration that passed an earlier availability request may occupy another seat without a repeated check.  A rejection ends selection when it leaves too few endpoints to meet the configured minimum.  Quick, AAR, and AARD fail before participant work begins when they cannot fill the requested council.  ADC fails the candidate-assignment action when it cannot select an available configuration.
 
 The core commands and complete local-run commands accept these flags:
 
 | Flag | Meaning |
 | --- | --- |
-| `--council-pool PATH` | Quick, ARB, and ARBD JSONL request-specification pool. |
+| `--council-pool PATH` | Quick, AAR, and AARD JSONL request-specification pool. |
 | `--juror-personas PATH` | ADC JSONL request-specification pool. |
 | `--council-endpoint NAME` | Permit one endpoint.  Repeat the flag to permit several endpoints.  Omitting it permits every endpoint represented in the pool. |
-| `--minimum-distinct-council-endpoints N` | Require at least `N` endpoint names in a completed Quick, ARB, or ARBD council.  Zero imposes no minimum. |
+| `--minimum-distinct-council-endpoints N` | Require at least `N` endpoint names in a completed Quick, AAR, or AARD council.  Zero imposes no minimum. |
 
 ADC uses the same endpoint and configuration balancing while it assigns automatically generated candidate jurors.  Its minimum setting rejects a pool with fewer than the requested number of eligible endpoints.  The first candidate assignments span the available endpoints before reusing one.  The preflight result is cached by pool record, so later assignments of the same configuration do not repeat it.  Voir dire may remove candidates, so this setting does not impose a minimum endpoint count on the final jury.
 
@@ -93,7 +93,7 @@ Direct core commands read the credential variables named above.  `adjudicate` in
 }
 ```
 
-Quick, ARB, ARBD, and jury ADC load every source declared in `common.provider_credentials` when they construct the core provider environment.  Each declared source variable must therefore contain a credential when one of those procedures starts.  The launcher removes the common provider credentials before applying a lawyer profile, so a lawyer receives only the credentials selected by that profile.  A Pi council or juror process receives only its local gateway token.
+Quick, AAR, AARD, and jury ADC load every source declared in `common.provider_credentials` when they construct the core provider environment.  Each declared source variable must therefore contain a credential when one of those procedures starts.  The launcher removes the common provider credentials before applying a lawyer profile, so a lawyer receives only the credentials selected by that profile.  A Pi council or juror process receives only its local gateway token.
 
 ## Request Support
 
@@ -129,10 +129,10 @@ The local runner writes every Pi-to-provider request to JSONL:
 
 | Procedure | Request record |
 | --- | --- |
-| ARB | `logs/council-model-requests.jsonl` |
-| ARBD | `logs/council-model-requests.jsonl` |
+| AAR | `logs/council-model-requests.jsonl` |
+| AARD | `logs/council-model-requests.jsonl` |
 | ADC | `logs/juror-model-requests.jsonl` |
 
 Each row records start and finish times, endpoint, requested and returned model identifiers, response identifier, observed usage, and provider failure data.  A failed or canceled continuation also receives a row.
 
-Direct Quick, ARB, ARBD, and ADC calls contribute to the core provider-accounting object.  Pi council and juror calls record usage in the JSONL request log and do not contribute to the formal core's provider-accounting totals.  Participant-model usage and procedure-provider accounting remain separate in unified records.
+Direct Quick, AAR, AARD, and ADC calls contribute to the core provider-accounting object.  Pi council and juror calls record usage in the JSONL request log and do not contribute to the formal core's provider-accounting totals.  Participant-model usage and procedure-provider accounting remain separate in unified records.

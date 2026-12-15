@@ -12,14 +12,14 @@ The public procedure identifier `arbd` selects the `aard` core implementation, w
 
 The command accepts one procedure, one proposition, and one settings file.  A document root is optional.  Case, run, and output identifiers may be supplied or generated.
 
-Build all procedure and launcher commands from the repository root.  `make build` writes `adjudicate` to `.bin/` and writes each procedure's commands to its own `.bin/` directory.  Complete ARB, ARBD, and jury ADC runs also require rootless Podman and the [Pi container image](containers/pi/README.md) for their council or juror processes.  Pi lawyers use the same image.  Codex and Claude lawyer profiles require the corresponding host command, while OpenClaw profiles require Docker and the OpenClaw image.  The launchers use `ghcr.io/openclaw/openclaw:2026.12.6-browser`, pinned by digest in `internal/lawyer`, which includes Chromium for OpenClaw's browser tool.  The launcher sets `browser.noSandbox`, because OpenClaw runs as root in its container and Chromium refuses to start as root with its sandbox enabled.  The standalone `aar-run`, `aard-run`, and `adc-run` commands accept `--openclaw-image` to select another image.  The [participant profiles](#participant-profiles) specify runner and authentication settings.
+Build all procedure and launcher commands from the repository root.  `make build` writes `adjudicate` to `.bin/` and writes each procedure's commands to its own `.bin/` directory.  Complete AAR, AARD, and jury ADC runs also require rootless Podman and the [Pi container image](containers/pi/README.md) for their council or juror processes.  Pi lawyers use the same image.  Codex and Claude lawyer profiles require the corresponding host command, while OpenClaw profiles require Docker and the OpenClaw image.  The launchers use `ghcr.io/openclaw/openclaw:2026.12.6-browser`, pinned by digest in `internal/lawyer`, which includes Chromium for OpenClaw's browser tool.  The launcher sets `browser.noSandbox`, because OpenClaw runs as root in its container and Chromium refuses to start as root with its sandbox enabled.  The standalone `aar-run`, `aard-run`, and `adc-run` commands accept `--openclaw-image` to select another image.  The [participant profiles](#participant-profiles) specify runner and authentication settings.
 
 ```bash
 make build
 containers/pi/build-image.sh
 ```
 
-The [complete-case example](README.md#complete-case) provides an ARB invocation with explicit participant settings.  For unified execution, the settings example below assumes that `mysettings.json` is in the repository root and names each command and working directory explicitly.  The selected profiles and pool determine the required [provider credentials](docs/model-endpoints.md#endpoints-and-credentials).
+The [complete-case example](README.md#complete-case) provides an AAR invocation with explicit participant settings.  For unified execution, the settings example below assumes that `mysettings.json` is in the repository root and names each command and working directory explicitly.  The selected profiles and pool determine the required [provider credentials](docs/model-endpoints.md#endpoints-and-credentials).
 
 ```text
 .bin/adjudicate \
@@ -200,7 +200,7 @@ Settings identify models, providers, agent profiles, timeouts, byte limits, and 
 | `evidence_standard` | Required when `simple`, `quick`, `arb`, or `adc` is configured.  Accepts `preponderance_of_the_evidence` or `clear_and_convincing`. |
 | `council_pool`, `council_size` | Required when any configured `arbd`, `arb`, `quick`, jury ADC, or automatic ADC object needs a council. |
 | `council_allowed_endpoints` | Optional endpoint allowlist for council and juror selection.  An empty list permits every endpoint in the pool. |
-| `council_minimum_distinct_endpoints` | Optional minimum endpoint count for a completed Quick, ARB, or ARBD council, and for the initial ADC candidate assignments. |
+| `council_minimum_distinct_endpoints` | Optional minimum endpoint count for a completed Quick, AAR, or AARD council, and for the initial ADC candidate assignments. |
 | `required_votes` | Required for `arb`, `quick`, jury ADC, and automatic ADC, and must be a majority of `council_size`.  `arbd` does not consume it. |
 | `document_limits` | Required positive count, per-file byte, and total-byte limits.  The per-file limit must not exceed the total. |
 | `allow_api_key` | Required and true because the implemented procedures use direct provider requests. |
@@ -397,7 +397,7 @@ The lawyer search labels are `native` with `providers: ["openai"]` for Codex, `n
 
 Codex usage comes from `turn.completed` events, Claude usage comes from the terminal `result` event, and Pi usage comes from assistant `message_end` events.  A resumed Codex event contains a cumulative session counter, so the controller stores the preceding counter in retained state and records its componentwise delta for the current run.  Cache fields preserve each runner's schema, and `total_tokens` follows that schema.  Codex cached input is a subset of input, while Claude and Pi report cache categories separately.  OpenClaw retains its workspace but does not expose structured participant usage through this launcher.
 
-The `provider` object counts logical procedure-provider requests and the subset that supplied usage or cost.  Each reported sum covers only the observed subset.  An absent usage or cost value means that no request supplied it, while a numeric zero means that the provider reported zero.  Participant usage and procedure-provider accounting describe separate model calls and remain separate in the record.  Direct Quick, ARB, AARD, and ADC requests contribute to this object.  ARB and ARBD local runs write Pi council-provider calls to `logs/council-model-requests.jsonl`; ADC local runs use `logs/juror-model-requests.jsonl`.  Those Pi-path rows contain observed usage but do not contribute to the formal core's provider totals.
+The `provider` object counts logical procedure-provider requests and the subset that supplied usage or cost.  Each reported sum covers only the observed subset.  An absent usage or cost value means that no request supplied it, while a numeric zero means that the provider reported zero.  Participant usage and procedure-provider accounting describe separate model calls and remain separate in the record.  Direct Quick, AAR, AARD, and ADC requests contribute to this object.  AAR and AARD local runs write Pi council-provider calls to `logs/council-model-requests.jsonl`; ADC local runs use `logs/juror-model-requests.jsonl`.  Those Pi-path rows contain observed usage but do not contribute to the formal core's provider totals.
 
 ## Durable Record
 
@@ -510,8 +510,8 @@ Common entries cover complaints, input documents, and evidence.  The procedure-s
 | --- | --- |
 | Simple | Decision. |
 | Quick | Arguments, council votes, council failures, and decision. |
-| ARB | Filings, technical reports, evidence offers, submitted evidence, council votes, and decision. |
-| ARBD | Filings, technical reports, evidence offers, submitted evidence, council answers, and degree decision. |
+| AAR | Filings, technical reports, evidence offers, submitted evidence, council votes, and decision. |
+| AARD | Filings, technical reports, evidence offers, submitted evidence, council answers, and degree decision. |
 | ADC | Entries from the ADC case docket. |
 
 A source location contains `source_id` and a path relative to that source root.  It also contains `json_pointer` for an entry inside a JSON document or `line` for an NDJSON entry when applicable.

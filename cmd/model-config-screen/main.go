@@ -347,7 +347,7 @@ func (a *screenAdapter) OpenSession(assignment mcpbridge.Assignment) (mcpbridge.
 		CaseID:         assignment.CaseID,
 		AssignmentType: assignment.AssignmentType,
 		PrincipalID:    assignment.PrincipalID,
-		Instructions:   "This session presents one ARB council opportunity. Wait for the opportunity, then submit one vote.",
+		Instructions:   "This session presents one AAR council opportunity. Wait for the opportunity, then submit one vote.",
 	}, nil
 }
 
@@ -355,7 +355,7 @@ func (a *screenAdapter) Tools(mcpbridge.Profile) ([]mcpbridge.Tool, error) {
 	return []mcpbridge.Tool{
 		{
 			Name:        "wait_for_opportunity",
-			Description: "Wait for the assigned ARB council opportunity.",
+			Description: "Wait for the assigned AAR council opportunity.",
 			InputSchema: map[string]any{
 				"type": "object",
 				"properties": map[string]any{

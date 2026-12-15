@@ -45,7 +45,7 @@ The inventory directory contains `raw/models.json`, percent-encoded files under 
 
 ### Runtime Tool-Use Screen
 
-Build `.bin/model-config-screen`, then pass the inventory rows to the Python coordinator.  Each configuration receives a Quick-style direct `submit_council_vote` check and a Pi/MCP check using the ARB council tool sequence.  Both checks use the shared model executor.  Pi reaches it through the runtime's local model gateway, and `model-requests.jsonl` records those provider calls.  The output directory must be absent or empty.
+Build `.bin/model-config-screen`, then pass the inventory rows to the Python coordinator.  Each configuration receives a Quick-style direct `submit_council_vote` check and a Pi/MCP check using the AAR council tool sequence.  Both checks use the shared model executor.  Pi reaches it through the runtime's local model gateway, and `model-requests.jsonl` records those provider calls.  The output directory must be absent or empty.
 
 ```bash
 make screen-command
@@ -55,7 +55,7 @@ uv run --no-cache --script tools/run_model_screen.py \
   --screen-command ../.bin/model-config-screen
 ```
 
-The screen preserves the exact provider route, fallback policy, request parameters, Pi transcript, MCP calls, usage, and cost for each configuration.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because ARB has completed the council opportunity at that point.  It writes passing rows to `endpoint_variants.jsonl`, failures to `rejected_variants.jsonl`, per-configuration summaries to `results.jsonl`, and aggregate counts to `summary.json`.  Standard-output events report cumulative cost after every configuration and report an in-progress configuration every sixty seconds.
+The screen preserves the exact provider route, fallback policy, request parameters, Pi transcript, MCP calls, usage, and cost for each configuration.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because AAR has completed the council opportunity at that point.  It writes passing rows to `endpoint_variants.jsonl`, failures to `rejected_variants.jsonl`, per-configuration summaries to `results.jsonl`, and aggregate counts to `summary.json`.  Standard-output events report cumulative cost after every configuration and report an in-progress configuration every sixty seconds.
 
 ### Endpoint Evals
 

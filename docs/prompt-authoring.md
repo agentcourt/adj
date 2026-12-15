@@ -1,6 +1,6 @@
 # Prompt Authoring
 
-The five procedures resolve model-facing instructions and tool descriptions through catalogs owned by this repository.  The public procedure names are Simple, Quick, ARB, ARBD, and ADC, with the `arb` and `arbd` selections using the AAR and AARD core commands.  Each procedure has checked-in sources beneath `prompts/` and compiled fallbacks.  Quick, AAR, AARD, and ADC also have MCP and participant-launcher catalogs, and `adj` runs each case from these catalogs.
+The five procedures resolve model-facing instructions and tool descriptions through catalogs owned by this repository.  The procedures are Simple, Quick, AAR, AARD, and ADC, and the `arb` and `arbd` selections run the `aar` and `aard` core commands.  Each procedure has checked-in sources beneath `prompts/` and compiled fallbacks.  Quick, AAR, AARD, and ADC also have MCP and participant-launcher catalogs, and `adj` runs each case from these catalogs.
 
 `adjudicate`, `aar-run`, `aard-run`, and `adc-run` start the required one-case components.  The table below names the cores and MCP adapters that those commands coordinate.  A caller can also start a core, attach its adapter to the published private case API, and issue each participant an assignment-bound MCP capability.  Simple makes one model request inside its core and uses only its core catalog.
 

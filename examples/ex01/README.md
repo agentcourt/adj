@@ -1,4 +1,4 @@
-# ARB Acceptance Example
+# AAR Acceptance Example
 
 This directory contains a compact documentary arbitration.  The proposition concerns Samantha's representation about when an essay would be complete and the claimant's reliance on that representation.  The record includes the assignment, admission, messages, approvals, invoices, work orders, time records, damages, and detached-signature material.
 

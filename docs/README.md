@@ -16,4 +16,4 @@ This directory contains interfaces, prompt references, and formal-method notes s
 | [AAR Local Runner](../runtime/localrun/arb/README.md) | Participant profiles, process supervision, and retained files. |
 | [marXiv Reports](../reports/marxiv/README.md) | Papers on procedures, evaluations, and model-pool generation. |
 
-The [ADC](../adc/docs/README.md), [ARB](../arb/docs/README.md), and [AARD](../arbd/docs/README.md) indexes link their procedure-specific documentation.
+The [ADC](../adc/docs/README.md), [AAR](../arb/docs/README.md), and [AARD](../arbd/docs/README.md) indexes link their procedure-specific documentation.

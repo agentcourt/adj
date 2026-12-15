@@ -6,7 +6,7 @@ const PromptSessionInstructions = "mcp.session.instructions"
 
 func promptDefinitions() []mcpbridge.PromptDefinition {
 	definitions := arbitrationBasePromptDefinitions(
-		"This MCP session is bound to ARB case {{CASE_ID}} for the {{ASSIGNMENT_TYPE}} assignment held by {{PRINCIPAL_ID}}.  Inspect the current state with get_current_opportunity.  Call wait_for_opportunity until it returns ready, done, failed, or error.  After a waiting response, call it again with after_version.  After a ready response, follow the returned prompt and use the available tools for that opportunity.  Stop after a done, failed, or error response.  An observer may inspect the record through the available read-only tools.",
+		"This MCP session is bound to AAR case {{CASE_ID}} for the {{ASSIGNMENT_TYPE}} assignment held by {{PRINCIPAL_ID}}.  Inspect the current state with get_current_opportunity.  Call wait_for_opportunity until it returns ready, done, failed, or error.  After a waiting response, call it again with after_version.  After a ready response, follow the returned prompt and use the available tools for that opportunity.  Stop after a done, failed, or error response.  An observer may inspect the record through the available read-only tools.",
 		map[string]string{
 			"get_current_opportunity": "Return the current prompt, turn, tools, limits, remaining time, and attempts for this assignment.",
 			"wait_for_opportunity":    "Wait up to 30 seconds for a ready opportunity or case-status change. If the state is waiting, call this tool again with after_version.",

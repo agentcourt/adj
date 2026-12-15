@@ -249,7 +249,7 @@ const arbOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AAR case {{
 
 const piContinueFallback = `The case is still running.  Your last reply had no tool call, which ended your session.  Call {{MCP_SERVER}}_wait_for_opportunity now and continue under your original instructions until it returns state: done, state: failed, or state: error.`
 
-const arbPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARB case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council vote.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
+const arbPiCouncilFallback = `You are council member {{MEMBER_ID}} for AAR case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council vote.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
 const arbdOpenClawParticipantFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Use MCP server {{MCP_SERVER}} for every case operation and follow the instructions returned by its tools.
 
@@ -291,7 +291,7 @@ Send a final short note through {{MCP_SERVER}}_send_work_notes when the filing i
 
 const arbdOpenClawSkillFallback = `You are the {{ROLE_ID}} lawyer for AARD case {{CASE_ID}}.  Configure MCP server {{MCP_SERVER}} with {{MCP_JSON}} at {{MCP_URL}} and use it for every case operation.  {{SEARCH_INSTRUCTIONS}}  If the external environment offers a persistent filesystem, keep source material, programs, private notes, and material outputs in a stable workspace and reuse them across opportunities.  Install additional tools when needed.  Call wait_for_opportunity, follow the returned instructions, and send short high-level notes through send_work_notes after initial orientation and material developments.  Record conclusions, uncertainty, what you tried, and next steps, not raw logs.  Submit each permitted legal act and continue until the case reaches a terminal state.`
 
-const arbdPiCouncilFallback = `You are council member {{MEMBER_ID}} for ARBD case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council answer.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
+const arbdPiCouncilFallback = `You are council member {{MEMBER_ID}} for AARD case {{CASE_ID}}.  Call the {{MCP_SERVER}}_ direct tools with the arguments their input schemas list.  Call wait_for_opportunity, follow the returned instructions, and submit the requested council answer.  Each reply may contain at most {{MAX_OUTPUT_TOKENS}} output tokens, counting any reasoning.`
 
 const adcFileImportInstructions = `When the current opportunity permits import_case_file, run "$ADJ_MCP_COMMAND" import-file --file PATH --label "Source context" through your execution tool.  The command reads the file bytes and submits them through your assigned MCP connection.  Preserve source URLs, dates, and retrieval context in the document or label.  Its JSON output contains file.file_id, which identifies the registered file for production, exhibit offers, and citations.  Each successful upload completes one opportunity.  Return to wait_for_opportunity before another upload or filing.`
 

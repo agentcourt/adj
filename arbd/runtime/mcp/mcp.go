@@ -46,7 +46,7 @@ func Run(ctx context.Context, opts Options) error {
 	}
 	client, err := mcpbridge.NewAPIClient(opts.CaseAPIBase, opts.APIBearerToken, mcpbridge.ArbitrationHTTPTimeout())
 	if err != nil {
-		return fmt.Errorf("configure ARBD MCP case API: %w", err)
+		return fmt.Errorf("configure AARD MCP case API: %w", err)
 	}
 	adapter, err := mcpbridge.NewArbitrationAdapter(mcpbridge.ArbitrationAdapterOptions{
 		Client:                  client,

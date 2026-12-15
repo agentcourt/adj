@@ -322,7 +322,7 @@ func Run(ctx context.Context, opts Options) (result Result, err error) {
 	opts = applyDefaults(opts)
 	corePromptFiles, mcpPromptFiles, err := mcpchild.SplitPromptFiles(opts.PromptFiles)
 	if err != nil {
-		return Result{}, fmt.Errorf("split ARBD prompt files: %w", err)
+		return Result{}, fmt.Errorf("split AARD prompt files: %w", err)
 	}
 	opts.PromptFiles = corePromptFiles
 	launcherPrompts, err := launcherprompt.Resolve("arbd", opts.LauncherPromptDir, opts.LauncherPromptFiles)
@@ -362,7 +362,7 @@ func Run(ctx context.Context, opts Options) (result Result, err error) {
 	}
 	state.signingKey, err = mcpcap.GenerateKey()
 	if err != nil {
-		return Result{}, fmt.Errorf("generate ARBD MCP signing key: %w", err)
+		return Result{}, fmt.Errorf("generate AARD MCP signing key: %w", err)
 	}
 	runCtx, cancel := context.WithCancel(ctx)
 	completions := launcherCompletions{}
@@ -424,7 +424,7 @@ func Run(ctx context.Context, opts Options) (result Result, err error) {
 	})
 	if err != nil {
 		cancel()
-		return Result{}, fmt.Errorf("start ARBD MCP: %w", err)
+		return Result{}, fmt.Errorf("start AARD MCP: %w", err)
 	}
 	mcpDone := mcpProcess.Done()
 	completions.mcpDone = mcpDone
@@ -1505,7 +1505,7 @@ func (s *runState) issueMCPCapability(assignmentType, principalID string) (strin
 		PrincipalID:    principalID,
 	})
 	if err != nil {
-		return "", fmt.Errorf("issue ARBD MCP capability for %s %s: %w", assignmentType, principalID, err)
+		return "", fmt.Errorf("issue AARD MCP capability for %s %s: %w", assignmentType, principalID, err)
 	}
 	return capability, nil
 }

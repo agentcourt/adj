@@ -1,6 +1,6 @@
 # Persona Corpus
 
-This directory contains reusable persona prompts for custom ADC juror and ARB or AARD council pools.  The core runtime reads a persona when a JSONL request-spec record names its path.  The default pool under `common/data/personas` continues to use `generic.md`.
+This directory contains reusable persona prompts for custom ADC juror and AAR or AARD council pools.  The core runtime reads a persona when a JSONL request-spec record names its path.  The default pool under `common/data/personas` continues to use `generic.md`.
 
 | Directory | Count | Contents |
 | --- | ---: | --- |
