@@ -1,49 +1,70 @@
 # Protective-Order File Access
 
-Status: draft for review, 2026-12-14.
+Status: approved 2026-12-14, implementation in progress.
 
-ADC records protective orders and enforces none of their terms: every role can list, read, and attach every case file while an order is active.  This design proposes structured order terms and enforcement in the Lean role view, which four of the runtime's file operations already consult.  The remaining paths that bypass the view need their own checks.
+ADC recorded protective orders and enforced none of their terms: every role could list, read, and offer every case file while an order was active.  This design gives an order a list of protected files and a list of restricted uses, lets a party move for an order, and enforces the terms in the Lean role view and in the engine's exhibit check.  The same view limits jurors to admitted exhibits.
 
-## Current Behavior
+## Previous Behavior
 
-The engine stores an order as `ProtectiveOrder` with free-text `scope` and `target`, a list of `allowed_roles`, a note, and `active` and `lifted_at` fields (`engine/ADC/Core.lean`).  Only the judge may enter or lift an order, and the scheduler offers entry once during pretrial and lifting after discovery responses.  [Protective Orders](protectiveorders.md) states that the runtime's file-access and role-view checks ignore the orders, and the [ARCP matrix](ARCP-matrix.md) lists enforcement as a gap.  A case file record carries `file_id`, `label`, `imported_by`, hash, size, and storage path, and no visibility field.
+The engine stored an order as `ProtectiveOrder` with free-text `scope` and `target`, a list of `allowed_roles`, a note, and `active` and `lifted_at` fields (`engine/ADC/Core.lean`).  Only the judge could enter or lift an order, and the scheduler offered entry during pretrial with the fixed ID `po-0001` and lifting after discovery responses.  A case file record carries `file_id`, `label`, `imported_by`, hash, size, and storage path, and no visibility field.  `viewForRole` gave the judge and clerk the full state and every other role `publicCaseJson`, which includes every case file, the docket, and the decision traces.
 
-`viewForRole` gives the judge and clerk the full state and gives every other role `publicCaseJson`, which includes every case file.  The runtime's file operations differ in how they check access:
+| Path | Previous check |
+| --- | --- |
+| `list_case_files`, `read_case_text_file`, `read_case_file_bytes`, `request_case_file` | File must be in the Lean role view |
+| `get_case` | Returns the Lean role view |
+| `offer_case_file_as_exhibit` | File exists in the raw state; the engine's `offer_exhibit` rejects an unknown file ID |
+| `get_case_result` | Unredacted final state, for every ADC assignment |
+| `get_juror_context` | Any role, any juror ID |
+| Juror tools | Every imported file, including discovery productions never offered |
 
-| Operation | Current check | Effect of filtering the Lean view |
-| --- | --- | --- |
-| `list_case_files` | Files in the Lean role view | Enforced |
-| `read_case_text_file` | File must be in the Lean role view | Enforced |
-| `read_case_file_bytes` | File must be in the Lean role view | Enforced |
-| `request_case_file` (attaches the file to the model input) | File must be in the Lean role view | Enforced |
-| `get_case` | Returns the Lean role view | Enforced for `case_files`; docket text still names the file |
-| `offer_case_file_as_exhibit` | File exists in the raw state | Not enforced |
-| `get_juror_context` | No role check | Unrelated to files; any juror can read any other juror's questionnaire and voir dire answers |
-| `get_case_result` and `/roleapi/v1/result` | Unredacted final state | Not enforced |
-| Run artifacts (`submitted-evidence/`, reports) | Every file | Not enforced |
-| Juror prompt | Raw-state docket | Docket entries only |
+## Decisions
 
-## Proposed Terms
+The user made these decisions on 2026-12-14.
 
-An order's `target` and `scope` become structured fields that the engine can evaluate.  `target` lists the protected `file_id` values.  `scope` lists the restricted access classes: `content` (text, bytes, and model attachments), `exhibit` (offering the file as an exhibit), and `publication` (run artifacts and the final result).  `allowed_roles` keeps its meaning: roles outside the list lose the restricted access to the target files while the order is active.  The judge and clerk always keep access.
+| Question | Decision |
+| --- | --- |
+| Enforcement | In Lean, through the role view and the exhibit check |
+| Juror file access | Admitted exhibits only |
+| Party motion | A party may move for an order; the judge grants or denies it and sets the terms |
+| Importing party | The role that imported or produced a file always keeps access |
+| Docket and traces | Unchanged; an order protects file content and exhibit use |
+| Exhibit admitted before an order | Jurors keep access; jurors deliberate on the full admitted record |
+| Free-text fields | `scope` and `target` become structured lists; `note` keeps the description |
+| Publication | No publication class: the run record stores every file's bytes, and nothing in adj publishes run records |
+| `get_case_result` | Returns the caller's Lean role view of the final state |
+| `get_juror_context` | Lawyers, judge, and clerk only |
+| Earlier certificates | The new pretrial turns change the opportunity sequence, so earlier ADC certificates replay only with the engine from their own commit |
 
-The engine adds one function, `fileAccessAllowed state role fileId accessClass : Bool`, and uses it in three places.  `viewForRole` omits protected files from `case_files` for a role without `content` access.  Validation of `offer_case_file_as_exhibit`, which moves into a Lean check, rejects an offer without `exhibit` access.  A new `role_file_access` engine request answers the runtime's question for the artifact writer and the result endpoint.  Proofs show that a role outside `allowed_roles` never receives a protected file in its view while the order is active, and that lifting the order restores access.
+## Order Terms and Access Rule
 
-## Options
+An order's `target` lists the protected `file_id` values, and its `scope` lists the restricted uses: `content` (listing, text, bytes, and model attachments) and `exhibit` (offering the file as an exhibit).  `allowed_roles` lists the roles that keep the restricted uses.  The engine assigns order IDs in sequence (`po-0001`, `po-0002`, and so on).
 
-| Option | Effect | Cost |
-| --- | --- | --- |
-| (a) Structured terms, enforced in Lean | The four view-based operations enforce the order with no runtime change.  The exhibit offer, result, and artifacts call the engine.  Proofs cover the view rule. | About two and a half days: Lean structure, actions, view filter, and access request (one day); runtime exhibit, result, and artifact checks (one day); tool schemas, judge prompts, documents, and tests (half a day). |
-| (b) Structured terms, enforced in Go | The same rules, written in the runtime only. | About one and a half days.  Enforcement sits outside the verified engine, while the documents describe visibility as Lean-backed. |
-| (c) Record only | The current behavior, with the gap documented. | None. |
+The engine function `fileAccessAllowed c role fileId use` decides each access:
 
-## Recommendation
+1. The judge and the clerk are always allowed.
+2. A juror is allowed `content` access to a file exactly when the file is an admitted exhibit, and is never allowed `exhibit` use.  Orders do not change a juror's access.
+3. The role that imported or produced the file is always allowed.
+4. Any other role is denied when an active order lists the file in `target`, the use in `scope`, and omits the role from `allowed_roles`, and is allowed otherwise.
 
-I recommend (a).  The Lean role view already controls four of the file operations, so one engine rule covers most reads, and the proofs can state the guarantee.  The `get_juror_context` gap is separate from protective orders, and I recommend limiting that tool to the lawyers, judge, and clerk in the same change.
+## Enforcement Points
 
-## Questions for Review
+| Path | Enforcement |
+| --- | --- |
+| Role view `case_files` | `viewForRole` keeps only files the role has `content` access to.  This covers `list_case_files`, `read_case_text_file`, `read_case_file_bytes`, `request_case_file`, and `get_case` with no runtime change. |
+| `offer_exhibit` | The engine rejects an offer without `exhibit` access, and exhibit opportunities list only files the party may offer. |
+| Exhibit admission | The exhibit file event records `admitted` as a field, from which the engine derives the admitted exhibits. |
+| `get_case_result` | The role API returns the caller's role view of the final state.  The run result and certificate keep the full state. |
+| `get_juror_context` | Removed from the juror tool list and refused for the juror role. |
+| Docket, traces, run record | Unchanged. |
 
-1. Which roles should an order be able to exclude: the opposing party, jurors, observers, or all of these?  In ADC a lawyer agent represents the party directly, so an "attorneys' eyes only" order has no separate client to exclude.
-2. Should a `publication` restriction withhold the file bytes from `submitted-evidence/` and the reports, or also the file's metadata and docket text?
-3. Should an exhibit admitted before an order remain visible to jurors after the order is entered?
-4. Should the existing free-text `scope` and `target` fields be replaced, or kept as a description beside the new structured fields?
+## Party Motion
+
+`move_for_protective_order` lets the plaintiff or the defendant, during pretrial, ask for an order with `target`, `scope`, `allowed_roles`, and a `reason`.  The scheduler offers each party one motion opportunity, and a pass closes that party's opportunity.  Only one motion may be pending at a time.  `decide_protective_order_motion` lets the judge grant or deny the pending motion with reasoning.  A grant carries the order terms, which may differ from the motion's.  The judge keeps one opportunity to enter an order without a motion while no order exists, and receives one lift opportunity for each active order after discovery responses.
+
+## Proofs
+
+The proofs state that every file in a role's view has `content` access for that role, that a juror's view holds only admitted exhibits, that a party excluded by an active order never sees a protected file it did not import or produce, that a role regains access once no active order covers the file, and that the engine rejects an exhibit offer without `exhibit` access.
+
+## Estimate
+
+About three and a half days: Lean structures, access rule, view, actions, and scheduler (one and a half days); proofs (one day); runtime result view, juror tool removal, tool schemas, prompts, and tests (half a day); documents and a live ADC run (half a day).

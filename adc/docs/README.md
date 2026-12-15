@@ -15,7 +15,7 @@ These documents cover ADC rules, practice, runtime records, and proofs.  The [Ag
 | [Limits](limits.md) | Runtime and procedural limits. |
 | [Copyright and Trademark Notices](notices.md) | Copyright and trademark statements. |
 | [Protective Orders](protectiveorders.md) | Order actions, recorded terms, and enforcement limits. |
-| [Protective-Order File Access](protective-order-access.md) | Draft design for enforcing order terms on file access. |
+| [Protective-Order File Access](protective-order-access.md) | Design for enforcing order terms on file access and limiting jurors to admitted exhibits. |
 
 ## Runtime
 

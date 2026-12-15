@@ -1,8 +1,8 @@
 # Case API Authorization
 
-Status: draft for review, 2026-12-14.
+Status: decided 2026-12-14.
 
-The private case APIs of ADC, AAR, and AARD accept any caller and take the caller's identity from a request field.  A lawyer agent with shell access can reach those APIs on the host's loopback interface and act or read as another role.  This design proposes one bearer token per run that only the MCP servers and the run's own processes hold, which Quick already uses for its case API.
+The private case APIs of ADC, AAR, and AARD accept any caller and take the caller's identity from a request field.  A lawyer agent with shell access can reach those APIs on the host's loopback interface and act or read as another role.  The decision on 2026-12-14 leaves the APIs and their listen address unchanged and limits what ADC's `get_case_result` returns to each role.
 
 ## Current Behavior
 
@@ -10,31 +10,28 @@ Each procedure runs its case API as an HTTP server and an MCP server in front of
 
 | Procedure | Case API authentication | Caller identity | Checks on identity |
 | --- | --- | --- | --- |
-| ADC (`adc/runtime/runner/roleapi.go`) | None | `role_id`, `principal_id` from the query or body | `/do` and `/fail` require the active turn's role and principal.  Reads accept any nonblank role.  `observer` sees any active turn.  `/result` returns the unredacted final state to any caller with the case ID. |
+| ADC (`adc/runtime/runner/roleapi.go`) | None | `role_id`, `principal_id` from the query or body | `/do` and `/fail` require the active turn's role and principal.  Reads accept any nonblank role.  `observer` sees any active turn.  `/result` checks only the case ID. |
 | AAR (`arb/runtime/proceeding/lawyerapi.go`, `councilapi.go`) | None | `role_id` or `member_id` from the query or body | Lawyer role must be plaintiff, defendant, or observer.  Mutations require the active turn's role or seat. |
 | AARD (`arbd/runtime/proceeding/`) | None | Same as AAR | Same as AAR. |
 | Quick (`quick/lawyerapi.go`) | Run-wide bearer token, constant-time compare | `role_id` | Role must be plaintiff, defendant, or observer.  The token grants every role. |
 
-The case APIs bind `127.0.0.1` on a random port by default (`runtime/localrun/*/localrun.go`, `resolveListenAddr`).  Pi lawyers, Pi jurors, and Pi council members run with `--network host` (`internal/lawyer/launcher.go`, `runtime/localrun/*/localrun.go`), so they share the host's loopback interface.  The code never gives an agent the case API port, but an agent with a shell can find it by scanning loopback ports.  OpenClaw containers started by `adjudicate` for ADC, AAR, and AARD get no `--network` flag and reach the host through `host.docker.internal`.  I have not tested whether they can reach a service bound to the host's loopback address.
+The case APIs bind `127.0.0.1` on a random port by default (`runtime/localrun/*/localrun.go`, `resolveListenAddr`).  Pi lawyers, Pi jurors, and Pi council members run with `--network host` (`internal/lawyer/launcher.go`, `runtime/localrun/*/localrun.go`), so they share the host's loopback interface.  The code never gives an agent the case API port, but an agent with a shell can find it by scanning loopback ports.  OpenClaw containers started by `adjudicate` for ADC, AAR, and AARD get no `--network` flag and reach the host through `host.docker.internal`.  Only Quick's OpenClaw lawyers use host networking (`runtime/adjudicate/agent_profile.go`).  I have not tested whether an OpenClaw container without host networking can reach a service bound to the host's loopback address.
 
-A Pi lawyer that finds the ADC port can read the opposing lawyer's active turn and prompt through `/roleapi/v1/get?role_id=defendant`, submit that lawyer's decision when the opponent holds the turn, and read the unredacted final state.  The AAR and AARD lawyer and council APIs allow the same substitution for lawyer roles and council seats.  No run has shown an agent doing this; the exposure follows from the code.
+A Pi lawyer that finds the ADC port can read the opposing lawyer's active turn and prompt through `/roleapi/v1/get?role_id=defendant`, submit that lawyer's decision when the opponent holds the turn, and read the final state through `/roleapi/v1/result`.  The AAR and AARD lawyer and council APIs allow the same substitution for lawyer roles and council seats.  No run has shown an agent doing this.  The exposure follows from the code.
 
-The run commands accept `--caseapi-addr` with no loopback check (`cmd/adc-run`, `cmd/aar-run`, `cmd/aard-run`, `aar case`, `aard case`, `adc run`, `quick case`).  Only the model gateway rejects a non-loopback address (`common/modelgateway/server.go`).
+The run commands accept `--caseapi-addr` with no loopback check (`cmd/adc-run`, `cmd/aar-run`, `cmd/aard-run`, `adc case`, `adc scenario`, `aar case`, `aard case`, `quick case`).  Only the model gateway rejects a non-loopback address (`common/modelgateway/server.go`).
 
-## Options
+adjservices' ADC service forwards `/roleapi/v1/*` from its own clients to the case core and authenticates no one (`adjservices/service/adc/service.go`, `proxyRoleAPI`).  Its clients therefore choose `role_id` freely.  Any later authorization change in adj needs a matching change in that proxy.
+
+## Options Considered
 
 | Option | Effect | Cost |
 | --- | --- | --- |
-| (a) Run-wide case API token held by the MCP servers | Each case API requires `Authorization: Bearer` with a token generated per run.  The token reaches the case core and the MCP child through files that are deleted after startup, as in Quick (`runtime/adjudicate/quick_runner.go`, `internal/mcpchild`).  Agents never receive it, so every agent request passes through capability verification.  Identity still comes from `role_id`, which only the MCP server sets. | About one day: middleware in three APIs (Quick's `authorized` function), token generation in three local runners, the existing `--api-bearer-token` flag in `aar-mcp`, `aard-mcp`, and `adc-mcp`, host-side status and failure calls, standalone `case` commands, and tests. |
-| (b) Case API verifies the agent's capability | The MCP server forwards the agent's signed capability, and the case API verifies it with the same key and takes the role from its claims.  The `role_id` field is removed. | About two days.  The case core needs the signing key, and every host-side caller (local runner status checks, failure reports, observers) needs its own capability.  It protects against a faulty MCP server, which runs as a trusted host process. |
-| (c) Container network isolation | Pi containers use rootless Podman's `pasta` network without host loopback access, with only the MCP port reachable. | Does not protect against other local processes.  Changes networking for the browser, search, and model gateway access, which need separate testing. |
+| (a) Run-wide case API token held by the MCP servers | Each case API requires `Authorization: Bearer` with a token generated per run.  `mcpchild` already writes the token to a private file and passes `--caseapi-bearer-token-file`, which `quick-mcp` accepts.  `aar-mcp`, `aard-mcp`, and `adc-mcp` would need the same flag in place of `--api-bearer-token`, which takes the token on the command line and has no caller in adj. | About one day, plus the adjservices proxy. |
+| (b) Case API verifies the agent's capability | The case API verifies each agent's signed capability and takes the role from its claims. | About two days.  Every host-side caller needs its own capability. |
+| (c) Container network isolation | Pi containers use rootless Podman's `pasta` network without host loopback access. | Changes browser, search, and model gateway networking.  Other local processes still reach the APIs. |
+| (d) Leave as is | The exposure stays recorded here. | None. |
 
-## Recommendation
+## Decision
 
-I recommend (a), with a loopback check on `--caseapi-addr` in the same change.  Option (a) closes the path an agent can use today, reuses Quick's code and the existing MCP flags, and keeps one identity rule: the MCP server derives the role from a verified capability.  Option (b) adds key distribution to defend against a host process the run already trusts.  Option (c) can follow later if agents must not reach other loopback services, such as the model gateway.
-
-## Questions for Review
-
-1. Should the ADC `/result` response and the observer's `get_case_result` keep returning the unredacted final state, including jurors' votes and private role data, once the case ends?
-2. Should `--caseapi-addr` reject a non-loopback address, or accept one only when the token is set?
-3. Does any external client outside adj call these case APIs directly?  Such a client would need the token.
+The user chose (d) for authorization and left `--caseapi-addr` without a loopback check.  The user also decided that ADC's `get_case_result`, which every ADC assignment has, returns the caller's Lean role view of the final state instead of the unredacted state.  The full final state stays in the run result and the certificate.
