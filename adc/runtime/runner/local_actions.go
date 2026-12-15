@@ -481,7 +481,11 @@ func (r *Runner) executeLocalActionContext(ctx context.Context, actorRole, actio
 		}
 		return ActionExecution{Result: map[string]any{"ok": true, "case": visibleCase}}, true, nil
 	case "explain_decisions":
-		traces, _ := caseObj["decision_traces"].([]any)
+		visibleCase, err := r.visibleCaseForRoleContext(ctx, actorRole)
+		if err != nil {
+			return ActionExecution{}, true, err
+		}
+		traces, _ := visibleCase["decision_traces"].([]any)
 		return ActionExecution{Result: map[string]any{"ok": true, "decision_traces": traces}}, true, nil
 	case "import_case_file":
 		record := payload

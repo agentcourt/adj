@@ -111,6 +111,51 @@ printf '%s\n' '{"ok":true,"state":{"case":{"case_files":[{"file_id":"file-0001",
 	}
 }
 
+func TestExplainDecisionsReturnsRoleViewTraces(t *testing.T) {
+	t.Parallel()
+
+	tmpDir := t.TempDir()
+	requestPath := filepath.Join(tmpDir, "request.json")
+	enginePath := filepath.Join(tmpDir, "engine.sh")
+	script := `#!/bin/sh
+cat > "$1"
+printf '%s\n' '{"ok":true,"view":{"state":{"case":{"decision_traces":[]}}}}'
+`
+	if err := os.WriteFile(enginePath, []byte(script), 0o755); err != nil {
+		t.Fatalf("write engine script: %v", err)
+	}
+	r := &Runner{
+		lean: lean.New([]string{"/bin/sh", enginePath, requestPath}),
+		state: map[string]any{
+			"case": map[string]any{
+				"decision_traces": []any{map[string]any{"action": "decide_rule12_motion"}},
+			},
+		},
+	}
+
+	res, handled, err := r.executeLocalAction("juror", "explain_decisions", map[string]any{})
+	if err != nil {
+		t.Fatalf("executeLocalAction returned error: %v", err)
+	}
+	if !handled {
+		t.Fatalf("explain_decisions was not handled")
+	}
+	if traces, _ := res.Result["decision_traces"].([]any); len(traces) != 0 {
+		t.Fatalf("juror received decision traces: %#v", traces)
+	}
+	raw, err := os.ReadFile(requestPath)
+	if err != nil {
+		t.Fatalf("read engine request: %v", err)
+	}
+	var req map[string]any
+	if err := json.Unmarshal(raw, &req); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if req["request_type"] != "role_view" || req["role"] != "juror" {
+		t.Fatalf("request = %#v", req)
+	}
+}
+
 func TestJurorContextPayloadFiltersPrivateFields(t *testing.T) {
 	t.Parallel()
 
