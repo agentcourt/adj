@@ -64,8 +64,38 @@ func price(value any) (float64, bool) {
 	return parsed, err == nil && parsed >= 0
 }
 
+// ImageInputFields returns the models.json fields that let Pi send images to
+// a model whose OpenRouter metadata lists image input, and nil otherwise.  Pi
+// treats a model without input as text-only and replaces the images in read
+// results with text.  The resize limits come from the vision-model example in
+// Pi's docs/models.md; they keep a conversation that repeats several page
+// images under the model gateway's 32 MiB request limit.
+func ImageInputFields(metadata map[string]any) map[string]any {
+	modalities, _ := metadataSet(metadata, "input_modalities")
+	if _, ok := modalities["image"]; !ok {
+		return nil
+	}
+	return map[string]any{
+		"input": []string{"text", "image"},
+		"inputLimits": map[string]any{
+			"images": map[string]any{
+				"resize": map[string]any{
+					"maxWidth":    1568,
+					"maxHeight":   1568,
+					"maxBytes":    524288,
+					"jpegQuality": 75,
+				},
+			},
+		},
+	}
+}
+
 func supportedParameters(metadata map[string]any) (map[string]struct{}, bool) {
-	value, ok := metadata["supported_parameters"]
+	return metadataSet(metadata, "supported_parameters")
+}
+
+func metadataSet(metadata map[string]any, key string) (map[string]struct{}, bool) {
+	value, ok := metadata[key]
 	if !ok {
 		return nil, false
 	}

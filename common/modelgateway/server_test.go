@@ -244,3 +244,17 @@ func runChatRequest(t *testing.T, server *Server, binding Binding, value map[str
 	server.handleChatCompletions(response, request)
 	return response
 }
+
+func TestChatMessageInputConvertsImageParts(t *testing.T) {
+	item, err := chatMessageInput("user", []any{
+		map[string]any{"type": "text", "text": "Attached image"},
+		map[string]any{"type": "image_url", "image_url": map[string]any{"url": "data:image/png;base64,AAAA"}},
+	})
+	if err != nil {
+		t.Fatalf("chatMessageInput: %v", err)
+	}
+	items, _ := item["content_items"].([]map[string]any)
+	if len(items) != 2 || items[1]["type"] != "input_image" || items[1]["image_url"] != "data:image/png;base64,AAAA" {
+		t.Fatalf("content_items = %#v", item["content_items"])
+	}
+}

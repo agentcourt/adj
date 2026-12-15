@@ -23,6 +23,20 @@ func TestOpenRouterModelSettings(t *testing.T) {
 	}
 }
 
+func TestImageInputFields(t *testing.T) {
+	if fields := ImageInputFields(map[string]any{"input_modalities": []any{"text"}}); fields != nil {
+		t.Fatalf("text-only fields = %#v", fields)
+	}
+	if fields := ImageInputFields(map[string]any{}); fields != nil {
+		t.Fatalf("no-metadata fields = %#v", fields)
+	}
+	fields := ImageInputFields(map[string]any{"input_modalities": []any{"text", "image", "file"}})
+	input, _ := fields["input"].([]string)
+	if len(input) != 2 || input[0] != "text" || input[1] != "image" || fields["inputLimits"] == nil {
+		t.Fatalf("image fields = %#v", fields)
+	}
+}
+
 func near(value any, want float64) bool {
 	got, ok := value.(float64)
 	return ok && math.Abs(got-want) < 1e-12

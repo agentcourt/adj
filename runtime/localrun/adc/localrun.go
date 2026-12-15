@@ -2428,6 +2428,9 @@ func writePiConfig(home string, active activeJurorOpportunity, spec modelrequest
 	if cost := pimodel.OpenRouterCost(spec.VariantMetadata); len(cost) > 0 {
 		modelEntry["cost"] = cost
 	}
+	for key, value := range pimodel.ImageInputFields(spec.VariantMetadata) {
+		modelEntry[key] = value
+	}
 	if compat := pimodel.OpenRouterCompat(spec.ProviderBody(), spec.VariantMetadata); len(compat) > 0 {
 		modelEntry["compat"] = compat
 	}

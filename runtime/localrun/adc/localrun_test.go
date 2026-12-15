@@ -1045,7 +1045,8 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 		"provider":{"only":["deepinfra"],"allow_fallbacks":false,"require_parameters":true,"quantizations":["bf16"]},
 		"request":{"temperature":0.2,"top_p":0.8},
 		"headers":{"X-Test-Request":"adc"},
-		"persona":"personas/j1.txt"
+		"persona":"personas/j1.txt",
+		"variant":{"input_modalities":["text","image"]}
 	}`))
 	if err != nil {
 		t.Fatalf("parse request spec: %v", err)
@@ -1071,6 +1072,9 @@ func TestWritePiConfigUsesBoundGatewayModel(t *testing.T) {
 	entry := entries[0].(map[string]any)
 	if entry["maxTokens"].(float64) != float64(pimodel.MaxOutputTokens) {
 		t.Fatalf("maxTokens = %#v", entry["maxTokens"])
+	}
+	if input, _ := entry["input"].([]any); len(input) != 2 || input[1] != "image" || entry["inputLimits"] == nil {
+		t.Fatalf("image input = %#v, %#v", entry["input"], entry["inputLimits"])
 	}
 	sampling := entry["samplingParams"].(map[string]any)
 	if sampling["temperature"] != 0.2 || sampling["top_p"] != 0.8 {
