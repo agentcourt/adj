@@ -625,22 +625,6 @@ func buildActionSchemas() map[string]map[string]any {
 
 	register(schemaObj(
 		map[string]any{
-			"claim_id":                map[string]any{"type": "string"},
-			"verdict_for":             map[string]any{"type": "string", "enum": []string{"plaintiff", "defendant"}},
-			"damages":                 map[string]any{"type": "number"},
-			"comparative_fault_used":  map[string]any{"type": "boolean"},
-			"plaintiff_fault_pct":     map[string]any{"type": "integer", "minimum": 0, "maximum": 100},
-			"defendant_fault_pct":     map[string]any{"type": "integer", "minimum": 0, "maximum": 100},
-			"interrogatories":         map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-			"interrogatory_responses": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-		},
-		"claim_id",
-		"verdict_for",
-		"damages",
-	), "record_general_verdict_with_interrogatories")
-
-	register(schemaObj(
-		map[string]any{
 			"served_by":         map[string]any{"type": "string", "enum": []string{"plaintiff", "defendant"}},
 			"target_party":      map[string]any{"type": "string", "enum": []string{"plaintiff", "defendant"}},
 			"challenged_filing": map[string]any{"type": "string"},
@@ -1033,16 +1017,6 @@ func buildActionSchemas() map[string]map[string]any {
 			"note":            map[string]any{"type": "string"},
 		},
 	), "post_supersedeas_bond")
-
-	register(schemaObj(
-		map[string]any{
-			"party":   map[string]any{"type": "string"},
-			"issue":   map[string]any{"type": "string"},
-			"summary": map[string]any{"type": "string"},
-		},
-		"party",
-		"summary",
-	), "record_offer_of_proof")
 
 	register(schemaObj(
 		map[string]any{
