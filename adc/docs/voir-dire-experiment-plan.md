@@ -14,7 +14,7 @@ attorney-instruction text and tested in full runs.
 
 A juror is a pool record: a model, its configuration (provider,
 quantization, inference parameters), and a persona.  The current pool
-is `common/data/personas/pool.jsonl` (100 records); every record uses
+is `common/data/personas/pool.jsonl` (25 records); every record uses
 `common/etc/personas/generic.md`.  The lawyer never sees any
 of that.  The lawyer sees answers: eight standard questionnaire
 answers per candidate, plus one oral question per side per candidate,
@@ -98,7 +98,7 @@ case where protecting one immovable juror forces a hung jury.
 ## Full Test
 
 Write the surviving rules as attorney instructions.  Run full
-`adc run` A/B on complaints the rules never saw: one side with and
+`adc-run` A/B on complaints the rules never saw: one side with and
 without the playbook, fixed opponent.  Measure verdict rate and
 damages; use work notes to tell strategy errors from writing errors.
 This is the only expensive step and it runs last.
@@ -116,9 +116,9 @@ work reports.
 
 Loop findings are hypotheses until the harness confirms a sample.
 The interrogation format differs from the runtime format, where a
-juror gets one packet and votes once.  The pool contains 100 records
+juror gets one packet and votes once.  The pool contains 25 records
 and one persona, so persona-level validation is unavailable, and
-provider behavior can drift after the pool snapshot (2026-08-25).
+provider behavior can drift after the pool snapshot (2026-12-11).
 Rules must also hold on new cases, which is why the full test uses
 unseen complaints.
 

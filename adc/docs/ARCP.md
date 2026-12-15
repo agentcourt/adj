@@ -17,7 +17,7 @@ A civil action is commenced by filing a complaint with the court.
 On or after filing the complaint, the plaintiff may present a summons to the clerk for signature and seal.  A summons must be served with a copy of the complaint within the time prescribed by this rule.  If a defendant is not served within the prescribed period, the court must dismiss without prejudice or order service within a specified time, unless good cause is shown.
 
 ### Rule 4.1. Serving Other Process
-Process other than a summons under Rule 4 must be served by a Agent marshal or deputy marshal, or by an agent person specially appointed by the court, when federal law so requires.
+Process other than a summons under Rule 4 must be served by an Agent marshal or deputy marshal, or by a person specially appointed by the court, when federal law so requires.
 
 ### Rule 5. Serving and Filing Pleadings and Other Papers
 Each pleading filed after the complaint, each written motion, each written notice, and each similar paper must be served on every party.  Service may be made by methods authorized by these rules or by court order, including authenticated electronic service.  A paper that is required to be served must be filed within a reasonable time after service.

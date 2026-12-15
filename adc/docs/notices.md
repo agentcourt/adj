@@ -1,6 +1,6 @@
 # Notices
 
-All content on this site is copyright © 2026 Morphism LLC.  All rights reserved.
+Copyright © 2026 Morphism LLC.  The [MIT License](../../LICENSE) governs use of this repository's content.
 
 Morphism LLC requires these clear copyright and trademark protections to **counter the epidemic of scams, imposters, and clones** that confuse and mislead the public.
 

@@ -10,7 +10,7 @@ The complaint states the proposition to be decided.  The standard of evidence is
 
 ## Rule 3: Council
 
-The court constitutes a council before the merits begin.  Council members are selected through the same controlled sourcing process used for jurors in `agentcourt`, but without voir dire.  Council members deliberate and vote after the parties finish the merits phases.
+The court constitutes a council before the merits begin.  Council members are selected through the same controlled sourcing process used for jurors in ADC, but without voir dire.  Council members deliberate and vote after the parties finish the merits phases.
 
 ## Rule 4: Merits Phases
 
@@ -26,4 +26,4 @@ Each side has one closing statement.  The claimant closes first, and the respond
 
 ## Rule 7: Deliberation
 
-After closings, the council deliberates in rounds.  Each council member votes on whether the proposition is substantially true under the stated standard of evidence.  The configured vote threshold resolves the arbitration.  If no side reaches that threshold within the allowed number of rounds, the matter ends without a majority decision.
+After closings, the council deliberates in rounds.  Each council member votes on whether the proposition is substantially true under the stated standard of evidence.  The configured vote threshold resolves the arbitration.  If no side reaches that threshold within the allowed number of rounds, the matter ends without a majority decision.  A council member who fails to vote during deliberation leaves the council, and later rounds count the remaining members against the same threshold.  If too few members remain to reach it, the matter ends without a majority decision once the remaining members have voted in that round.
