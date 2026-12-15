@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"maps"
 	"strings"
 
 	adcprompts "github.com/agentcourt/adj/adc/runtime/prompts"
@@ -50,7 +51,48 @@ func (r *Runner) buildSystemPrompt(role spec.RoleSpec, view map[string]any) (str
 	if err != nil {
 		return "", err
 	}
+	if role.Name == "plaintiff" || role.Name == "defendant" {
+		view = lawyerPromptView(view)
+	}
 	return renderer.RenderSystemPrompt(role, view)
+}
+
+// voirDireDocketTitlePrefix begins the titles of the engine's voir dire
+// question, ruling, and answer docket entries.
+const voirDireDocketTitlePrefix = "Voir dire "
+
+// lawyerPromptView returns the role view for a lawyer's prompt.  Outside jury
+// selection it omits the voir dire docket entries, because get_juror_context
+// returns each juror's questionnaire and voir dire answers.  The case state
+// and the view are unchanged.
+func lawyerPromptView(view map[string]any) map[string]any {
+	inner, _ := view["view"].(map[string]any)
+	state, _ := inner["state"].(map[string]any)
+	caseObj, _ := state["case"].(map[string]any)
+	docket, _ := caseObj["docket"].([]any)
+	if len(docket) == 0 || caseObj["phase"] == "voir_dire" {
+		return view
+	}
+	kept := make([]any, 0, len(docket))
+	for _, entry := range docket {
+		fields, _ := entry.(map[string]any)
+		if title, _ := fields["title"].(string); strings.HasPrefix(title, voirDireDocketTitlePrefix) {
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	if len(kept) == len(docket) {
+		return view
+	}
+	caseOut := maps.Clone(caseObj)
+	caseOut["docket"] = kept
+	stateOut := maps.Clone(state)
+	stateOut["case"] = caseOut
+	innerOut := maps.Clone(inner)
+	innerOut["state"] = stateOut
+	out := maps.Clone(view)
+	out["view"] = innerOut
+	return out
 }
 
 func (r *Runner) buildOpportunityPrompt(role spec.RoleSpec, opportunity leanOpportunity) (string, error) {

@@ -49,6 +49,8 @@ An invalid decision leaves the same opportunity active while its attempt budget 
 
 Support operations expose only material visible to the current role.  They include case reads, decision explanations, case-file listing, bounded file reads, provider file requests, and juror context when applicable.  Lean-backed visibility checks govern these reads independently of prompt construction.
 
+A lawyer's prompt includes the Lean role view once.  After jury selection, the runtime omits the voir dire question, ruling, and answer entries from that view's docket, because they repeat `case.voir_dire_exchanges` and `get_juror_context` returns each juror's questionnaire and voir dire answers.  The case state, `get_case`, and the record keep every entry.
+
 `send_work_notes` stores private planning outside the adjudication record.  Each entry records the case, run, role, optional juror principal, opportunity, and note text in `work-notes.ndjson`.  Facts that affect an adjudicative result must enter the record through a permitted legal act rather than through private notes.
 
 ## Failures
