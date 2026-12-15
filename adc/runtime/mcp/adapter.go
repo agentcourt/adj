@@ -227,6 +227,7 @@ func (a *adapter) callRoleTool(ctx context.Context, profile mcpbridge.Profile, o
 	}
 	if name == "report_failure" {
 		body["message"] = strings.TrimSpace(mcpbridge.String(arguments["message"]))
+		body["reason"] = "agent_reported"
 		return a.postRoleAPI(ctx, "/fail", body)
 	}
 	return a.postRoleAPI(ctx, "/do", body)

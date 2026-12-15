@@ -92,6 +92,7 @@ type roleAPIRequest struct {
 	Arguments     map[string]any `json:"arguments,omitempty"`
 	TimeoutMS     int            `json:"timeout_ms,omitempty"`
 	Message       string         `json:"message,omitempty"`
+	Reason        string         `json:"reason,omitempty"`
 }
 
 type workNoteRecord struct {
@@ -401,7 +402,7 @@ func (api *roleAPIServer) expireTurnLocked(turn *externalOpportunityTurn) {
 	}
 	err := turnTimeoutError(turn)
 	if turn.role.Name == "juror" {
-		log, handled, handleErr := api.r.handleOpportunityResponseError(turn.turnIndex, turn.role, turn.opportunity, "", err)
+		log, handled, handleErr := api.r.handleJurorFailure(context.Background(), turn.turnIndex, turn.role, turn.opportunity, "", jurorFailureDeadlineExpired, err)
 		if handled {
 			api.finishTurnLocked(turn, log, handleErr)
 			return
@@ -869,19 +870,23 @@ func (api *roleAPIServer) failLocked(req roleAPIRequest) (map[string]any, int) {
 	if !turnMatchesOpportunity(turn, req) {
 		return map[string]any{"ok": false, "case_id": api.caseID(), "error": roleAPIError("wrong_opportunity", "opportunity_id or state_version does not match the active opportunity")}, http.StatusConflict
 	}
+	reason := strings.TrimSpace(req.Reason)
+	if !contains(reportedFailureReasons, reason) {
+		return map[string]any{"ok": false, "case_id": api.caseID(), "error": roleAPIError("invalid_failure_reason", "reason must be one of "+strings.Join(reportedFailureReasons, ", "))}, http.StatusBadRequest
+	}
 	message := strings.TrimSpace(req.Message)
 	if message == "" {
 		message = "external agent reported failure"
 	}
 	err := fmt.Errorf("%s", message)
 	if turn.role.Name == "juror" {
-		log, handled, handleErr := api.r.handleOpportunityResponseError(turn.turnIndex, turn.role, turn.opportunity, "", err)
+		log, handled, handleErr := api.r.handleJurorFailure(context.Background(), turn.turnIndex, turn.role, turn.opportunity, "", reason, err)
 		if handled {
 			api.finishTurnLocked(turn, log, handleErr)
 			return map[string]any{"ok": handleErr == nil, "case_id": api.caseID(), "status": "accepted", "error": errorString(handleErr)}, http.StatusOK
 		}
 	}
-	api.finishTurnLocked(turn, TurnLog{}, fmt.Errorf("external role %s failed: %s", turn.role.Name, message))
+	api.finishTurnLocked(turn, TurnLog{}, fmt.Errorf("external role %s failed (%s): %s", turn.role.Name, reason, message))
 	return map[string]any{"ok": true, "case_id": api.caseID(), "status": "failed_recorded"}, http.StatusOK
 }
 
@@ -1056,7 +1061,7 @@ func (api *roleAPIServer) rejectDecisionLocked(turn *externalOpportunityTurn, er
 		response["status"] = "failed"
 		response["error"] = roleAPIError("attempts_exhausted", limitErr.Error())
 		if turn.role.Name == "juror" {
-			log, handled, handleErr := api.r.handleOpportunityResponseError(turn.turnIndex, turn.role, turn.opportunity, "", limitErr)
+			log, handled, handleErr := api.r.handleJurorFailure(context.Background(), turn.turnIndex, turn.role, turn.opportunity, "", jurorFailureAttemptsExhausted, limitErr)
 			if handled {
 				api.finishTurnLocked(turn, log, handleErr)
 				return response

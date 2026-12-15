@@ -227,9 +227,9 @@ theorem sample_judgment_certificate_outcome_facts :
   exact OutcomeCertificateFacts.judgment
     sample_judgment_certificate_facts
 
-def certificateTimeoutInitialCase : CaseState :=
+def certificateFailureInitialCase : CaseState :=
   { (default : CaseState) with
-    case_id := "certificate-juror-timeout"
+    case_id := "certificate-juror-failure"
     filed_on := "2026-06-06"
     status := "trial"
     trial_mode := "jury"
@@ -253,90 +253,91 @@ def certificateTimeoutInitialCase : CaseState :=
       ]
   }
 
-def certificateTimeoutInitialState : CourtState :=
+def certificateFailureInitialState : CourtState :=
   { (default : CourtState) with
     schema_version := "v1"
     court_name := "Test Court"
-    case := certificateTimeoutInitialCase
+    case := certificateFailureInitialCase
   }
 
-def certificateJurorTimeoutAction : CourtAction :=
-  { action_type := "process_juror_timeout"
+def certificateJurorFailureAction : CourtAction :=
+  { action_type := "process_juror_failure"
   , actor_role := "system"
   , payload := Lean.Json.mkObj
-      [ ("juror_id", Lean.Json.str "J1") ]
+      [ ("juror_id", Lean.Json.str "J1")
+      , ("reason", Lean.Json.str "attempts_exhausted") ]
   }
 
-def sampleJurorTimeoutCertificateInit : ReplayInitializeRequest :=
-  { state := certificateTimeoutInitialState
+def sampleJurorFailureCertificateInit : ReplayInitializeRequest :=
+  { state := certificateFailureInitialState
   , initialize_case := none
   }
 
-def sampleJurorTimeoutCertificateTransitions : List ReplayTransition :=
-  [ReplayTransition.step certificateJurorTimeoutAction]
+def sampleJurorFailureCertificateTransitions : List ReplayTransition :=
+  [ReplayTransition.step certificateJurorFailureAction]
 
-def sampleJurorTimeoutCertificateState : CourtState :=
+def sampleJurorFailureCertificateState : CourtState :=
   certificateStateOrDefault
     (replayCertificate
-      sampleJurorTimeoutCertificateInit
-      sampleJurorTimeoutCertificateTransitions)
+      sampleJurorFailureCertificateInit
+      sampleJurorFailureCertificateTransitions)
 
-theorem sample_juror_timeout_certificate_replay_bool :
+theorem sample_juror_failure_certificate_replay_bool :
     certificateReplayAccepted
       (replayCertificate
-        sampleJurorTimeoutCertificateInit
-        sampleJurorTimeoutCertificateTransitions) = true := by
+        sampleJurorFailureCertificateInit
+        sampleJurorFailureCertificateTransitions) = true := by
   native_decide
 
-theorem sample_juror_timeout_certificate_replay :
+theorem sample_juror_failure_certificate_replay :
     AcceptedReplayCertificate
-      sampleJurorTimeoutCertificateInit
-      sampleJurorTimeoutCertificateTransitions
-      sampleJurorTimeoutCertificateState := by
+      sampleJurorFailureCertificateInit
+      sampleJurorFailureCertificateTransitions
+      sampleJurorFailureCertificateState := by
   exact certificateStateOrDefault_ok
     (replayCertificate
-      sampleJurorTimeoutCertificateInit
-      sampleJurorTimeoutCertificateTransitions)
-    sample_juror_timeout_certificate_replay_bool
+      sampleJurorFailureCertificateInit
+      sampleJurorFailureCertificateTransitions)
+    sample_juror_failure_certificate_replay_bool
 
-theorem sample_juror_timeout_certificate_transition_recorded :
-    replayTransitionsContainJurorTimeout
-      sampleJurorTimeoutCertificateTransitions
+theorem sample_juror_failure_certificate_transition_recorded :
+    replayTransitionsContainJurorFailure
+      sampleJurorFailureCertificateTransitions
       "J1" = true := by
   native_decide
 
-theorem sample_juror_timeout_certificate_accounted :
+theorem sample_juror_failure_certificate_accounted :
     jurorFailureVerdictAccounted
-      sampleJurorTimeoutCertificateState
+      sampleJurorFailureCertificateState
       "J1" = true := by
   native_decide
 
-theorem sample_juror_timeout_certificate_facts :
+theorem sample_juror_failure_certificate_facts :
     JurorFailureVerdictCertificateFacts
-      sampleJurorTimeoutCertificateInit
-      sampleJurorTimeoutCertificateTransitions
-      sampleJurorTimeoutCertificateState
+      sampleJurorFailureCertificateInit
+      sampleJurorFailureCertificateTransitions
+      sampleJurorFailureCertificateState
       "J1" := by
   exact acceptedReplayCertificate_juror_failure_verdict_facts
-    sampleJurorTimeoutCertificateInit
-    sampleJurorTimeoutCertificateTransitions
-    sampleJurorTimeoutCertificateState
+    sampleJurorFailureCertificateInit
+    sampleJurorFailureCertificateTransitions
+    sampleJurorFailureCertificateState
     "J1"
-    sample_juror_timeout_certificate_replay
-    sample_juror_timeout_certificate_transition_recorded
-    sample_juror_timeout_certificate_accounted
+    sample_juror_failure_certificate_replay
+    sample_juror_failure_certificate_transition_recorded
+    sample_juror_failure_certificate_accounted
 
-theorem sample_juror_timeout_certificate_outcome_facts :
+theorem sample_juror_failure_certificate_outcome_facts :
     OutcomeCertificateFacts
-      sampleJurorTimeoutCertificateInit
-      sampleJurorTimeoutCertificateTransitions
-      sampleJurorTimeoutCertificateState := by
+      sampleJurorFailureCertificateInit
+      sampleJurorFailureCertificateTransitions
+      sampleJurorFailureCertificateState := by
   exact OutcomeCertificateFacts.jurorFailureVerdict "J1"
-    sample_juror_timeout_certificate_facts
+    sample_juror_failure_certificate_facts
 
-def certificateHungJuryTimeoutInitialCase : CaseState :=
+def certificateHungJuryFailureInitialCase : CaseState :=
   { (default : CaseState) with
-    case_id := "certificate-juror-timeout-hung"
+    case_id := "certificate-juror-failure-hung"
     filed_on := "2026-06-06"
     status := "trial"
     trial_mode := "jury"
@@ -346,78 +347,78 @@ def certificateHungJuryTimeoutInitialCase : CaseState :=
     jurors := [certificateOutcomeSwornJuror "J1"]
   }
 
-def certificateHungJuryTimeoutInitialState : CourtState :=
+def certificateHungJuryFailureInitialState : CourtState :=
   { (default : CourtState) with
     schema_version := "v1"
     court_name := "Test Court"
-    case := certificateHungJuryTimeoutInitialCase
+    case := certificateHungJuryFailureInitialCase
   }
 
-def sampleJurorTimeoutHungJuryCertificateInit : ReplayInitializeRequest :=
-  { state := certificateHungJuryTimeoutInitialState
+def sampleJurorFailureHungJuryCertificateInit : ReplayInitializeRequest :=
+  { state := certificateHungJuryFailureInitialState
   , initialize_case := none
   }
 
-def sampleJurorTimeoutHungJuryCertificateTransitions : List ReplayTransition :=
-  [ReplayTransition.step certificateJurorTimeoutAction]
+def sampleJurorFailureHungJuryCertificateTransitions : List ReplayTransition :=
+  [ReplayTransition.step certificateJurorFailureAction]
 
-def sampleJurorTimeoutHungJuryCertificateState : CourtState :=
+def sampleJurorFailureHungJuryCertificateState : CourtState :=
   certificateStateOrDefault
     (replayCertificate
-      sampleJurorTimeoutHungJuryCertificateInit
-      sampleJurorTimeoutHungJuryCertificateTransitions)
+      sampleJurorFailureHungJuryCertificateInit
+      sampleJurorFailureHungJuryCertificateTransitions)
 
-theorem sample_juror_timeout_hung_jury_certificate_replay_bool :
+theorem sample_juror_failure_hung_jury_certificate_replay_bool :
     certificateReplayAccepted
       (replayCertificate
-        sampleJurorTimeoutHungJuryCertificateInit
-        sampleJurorTimeoutHungJuryCertificateTransitions) = true := by
+        sampleJurorFailureHungJuryCertificateInit
+        sampleJurorFailureHungJuryCertificateTransitions) = true := by
   native_decide
 
-theorem sample_juror_timeout_hung_jury_certificate_replay :
+theorem sample_juror_failure_hung_jury_certificate_replay :
     AcceptedReplayCertificate
-      sampleJurorTimeoutHungJuryCertificateInit
-      sampleJurorTimeoutHungJuryCertificateTransitions
-      sampleJurorTimeoutHungJuryCertificateState := by
+      sampleJurorFailureHungJuryCertificateInit
+      sampleJurorFailureHungJuryCertificateTransitions
+      sampleJurorFailureHungJuryCertificateState := by
   exact certificateStateOrDefault_ok
     (replayCertificate
-      sampleJurorTimeoutHungJuryCertificateInit
-      sampleJurorTimeoutHungJuryCertificateTransitions)
-    sample_juror_timeout_hung_jury_certificate_replay_bool
+      sampleJurorFailureHungJuryCertificateInit
+      sampleJurorFailureHungJuryCertificateTransitions)
+    sample_juror_failure_hung_jury_certificate_replay_bool
 
-theorem sample_juror_timeout_hung_jury_certificate_transition_recorded :
-    replayTransitionsContainJurorTimeout
-      sampleJurorTimeoutHungJuryCertificateTransitions
+theorem sample_juror_failure_hung_jury_certificate_transition_recorded :
+    replayTransitionsContainJurorFailure
+      sampleJurorFailureHungJuryCertificateTransitions
       "J1" = true := by
   native_decide
 
-theorem sample_juror_timeout_hung_jury_certificate_accounted :
+theorem sample_juror_failure_hung_jury_certificate_accounted :
     jurorFailureHungJuryAccounted
-      sampleJurorTimeoutHungJuryCertificateState
+      sampleJurorFailureHungJuryCertificateState
       "J1" = true := by
   native_decide
 
-theorem sample_juror_timeout_hung_jury_certificate_facts :
+theorem sample_juror_failure_hung_jury_certificate_facts :
     JurorFailureHungJuryCertificateFacts
-      sampleJurorTimeoutHungJuryCertificateInit
-      sampleJurorTimeoutHungJuryCertificateTransitions
-      sampleJurorTimeoutHungJuryCertificateState
+      sampleJurorFailureHungJuryCertificateInit
+      sampleJurorFailureHungJuryCertificateTransitions
+      sampleJurorFailureHungJuryCertificateState
       "J1" := by
   exact acceptedReplayCertificate_juror_failure_hung_jury_facts
-    sampleJurorTimeoutHungJuryCertificateInit
-    sampleJurorTimeoutHungJuryCertificateTransitions
-    sampleJurorTimeoutHungJuryCertificateState
+    sampleJurorFailureHungJuryCertificateInit
+    sampleJurorFailureHungJuryCertificateTransitions
+    sampleJurorFailureHungJuryCertificateState
     "J1"
-    sample_juror_timeout_hung_jury_certificate_replay
-    sample_juror_timeout_hung_jury_certificate_transition_recorded
-    sample_juror_timeout_hung_jury_certificate_accounted
+    sample_juror_failure_hung_jury_certificate_replay
+    sample_juror_failure_hung_jury_certificate_transition_recorded
+    sample_juror_failure_hung_jury_certificate_accounted
 
-theorem sample_juror_timeout_hung_jury_certificate_outcome_facts :
+theorem sample_juror_failure_hung_jury_certificate_outcome_facts :
     OutcomeCertificateFacts
-      sampleJurorTimeoutHungJuryCertificateInit
-      sampleJurorTimeoutHungJuryCertificateTransitions
-      sampleJurorTimeoutHungJuryCertificateState := by
+      sampleJurorFailureHungJuryCertificateInit
+      sampleJurorFailureHungJuryCertificateTransitions
+      sampleJurorFailureHungJuryCertificateState := by
   exact OutcomeCertificateFacts.jurorFailureHungJury "J1"
-    sample_juror_timeout_hung_jury_certificate_facts
+    sample_juror_failure_hung_jury_certificate_facts
 
 end ADCProofs.CertificateOutcomeExamples

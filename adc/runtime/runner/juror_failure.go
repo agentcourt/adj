@@ -2,30 +2,26 @@ package runner
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net"
 	"strings"
 
 	"github.com/agentcourt/adj/adc/runtime/spec"
 )
 
-func isTimeoutError(err error) bool {
-	if err == nil {
-		return false
-	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		return true
-	}
-	var netErr net.Error
-	if errors.As(err, &netErr) && netErr.Timeout() {
-		return true
-	}
-	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "timeout") ||
-		strings.Contains(msg, "timed out") ||
-		strings.Contains(msg, "deadline exceeded")
-}
+// Juror failure reasons, as the engine's process_juror_failure action records
+// them.  The first five match the names AAR and AARD use for council members.
+const (
+	jurorFailureDeadlineExpired   = "deadline_expired"
+	jurorFailureAttemptsExhausted = "attempts_exhausted"
+	jurorFailureRequestFailed     = "request_failed"
+	jurorFailureAgentExited       = "agent_exited"
+	jurorFailureAgentOutputLimit  = "agent_output_limit_exceeded"
+	jurorFailureAgentReported     = "agent_reported"
+)
+
+// reportedFailureReasons are the reasons a client may give to
+// /roleapi/v1/fail.
+var reportedFailureReasons = []string{jurorFailureAgentExited, jurorFailureAgentOutputLimit, jurorFailureAgentReported}
 
 func isCandidateJurorOpportunity(opportunity leanOpportunity) bool {
 	return opportunity.Phase == "voir_dire" &&
@@ -38,25 +34,19 @@ func isDeliberationJurorOpportunity(opportunity leanOpportunity) bool {
 		contains(opportunity.AllowedTools, "submit_juror_vote")
 }
 
-func (r *Runner) handleOpportunityResponseError(
-	turnIndex int,
-	role spec.RoleSpec,
-	opportunity leanOpportunity,
-	model string,
-	err error,
-) (TurnLog, bool, error) {
-	return r.handleOpportunityResponseErrorContext(context.Background(), turnIndex, role, opportunity, model, err)
-}
-
-func (r *Runner) handleOpportunityResponseErrorContext(
+// handleJurorFailure records a juror opportunity failure through the engine.
+// A candidate in voir dire is replaced, and a deliberating juror is removed.
+// It returns false when the opportunity is neither kind.
+func (r *Runner) handleJurorFailure(
 	ctx context.Context,
 	turnIndex int,
 	role spec.RoleSpec,
 	opportunity leanOpportunity,
 	model string,
-	err error,
+	reason string,
+	cause error,
 ) (TurnLog, bool, error) {
-	if role.Name != "juror" || err == nil {
+	if role.Name != "juror" || cause == nil {
 		return TurnLog{}, false, nil
 	}
 	jurorID := strings.TrimSpace(opportunityConstraintString(opportunity, "juror_id"))
@@ -64,49 +54,51 @@ func (r *Runner) handleOpportunityResponseErrorContext(
 		return TurnLog{}, false, nil
 	}
 	if isCandidateJurorOpportunity(opportunity) {
-		log, handleErr := r.handleCandidateJurorTimeoutContext(ctx, turnIndex, opportunity, model, jurorID, err)
-		return log, true, handleErr
+		log, err := r.replaceFailedCandidateJuror(ctx, turnIndex, opportunity, model, jurorID, reason, cause)
+		return log, true, err
 	}
 	if isDeliberationJurorOpportunity(opportunity) {
-		log, handleErr := r.handleDeliberatingJurorTimeoutContext(ctx, turnIndex, opportunity, model, jurorID, err)
-		return log, true, handleErr
+		log, err := r.removeFailedDeliberatingJuror(ctx, turnIndex, opportunity, model, jurorID, reason, cause)
+		return log, true, err
 	}
 	return TurnLog{}, false, nil
 }
 
-func (r *Runner) handleCandidateJurorTimeout(
-	turnIndex int,
-	opportunity leanOpportunity,
-	model string,
-	jurorID string,
-	cause error,
-) (TurnLog, error) {
-	return r.handleCandidateJurorTimeoutContext(context.Background(), turnIndex, opportunity, model, jurorID, cause)
+func (r *Runner) recordJurorFailure(ctx context.Context, turnIndex int, jurorID string, reason string) (map[string]any, error) {
+	res, err := r.executeActionContext(ctx, turnIndex, 1, "system", "process_juror_failure", map[string]any{
+		"juror_id": jurorID,
+		"reason":   reason,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if ok, _ := res.Result["ok"].(bool); !ok {
+		return nil, fmt.Errorf("%s", issueText(issueFromResult("process_juror_failure", res.Result)))
+	}
+	return map[string]any{
+		"action": "process_juror_failure",
+		"arguments": map[string]any{
+			"juror_id": jurorID,
+			"reason":   reason,
+		},
+		"result": res.Result,
+	}, nil
 }
 
-func (r *Runner) handleCandidateJurorTimeoutContext(
+func (r *Runner) replaceFailedCandidateJuror(
 	ctx context.Context,
 	turnIndex int,
 	opportunity leanOpportunity,
 	model string,
 	jurorID string,
+	reason string,
 	cause error,
 ) (TurnLog, error) {
-	transcript := make([]map[string]any, 0, 2)
-	timeoutRes, err := r.executeActionContext(ctx, turnIndex, 1, "system", "process_juror_timeout", map[string]any{"juror_id": jurorID})
+	failure, err := r.recordJurorFailure(ctx, turnIndex, jurorID, reason)
 	if err != nil {
 		return TurnLog{}, err
 	}
-	if ok, _ := timeoutRes.Result["ok"].(bool); !ok {
-		return TurnLog{}, fmt.Errorf("%s", issueText(issueFromResult("process_juror_timeout", timeoutRes.Result)))
-	}
-	transcript = append(transcript, map[string]any{
-		"action": "process_juror_timeout",
-		"arguments": map[string]any{
-			"juror_id": jurorID,
-		},
-		"result": timeoutRes.Result,
-	})
+	transcript := []map[string]any{failure}
 	replacementNumber := nextJurorNumber(r.state)
 	replacementID := fmt.Sprintf("J%d", replacementNumber)
 	addRes, err := r.executeActionContext(ctx, turnIndex, 2, "clerk", "add_juror", map[string]any{
@@ -127,12 +119,13 @@ func (r *Runner) handleCandidateJurorTimeoutContext(
 		},
 		"result": addRes.Result,
 	})
-	if err := r.persistAgentEvent(turnIndex, 1, "juror", "agent_timeout", map[string]any{
+	if err := r.persistAgentEvent(turnIndex, 1, "juror", "juror_failure", map[string]any{
 		"model":                strings.TrimSpace(model),
 		"opportunity_id":       opportunity.OpportunityID,
 		"phase":                opportunity.Phase,
 		"juror_id":             jurorID,
-		"status":               "timed_out",
+		"status":               "failed",
+		"reason":               reason,
 		"outcome":              "candidate_replaced",
 		"replacement_juror_id": replacementID,
 		"error":                strings.TrimSpace(cause.Error()),
@@ -147,45 +140,26 @@ func (r *Runner) handleCandidateJurorTimeoutContext(
 	}, nil
 }
 
-func (r *Runner) handleDeliberatingJurorTimeout(
-	turnIndex int,
-	opportunity leanOpportunity,
-	model string,
-	jurorID string,
-	cause error,
-) (TurnLog, error) {
-	return r.handleDeliberatingJurorTimeoutContext(context.Background(), turnIndex, opportunity, model, jurorID, cause)
-}
-
-func (r *Runner) handleDeliberatingJurorTimeoutContext(
+func (r *Runner) removeFailedDeliberatingJuror(
 	ctx context.Context,
 	turnIndex int,
 	opportunity leanOpportunity,
 	model string,
 	jurorID string,
+	reason string,
 	cause error,
 ) (TurnLog, error) {
-	transcript := make([]map[string]any, 0, 1)
-	timeoutRes, err := r.executeActionContext(ctx, turnIndex, 1, "system", "process_juror_timeout", map[string]any{"juror_id": jurorID})
+	failure, err := r.recordJurorFailure(ctx, turnIndex, jurorID, reason)
 	if err != nil {
 		return TurnLog{}, err
 	}
-	if ok, _ := timeoutRes.Result["ok"].(bool); !ok {
-		return TurnLog{}, fmt.Errorf("%s", issueText(issueFromResult("process_juror_timeout", timeoutRes.Result)))
-	}
-	transcript = append(transcript, map[string]any{
-		"action": "process_juror_timeout",
-		"arguments": map[string]any{
-			"juror_id": jurorID,
-		},
-		"result": timeoutRes.Result,
-	})
 	payload := map[string]any{
 		"model":          strings.TrimSpace(model),
 		"opportunity_id": opportunity.OpportunityID,
 		"phase":          opportunity.Phase,
 		"juror_id":       jurorID,
-		"status":         "timed_out",
+		"status":         "failed",
+		"reason":         reason,
 		"outcome":        "deliberating_juror_removed",
 		"error":          strings.TrimSpace(cause.Error()),
 	}
@@ -198,13 +172,13 @@ func (r *Runner) handleDeliberatingJurorTimeoutContext(
 			payload["jury_verdict_derived"] = true
 		}
 	}
-	if err := r.persistAgentEvent(turnIndex, 1, "juror", "agent_timeout", payload); err != nil {
+	if err := r.persistAgentEvent(turnIndex, 1, "juror", "juror_failure", payload); err != nil {
 		return TurnLog{}, err
 	}
 	return TurnLog{
 		Role:       "juror",
 		Prompt:     opportunity.Objective,
 		Steps:      1,
-		Transcript: transcript,
+		Transcript: []map[string]any{failure},
 	}, nil
 }

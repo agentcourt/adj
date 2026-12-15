@@ -331,7 +331,7 @@ func (r *Runner) executeOpportunityTurn(
 			resp, err = responseClient.CreateResponse(ctx, activeModel, inputItems, tools, prevID, r.effectiveRoleTemperature(role))
 		}
 		if err != nil {
-			if timeoutLog, handled, handleErr := r.handleOpportunityResponseErrorContext(ctx, turnIndex, role, opportunity, activeModel, err); handled {
+			if timeoutLog, handled, handleErr := r.handleJurorFailure(ctx, turnIndex, role, opportunity, activeModel, jurorFailureRequestFailed, err); handled {
 				if handleErr != nil {
 					return TurnLog{}, handleErr
 				}

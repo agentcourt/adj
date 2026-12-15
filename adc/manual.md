@@ -219,7 +219,7 @@ The Role API listens when `--caseapi-addr` supplies an address.  Every role requ
 | `GET` or `POST` | `/roleapi/v1/wait_for_opportunity` | Wait up to 30 seconds for an opportunity or terminal status. |
 | `GET` or `POST` | `/roleapi/v1/result` | Return the final result, failure, or pending status. |
 | `POST` | `/roleapi/v1/do` | Execute a support operation, work-note submission, or legal decision. |
-| `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity. |
+| `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, or `agent_reported`. |
 
 An opportunity response identifies its id, phase, kind, time remaining, attempts remaining, and support-operation budget.  It also supplies the role prompt, permitted legal tools, tool descriptions, legal-tool schemas, and support-operation schemas.  The role-visible case view appears once: in the prompt for a lawyer or judge, and in the `view` field for a juror.  Support operations and work notes return a summary of the active opportunity, and `submit_decision` omits the engine case state.  A submission must use the opportunity id from that response.  For a tool listed in `constraints.by_tool`, that entry supplies its payload constraints.  Other tools use the opportunity-level `payload_defaults` and `required_payload` fields.  An empty per-tool object imposes no fixed payload fields.
 
@@ -250,7 +250,7 @@ curl -sS \
 
 A legal-tool decision uses `kind=tool`, `tool_name`, and `payload`.  A pass uses `kind=pass` and `reason` when the opportunity permits passing.  Lean checks the opportunity id, state version, role, tool permission, and payload before accepting the transition.
 
-External lawyer failure ends the case because the party can no longer complete its active opportunity.  External juror failure follows the engine's juror timeout and dismissal rules.  Candidate replacement can occur during voir dire, while failure during deliberation removes the juror from the effective concurrence count.
+External lawyer failure ends the case because the party can no longer complete its active opportunity.  External juror failure follows the engine's juror failure rules.  Candidate replacement can occur during voir dire, while failure during deliberation removes the juror from the effective concurrence count.
 
 Start a case with two external lawyers by naming both roles.  The same case process continues to handle judge, clerk, and juror opportunities through direct model calls.  External clients can then use the Role API without access to the output directory.
 

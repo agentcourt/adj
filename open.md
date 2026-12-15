@@ -1,13 +1,6 @@
 # Open Items
 
-This file lists approved work that is not done in `adj`.  The decisions came from the `adjudication` repository, where the work was planned before `adj` became its successor.  Each row gives the decision with its date and the state of the work in `adj`.
-
-## Approved work
-
-| Work | Decision | State in adj |
-| --- | --- | --- |
-| Juror failure action | A juror that uses up its three attempts is handled as other juror failures are, through a new engine action that records the real cause: a candidate is replaced and a deliberating juror is removed (2026-12-12). | The role API sends exhausted attempts to `handleOpportunityResponseError` (`adc/runtime/runner/roleapi.go`), which records `process_juror_timeout`.  The engine has no action for the real cause. |
-| Docket view after jury selection | After the jury is sworn, the lawyer view omits voir dire docket entries.  The lawyer instructions state that `get_juror_context` returns each juror's questionnaire and voir dire answers (2026-12-12). | Not started. |
+This file lists approved work that is not done in `adj`.  The decisions came from the `adjudication` repository, where the work was planned before `adj` became its successor.  Each remaining item is a design to draft for review.
 
 ## Designs to draft
 

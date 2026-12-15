@@ -13,7 +13,7 @@ import (
 )
 
 func TestLawyerImportProductionAndExhibit(t *testing.T) {
-	r := newTimeoutTestRunner(t)
+	r := newEngineTestRunner(t)
 	r.cfg.OutputPath = filepath.Join(t.TempDir(), "run.json")
 	var err error
 	r.prompts, err = adcprompts.Load(adcprompts.Options{})

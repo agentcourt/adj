@@ -137,6 +137,17 @@ func TestObserverCannotReportFailureForActiveTurn(t *testing.T) {
 	}
 }
 
+func TestRoleAPIFailRequiresKnownReason(t *testing.T) {
+	for _, reason := range []string{"", "timed_out"} {
+		api, turn := testRoleAPIWithActiveTurn(t)
+		response, code := api.failLocked(roleAPIRequest{CaseID: "case-1", RoleID: "plaintiff", Reason: reason, Message: "failed"})
+		apiError, _ := response["error"].(map[string]any)
+		if code != http.StatusBadRequest || apiError["code"] != "invalid_failure_reason" || turn.completed {
+			t.Fatalf("reason %q: %d %#v, completed=%v", reason, code, response, turn.completed)
+		}
+	}
+}
+
 func TestRoleAPIRejectsStaleOpportunity(t *testing.T) {
 	for _, operation := range []string{"do", "fail"} {
 		for _, staleField := range []string{"state_version", "opportunity_id"} {
@@ -348,7 +359,7 @@ func TestRoleAPIExhaustedDecisionAttempts(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			api, turn := testRoleAPIWithActiveTurn(t)
-			api.r = newTimeoutTestRunner(t)
+			api.r = newEngineTestRunner(t)
 			turn.role.Name = tc.role
 			turn.principalID = tc.jurorID
 			turn.opportunity.Phase = tc.phase
@@ -401,8 +412,13 @@ func TestRoleAPIExhaustedDecisionAttempts(t *testing.T) {
 			}
 			caseObj = api.r.state["case"].(map[string]any)
 			jurors = caseObj["jurors"].([]any)
-			if jurors[0].(map[string]any)["status"] != "timed_out" || !result.log.External {
+			if jurors[0].(map[string]any)["status"] != "failed" || !result.log.External {
 				t.Fatalf("failed juror=%#v, external=%v", jurors[0], result.log.External)
+			}
+			if tc.phase == "voir_dire" {
+				assertJurorFailureRecorded(t, api.r, "candidate:J1:attempts_exhausted")
+			} else {
+				assertJurorFailureRecorded(t, api.r, "sworn:J1:attempts_exhausted")
 			}
 			if tc.phase == "voir_dire" {
 				if len(jurors) != 7 || result.log.Steps != 2 {

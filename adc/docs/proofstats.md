@@ -8,8 +8,8 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---:|
 | Proof files | 71 |
 | Total proofs | 613 |
-| Total lines | 10888 |
-| Total bytes | 432522 |
+| Total lines | 10889 |
+| Total bytes | 432565 |
 
 ## By Category
 
@@ -17,7 +17,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 315 | 12959 |
 | Domain | 3 | 25 | 266 | 11084 |
-| Flow/Invariants | 56 | 492 | 9425 | 374543 |
+| Flow/Invariants | 56 | 492 | 9426 | 374586 |
 | Validation | 7 | 69 | 882 | 33936 |
 
 ## By File
@@ -40,8 +40,8 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | CaseDisposition.lean | 7 | 94 | 3131 |
 | Flow/Invariants | CertificateExamples.lean | 5 | 84 | 2606 |
 | Flow/Invariants | CertificateFacts.lean | 4 | 90 | 2975 |
-| Flow/Invariants | CertificateOutcomeExamples.lean | 22 | 423 | 14463 |
-| Flow/Invariants | CertificateOutcomeFacts.lean | 9 | 269 | 10910 |
+| Flow/Invariants | CertificateOutcomeExamples.lean | 22 | 424 | 14518 |
+| Flow/Invariants | CertificateOutcomeFacts.lean | 9 | 269 | 10901 |
 | Flow/Invariants | DecisionConfinement.lean | 13 | 519 | 23085 |
 | Flow/Invariants | DeclaratoryDamages.lean | 13 | 270 | 8932 |
 | Flow/Invariants | DefaultJudgment.lean | 3 | 50 | 1508 |
@@ -69,15 +69,15 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | RecentExhibitLimits.lean | 9 | 173 | 6466 |
 | Flow/Invariants | RecentJudgment.lean | 2 | 110 | 3564 |
 | Flow/Invariants | RecentJurySelection.lean | 8 | 316 | 13055 |
-| Flow/Invariants | RecentVerdictDerivation.lean | 7 | 254 | 14169 |
+| Flow/Invariants | RecentVerdictDerivation.lean | 7 | 254 | 14166 |
 | Flow/Invariants | RecentVoirDireLimits.lean | 5 | 161 | 6072 |
 | Flow/Invariants | Replay.lean | 7 | 137 | 5174 |
 | Flow/Invariants | RoleGuardsCritical.lean | 4 | 81 | 2482 |
 | Flow/Invariants | Rule11.lean | 3 | 72 | 2362 |
 | Flow/Invariants | Rule12.lean | 10 | 118 | 4802 |
 | Flow/Invariants | Rule37.lean | 11 | 168 | 7796 |
-| Flow/Invariants | Rule56.lean | 10 | 231 | 9786 |
 | Flow/Invariants | Rule56Eligibility.lean | 3 | 73 | 3092 |
+| Flow/Invariants | Rule56.lean | 10 | 231 | 9786 |
 | Flow/Invariants | Rule56Lifecycle.lean | 4 | 135 | 5862 |
 | Flow/Invariants | Rule56WindowBasics.lean | 4 | 109 | 4874 |
 | Flow/Invariants | Rule68.lean | 6 | 119 | 3770 |
@@ -88,8 +88,8 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | StepPostconditions.lean | 6 | 67 | 2360 |
 | Flow/Invariants | TransitionCase.lean | 6 | 73 | 2622 |
 | Flow/Invariants | VoirDire.lean | 9 | 162 | 6426 |
-| Validation | ValidateAdvancePhase.lean | 8 | 104 | 4729 |
 | Validation | ValidateAdvancePhaseJury.lean | 3 | 47 | 2359 |
+| Validation | ValidateAdvancePhase.lean | 8 | 104 | 4729 |
 | Validation | ValidateEnterJudgment.lean | 15 | 209 | 8171 |
 | Validation | ValidateHungAndBench.lean | 15 | 193 | 7031 |
 | Validation | ValidatePostJudgmentMotions.lean | 8 | 71 | 2675 |

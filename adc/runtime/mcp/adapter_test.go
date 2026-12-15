@@ -35,6 +35,9 @@ func TestADCSubmissionsIncludeStateVersion(t *testing.T) {
 		} else if body["opportunity_id"] != "o1" || body["state_version"] != float64(42) {
 			t.Errorf("unversioned submission: %#v", body)
 		}
+		if r.URL.Path == roleAPIPath+"/fail" && body["reason"] != "agent_reported" {
+			t.Errorf("failure report reason = %#v, want agent_reported", body["reason"])
+		}
 		if err := json.NewEncoder(w).Encode(response); err != nil {
 			t.Error(err)
 		}

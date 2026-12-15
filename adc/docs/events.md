@@ -18,7 +18,7 @@ ADC writes structured case events to `events.ndjson` and the SQLite `events` tab
 
 Action events pass through `persistActionEvent` in `runtime/runner/io.go`.  Each event records the run, turn, step, actor role, action type, payload, response, and timestamp.  The action family includes legal acts and record-access operations that the runtime elects to preserve.
 
-Agent events pass through `persistAgentEvent` in the same package.  The direct runtime records model-completion results, juror failure handling records `agent_timeout`, and the Role API records `caseapi_error`.  The step index is the negative of the per-turn sequence, so `caseapi_error`, written with sequence 0, has step 0.
+Agent events pass through `persistAgentEvent` in the same package.  The direct runtime records model-completion results, juror failure handling records `juror_failure` with the failure reason, and the Role API records `caseapi_error`.  The step index is the negative of the per-turn sequence, so `caseapi_error`, written with sequence 0, has step 0.
 
 Both event families use the same two sinks.  `appendEventLine` appends an object to `events.ndjson`, and `Store.AppendEvent` inserts a row into the SQLite table.  The duplicate representations support sequential review and database queries without changing event meaning.
 

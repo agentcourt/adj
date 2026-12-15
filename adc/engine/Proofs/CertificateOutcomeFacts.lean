@@ -21,29 +21,29 @@ def judgmentFromVerdictAccounted (state : CourtState) : Bool :=
         state.case.monetary_judgment.toBits == verdict.damages.toBits &&
           hasDecisionTraceAction state.case "enter_judgment"
 
-def replayTransitionProcessJurorTimeoutFor
+def replayTransitionProcessJurorFailureFor
     (transition : ReplayTransition)
     (jurorId : String) :
     Bool :=
   match transition with
   | ReplayTransition.step action =>
-      action.action_type == "process_juror_timeout" &&
+      action.action_type == "process_juror_failure" &&
         action.actor_role == "system" &&
           match getString action.payload "juror_id" with
           | .ok actual => actual == jurorId
           | .error _ => false
   | ReplayTransition.applyDecision _ => false
 
-def replayTransitionsContainJurorTimeout
+def replayTransitionsContainJurorFailure
     (transitions : List ReplayTransition)
     (jurorId : String) :
     Bool :=
   transitions.any (fun transition =>
-    replayTransitionProcessJurorTimeoutFor transition jurorId)
+    replayTransitionProcessJurorFailureFor transition jurorId)
 
-def timedOutJurorRecorded (state : CourtState) (jurorId : String) : Bool :=
+def failedJurorRecorded (state : CourtState) (jurorId : String) : Bool :=
   state.case.jurors.any (fun juror =>
-    juror.juror_id == jurorId && juror.status == "timed_out")
+    juror.juror_id == jurorId && juror.status == "failed")
 
 def verdictUsesEffectiveConcurrence (state : CourtState) : Bool :=
   match state.case.jury_configuration, state.case.jury_verdict with
@@ -53,7 +53,7 @@ def verdictUsesEffectiveConcurrence (state : CourtState) : Bool :=
   | _, _ => false
 
 def jurorFailureVerdictAccounted (state : CourtState) (jurorId : String) : Bool :=
-  timedOutJurorRecorded state jurorId &&
+  failedJurorRecorded state jurorId &&
     verdictUsesEffectiveConcurrence state &&
       juryVerdictAccounted state
 
@@ -66,7 +66,7 @@ def hungJuryAccounted (state : CourtState) : Bool :=
           hung.note != ""
 
 def jurorFailureHungJuryAccounted (state : CourtState) (jurorId : String) : Bool :=
-  timedOutJurorRecorded state jurorId &&
+  failedJurorRecorded state jurorId &&
     hungJuryAccounted state
 
 structure VerdictCertificateFacts
@@ -106,8 +106,8 @@ structure JurorFailureVerdictCertificateFacts
     ∃ start,
       replayInitial init = .ok start ∧
         ReplayReachableFrom start claimed
-  timeout_transition_recorded :
-    replayTransitionsContainJurorTimeout transitions jurorId = true
+  failure_transition_recorded :
+    replayTransitionsContainJurorFailure transitions jurorId = true
   juror_failure_verdict_accounted :
     jurorFailureVerdictAccounted claimed jurorId = true
 
@@ -122,8 +122,8 @@ structure JurorFailureHungJuryCertificateFacts
     ∃ start,
       replayInitial init = .ok start ∧
         ReplayReachableFrom start claimed
-  timeout_transition_recorded :
-    replayTransitionsContainJurorTimeout transitions jurorId = true
+  failure_transition_recorded :
+    replayTransitionsContainJurorFailure transitions jurorId = true
   juror_failure_hung_jury_accounted :
     jurorFailureHungJuryAccounted claimed jurorId = true
 
@@ -214,14 +214,14 @@ theorem acceptedReplayCertificate_juror_failure_verdict_facts
     (claimed : CourtState)
     (jurorId : String)
     (hAccepted : AcceptedReplayCertificate init transitions claimed)
-    (hTimeout : replayTransitionsContainJurorTimeout transitions jurorId = true)
+    (hFailure : replayTransitionsContainJurorFailure transitions jurorId = true)
     (hVerdict : jurorFailureVerdictAccounted claimed jurorId = true) :
     JurorFailureVerdictCertificateFacts init transitions claimed jurorId := by
   exact
     { replay_exact := hAccepted
       reachable_from_start :=
         acceptedReplayCertificate_reachableFrom init transitions claimed hAccepted
-      timeout_transition_recorded := hTimeout
+      failure_transition_recorded := hFailure
       juror_failure_verdict_accounted := hVerdict }
 
 theorem acceptedReplayCertificate_juror_failure_verdict_outcome_facts
@@ -230,12 +230,12 @@ theorem acceptedReplayCertificate_juror_failure_verdict_outcome_facts
     (claimed : CourtState)
     (jurorId : String)
     (hAccepted : AcceptedReplayCertificate init transitions claimed)
-    (hTimeout : replayTransitionsContainJurorTimeout transitions jurorId = true)
+    (hFailure : replayTransitionsContainJurorFailure transitions jurorId = true)
     (hVerdict : jurorFailureVerdictAccounted claimed jurorId = true) :
     OutcomeCertificateFacts init transitions claimed := by
   exact OutcomeCertificateFacts.jurorFailureVerdict jurorId
     (acceptedReplayCertificate_juror_failure_verdict_facts
-      init transitions claimed jurorId hAccepted hTimeout hVerdict)
+      init transitions claimed jurorId hAccepted hFailure hVerdict)
 
 theorem acceptedReplayCertificate_juror_failure_hung_jury_facts
     (init : ReplayInitializeRequest)
@@ -243,14 +243,14 @@ theorem acceptedReplayCertificate_juror_failure_hung_jury_facts
     (claimed : CourtState)
     (jurorId : String)
     (hAccepted : AcceptedReplayCertificate init transitions claimed)
-    (hTimeout : replayTransitionsContainJurorTimeout transitions jurorId = true)
+    (hFailure : replayTransitionsContainJurorFailure transitions jurorId = true)
     (hHung : jurorFailureHungJuryAccounted claimed jurorId = true) :
     JurorFailureHungJuryCertificateFacts init transitions claimed jurorId := by
   exact
     { replay_exact := hAccepted
       reachable_from_start :=
         acceptedReplayCertificate_reachableFrom init transitions claimed hAccepted
-      timeout_transition_recorded := hTimeout
+      failure_transition_recorded := hFailure
       juror_failure_hung_jury_accounted := hHung }
 
 theorem acceptedReplayCertificate_juror_failure_hung_jury_outcome_facts
@@ -259,11 +259,11 @@ theorem acceptedReplayCertificate_juror_failure_hung_jury_outcome_facts
     (claimed : CourtState)
     (jurorId : String)
     (hAccepted : AcceptedReplayCertificate init transitions claimed)
-    (hTimeout : replayTransitionsContainJurorTimeout transitions jurorId = true)
+    (hFailure : replayTransitionsContainJurorFailure transitions jurorId = true)
     (hHung : jurorFailureHungJuryAccounted claimed jurorId = true) :
     OutcomeCertificateFacts init transitions claimed := by
   exact OutcomeCertificateFacts.jurorFailureHungJury jurorId
     (acceptedReplayCertificate_juror_failure_hung_jury_facts
-      init transitions claimed jurorId hAccepted hTimeout hHung)
+      init transitions claimed jurorId hAccepted hFailure hHung)
 
 end ADCProofs.CertificateOutcomeFacts

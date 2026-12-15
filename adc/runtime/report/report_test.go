@@ -192,7 +192,7 @@ func TestRenderJurorRoundsPreservesVotesBeforeJurorFailure(t *testing.T) {
 	caseObj := map[string]any{
 		"jurors": []any{
 			map[string]any{"juror_id": "J1", "status": "sworn"},
-			map[string]any{"juror_id": "J2", "status": "timed_out"},
+			map[string]any{"juror_id": "J2", "status": "failed"},
 		},
 		"jury_configuration": map[string]any{"minimum_concurring": 2},
 		"juror_votes": []any{
@@ -205,7 +205,7 @@ func TestRenderJurorRoundsPreservesVotesBeforeJurorFailure(t *testing.T) {
 	rendered := renderJurorRounds(caseObj)
 	for _, want := range []string{
 		"Final status",
-		"| J2 | timed_out | n/a | n/a | defendant |",
+		"| J2 | failed | n/a | n/a | defendant |",
 		"Configured minimum concurrence: 2.",
 		"Recorded verdict concurrence: 1, required: 1.",
 	} {

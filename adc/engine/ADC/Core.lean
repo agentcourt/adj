@@ -731,6 +731,12 @@ def appendDocketWithFields
 def appendDocket (c : CaseState) (title desc : String) : CaseState :=
   appendDocketWithFields c title desc []
 
+-- jurorFailureReasons names the causes of a juror opportunity failure.  AAR and
+-- AARD use the first five names for council-member failures.  agent_reported
+-- records an agent's own report that it cannot continue.
+def jurorFailureReasons : List String :=
+  ["deadline_expired", "attempts_exhausted", "request_failed", "agent_exited", "agent_output_limit_exceeded", "agent_reported"]
+
 def appendTrace (c : CaseState) (action outcome : String) (citations : List String) : CaseState :=
   { c with decision_traces := c.decision_traces.concat { action := action, outcome := outcome, citations := citations } }
 
@@ -4149,29 +4155,32 @@ def step (s : CourtState) (a : CourtAction) : Except String CourtState := do
         "submit_juror_vote" jurorId ["FRCP 48(b)", "FRCP 48(c)"]
       let c2 := applyDerivedDeliberationOutcome s.policy c1
       pure <| updateCase s c2
-  | "process_juror_timeout" =>
+  | "process_juror_failure" =>
       if a.actor_role != "system" then
         throw s!"role {a.actor_role} not permitted for {a.action_type}"
       let jurorId ← getString a.payload "juror_id"
+      let reason ← getString a.payload "reason"
+      if !jurorFailureReasons.contains reason then
+        throw s!"unknown juror failure reason: {reason}"
       match jurorById? c.jurors jurorId with
       | none =>
           throw s!"unknown juror_id: {jurorId}"
       | some juror =>
           if juror.status = "candidate" then
             if c.phase != "voir_dire" then
-              throw s!"candidate juror timeout requires voir_dire phase; current phase is {c.phase}"
+              throw s!"candidate juror failure requires voir_dire phase; current phase is {c.phase}"
             let c1 := appendTrace
-              (appendDocket { c with jurors := setJurorStatus c.jurors jurorId "timed_out" }
-                "Juror timed out" s!"{jurorId} timed out during voir dire and was excused from the candidate panel")
-              "process_juror_timeout" s!"candidate:{jurorId}" ["FRCP 47(a)"]
+              (appendDocket { c with jurors := setJurorStatus c.jurors jurorId "failed" }
+                "Juror failed" s!"{jurorId} failed during voir dire ({reason}) and was excused from the candidate panel")
+              "process_juror_failure" s!"candidate:{jurorId}:{reason}" ["FRCP 47(a)"]
             pure <| updateCase s c1
           else if juror.status = "sworn" then
             if c.phase != "deliberation" then
-              throw s!"sworn juror timeout requires deliberation phase; current phase is {c.phase}"
+              throw s!"sworn juror failure requires deliberation phase; current phase is {c.phase}"
             let c1 := appendTrace
-              (appendDocket { c with jurors := setJurorStatus c.jurors jurorId "timed_out" }
-                "Juror timed out" s!"{jurorId} timed out during deliberation and will not participate further")
-              "process_juror_timeout" s!"sworn:{jurorId}" ["FRCP 48(b)", "FRCP 48(c)"]
+              (appendDocket { c with jurors := setJurorStatus c.jurors jurorId "failed" }
+                "Juror failed" s!"{jurorId} failed during deliberation ({reason}) and will not participate further")
+              "process_juror_failure" s!"sworn:{jurorId}:{reason}" ["FRCP 48(b)", "FRCP 48(c)"]
             let c2 := applyDerivedDeliberationOutcome s.policy c1
             pure <| updateCase s c2
           else

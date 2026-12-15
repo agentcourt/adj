@@ -113,7 +113,7 @@ def plaintiffAfterFailedJurorCase : CaseState :=
       , swornJurorRecent "J3" "m3" "p3"
       , swornJurorRecent "J4" "m4" "p4"
       , swornJurorRecent "J5" "m5" "p5"
-      , { swornJurorRecent "J6" "m6" "p6" with status := "timed_out" }
+      , { swornJurorRecent "J6" "m6" "p6" with status := "failed" }
       ]
     juror_votes :=
       [ { juror_id := "J1", round := 2, vote := "plaintiff", damages := 100.0, confidence := "high", explanation := "e1", submitted_at := "2026-03-15" }

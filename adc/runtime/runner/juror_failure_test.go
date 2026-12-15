@@ -2,8 +2,8 @@ package runner
 
 import (
 	"context"
-	"net"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/agentcourt/adj/adc/runtime/courts"
@@ -12,31 +12,7 @@ import (
 	"github.com/agentcourt/adj/adc/runtime/store"
 )
 
-type stubTimeoutError struct{}
-
-func (stubTimeoutError) Error() string   { return "timed out" }
-func (stubTimeoutError) Timeout() bool   { return true }
-func (stubTimeoutError) Temporary() bool { return true }
-
-func TestIsTimeoutError(t *testing.T) {
-	t.Parallel()
-
-	var netErr net.Error = stubTimeoutError{}
-	if !isTimeoutError(netErr) {
-		t.Fatalf("isTimeoutError(net timeout) = false, want true")
-	}
-	if !isTimeoutError(context.DeadlineExceeded) {
-		t.Fatalf("isTimeoutError(context deadline exceeded) = false, want true")
-	}
-	if isTimeoutError(nil) {
-		t.Fatalf("isTimeoutError(nil) = true, want false")
-	}
-	if isTimeoutError(assertionError("different failure")) {
-		t.Fatalf("isTimeoutError(non-timeout) = true, want false")
-	}
-}
-
-func TestJurorTimeoutOpportunityKinds(t *testing.T) {
+func TestJurorFailureOpportunityKinds(t *testing.T) {
 	t.Parallel()
 
 	if !isCandidateJurorOpportunity(leanOpportunity{
@@ -55,7 +31,7 @@ func TestJurorTimeoutOpportunityKinds(t *testing.T) {
 		Phase:        "deliberation",
 		AllowedTools: []string{"submit_juror_vote"},
 	}) {
-		t.Fatalf("deliberation opportunity misclassified as candidate timeout")
+		t.Fatalf("deliberation opportunity misclassified as candidate failure")
 	}
 	if !isDeliberationJurorOpportunity(leanOpportunity{
 		Phase:        "deliberation",
@@ -67,7 +43,7 @@ func TestJurorTimeoutOpportunityKinds(t *testing.T) {
 		Phase:        "voir_dire",
 		AllowedTools: []string{"answer_juror_questionnaire"},
 	}) {
-		t.Fatalf("voir dire opportunity misclassified as deliberation timeout")
+		t.Fatalf("voir dire opportunity misclassified as deliberation failure")
 	}
 }
 
@@ -75,7 +51,7 @@ type assertionError string
 
 func (e assertionError) Error() string { return string(e) }
 
-func newTimeoutTestRunner(t *testing.T) *Runner {
+func newEngineTestRunner(t *testing.T) *Runner {
 	t.Helper()
 
 	tmpDir := t.TempDir()
@@ -88,7 +64,7 @@ func newTimeoutTestRunner(t *testing.T) *Runner {
 			t.Fatalf("close store: %v", err)
 		}
 	})
-	if err := st.CreateRun("run-1", "timeout-test"); err != nil {
+	if err := st.CreateRun("run-1", "engine-test"); err != nil {
 		t.Fatalf("create run: %v", err)
 	}
 	enginePath, err := filepath.Abs(filepath.Join("..", "..", "engine", ".lake", "build", "bin", "adcengine"))
@@ -105,8 +81,8 @@ func newTimeoutTestRunner(t *testing.T) *Runner {
 	}
 }
 
-func TestHandleCandidateJurorTimeoutReplacesJuror(t *testing.T) {
-	r := newTimeoutTestRunner(t)
+func TestCandidateJurorDeadlineReplacesJuror(t *testing.T) {
+	r := newEngineTestRunner(t)
 	caseObj := r.state["case"].(map[string]any)
 	caseObj["status"] = "trial"
 	caseObj["trial_mode"] = "jury"
@@ -128,9 +104,9 @@ func TestHandleCandidateJurorTimeoutReplacesJuror(t *testing.T) {
 			"required_payload": map[string]any{"juror_id": "J1"},
 		},
 	}
-	log, err := r.handleCandidateJurorTimeout(24, opportunity, "openrouter://model", "J1", context.DeadlineExceeded)
-	if err != nil {
-		t.Fatalf("handleCandidateJurorTimeout error = %v", err)
+	log, handled, err := r.handleJurorFailure(context.Background(), 24, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", jurorFailureDeadlineExpired, context.DeadlineExceeded)
+	if !handled || err != nil {
+		t.Fatalf("handleJurorFailure handled = %t, error = %v", handled, err)
 	}
 	if log.Steps != 2 {
 		t.Fatalf("Steps = %d, want 2", log.Steps)
@@ -142,16 +118,17 @@ func TestHandleCandidateJurorTimeoutReplacesJuror(t *testing.T) {
 	}
 	first := jurors[0].(map[string]any)
 	second := jurors[1].(map[string]any)
-	if first["juror_id"] != "J1" || first["status"] != "timed_out" {
+	if first["juror_id"] != "J1" || first["status"] != "failed" {
 		t.Fatalf("first juror = %#v", first)
 	}
 	if second["juror_id"] != "J2" || second["status"] != "candidate" {
 		t.Fatalf("replacement juror = %#v", second)
 	}
+	assertJurorFailureRecorded(t, r, "candidate:J1:deadline_expired")
 }
 
-func TestHandleCandidateJurorFailureReplacesJuror(t *testing.T) {
-	r := newTimeoutTestRunner(t)
+func TestCandidateJurorOutputLimitReplacesJuror(t *testing.T) {
+	r := newEngineTestRunner(t)
 	caseObj := r.state["case"].(map[string]any)
 	caseObj["status"] = "trial"
 	caseObj["trial_mode"] = "jury"
@@ -173,12 +150,9 @@ func TestHandleCandidateJurorFailureReplacesJuror(t *testing.T) {
 			"required_payload": map[string]any{"juror_id": "J1"},
 		},
 	}
-	log, handled, err := r.handleOpportunityResponseError(24, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", assertionError("agent output limit exceeded"))
-	if !handled {
-		t.Fatalf("handled = false, want true")
-	}
-	if err != nil {
-		t.Fatalf("handleOpportunityResponseError error = %v", err)
+	log, handled, err := r.handleJurorFailure(context.Background(), 24, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", jurorFailureAgentOutputLimit, assertionError("agent output limit exceeded"))
+	if !handled || err != nil {
+		t.Fatalf("handleJurorFailure handled = %t, error = %v", handled, err)
 	}
 	if log.Steps != 2 {
 		t.Fatalf("Steps = %d, want 2", log.Steps)
@@ -187,16 +161,17 @@ func TestHandleCandidateJurorFailureReplacesJuror(t *testing.T) {
 	jurors := caseObj["jurors"].([]any)
 	first := jurors[0].(map[string]any)
 	second := jurors[1].(map[string]any)
-	if first["juror_id"] != "J1" || first["status"] != "timed_out" {
+	if first["juror_id"] != "J1" || first["status"] != "failed" {
 		t.Fatalf("first juror = %#v", first)
 	}
 	if second["juror_id"] != "J2" || second["status"] != "candidate" {
 		t.Fatalf("replacement juror = %#v", second)
 	}
+	assertJurorFailureRecorded(t, r, "candidate:J1:agent_output_limit_exceeded")
 }
 
-func TestHandleDeliberatingJurorTimeoutAllowsVerdictFromRemainingJurors(t *testing.T) {
-	r := newTimeoutTestRunner(t)
+func TestDeliberatingJurorAttemptsExhaustedAllowsVerdictFromRemainingJurors(t *testing.T) {
+	r := newEngineTestRunner(t)
 	caseObj := r.state["case"].(map[string]any)
 	caseObj["status"] = "trial"
 	caseObj["trial_mode"] = "jury"
@@ -230,9 +205,9 @@ func TestHandleDeliberatingJurorTimeoutAllowsVerdictFromRemainingJurors(t *testi
 			"required_payload": map[string]any{"juror_id": "J1"},
 		},
 	}
-	log, err := r.handleDeliberatingJurorTimeout(69, opportunity, "openrouter://model", "J1", context.DeadlineExceeded)
-	if err != nil {
-		t.Fatalf("handleDeliberatingJurorTimeout error = %v", err)
+	log, handled, err := r.handleJurorFailure(context.Background(), 69, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", jurorFailureAttemptsExhausted, assertionError("attempts exhausted"))
+	if !handled || err != nil {
+		t.Fatalf("handleJurorFailure handled = %t, error = %v", handled, err)
 	}
 	if log.Steps != 1 {
 		t.Fatalf("Steps = %d, want 1", log.Steps)
@@ -240,9 +215,10 @@ func TestHandleDeliberatingJurorTimeoutAllowsVerdictFromRemainingJurors(t *testi
 	caseObj = r.state["case"].(map[string]any)
 	jurors := caseObj["jurors"].([]any)
 	first := jurors[0].(map[string]any)
-	if first["status"] != "timed_out" {
-		t.Fatalf("timed out juror = %#v", first)
+	if first["status"] != "failed" {
+		t.Fatalf("failed juror = %#v", first)
 	}
+	assertJurorFailureRecorded(t, r, "sworn:J1:attempts_exhausted")
 	if hung, _ := caseObj["hung_jury"].(map[string]any); hung != nil {
 		t.Fatalf("hung_jury = %#v, want nil", hung)
 	}
@@ -255,5 +231,41 @@ func TestHandleDeliberatingJurorTimeoutAllowsVerdictFromRemainingJurors(t *testi
 	}
 	if toInt(verdict["votes_for_verdict"]) != 5 || toInt(verdict["required_votes"]) != 5 {
 		t.Fatalf("verdict counts = %#v", verdict)
+	}
+}
+
+func assertJurorFailureRecorded(t *testing.T, r *Runner, outcome string) {
+	t.Helper()
+	caseObj := r.state["case"].(map[string]any)
+	traces, _ := caseObj["decision_traces"].([]any)
+	for _, raw := range traces {
+		trace, _ := raw.(map[string]any)
+		if trace["action"] == "process_juror_failure" && trace["outcome"] == outcome {
+			return
+		}
+	}
+	t.Fatalf("decision_traces = %#v, want process_juror_failure %s", traces, outcome)
+}
+
+func TestJurorFailureRejectsUnknownReason(t *testing.T) {
+	r := newEngineTestRunner(t)
+	caseObj := r.state["case"].(map[string]any)
+	caseObj["status"] = "trial"
+	caseObj["trial_mode"] = "jury"
+	caseObj["phase"] = "voir_dire"
+	caseObj["jurors"] = []any{
+		map[string]any{"juror_id": "J1", "name": "Juror 1", "status": "candidate", "note": "", "model": "", "persona_filename": ""},
+	}
+	opportunity := leanOpportunity{
+		OpportunityID: "opp-1",
+		Phase:         "voir_dire",
+		AllowedTools:  []string{"answer_juror_questionnaire"},
+		Constraints: map[string]any{
+			"required_payload": map[string]any{"juror_id": "J1"},
+		},
+	}
+	_, handled, err := r.handleJurorFailure(context.Background(), 24, spec.RoleSpec{Name: "juror"}, opportunity, "", "timed_out", assertionError("failure"))
+	if !handled || err == nil || !strings.Contains(err.Error(), "unknown juror failure reason") {
+		t.Fatalf("handled = %t, error = %v, want unknown reason", handled, err)
 	}
 }

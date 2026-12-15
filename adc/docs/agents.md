@@ -27,7 +27,7 @@ The Role API lives under `/roleapi/v1` on the address supplied through `--caseap
 | `GET` or `POST /roleapi/v1/wait_for_opportunity` | Wait for an opportunity or terminal status. |
 | `GET` or `POST /roleapi/v1/result` | Return a final, failed, or pending result. |
 | `POST /roleapi/v1/do` | Execute a support operation, submit work notes, or submit a decision. |
-| `POST /roleapi/v1/fail` | Report failure for the active opportunity. |
+| `POST /roleapi/v1/fail` | Report failure for the active opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, or `agent_reported`. |
 
 An active response includes the current prompt, opportunity identity, time remaining, attempts remaining, and support-operation budget.  It also reports the legal tools Lean permits for that turn and the schemas for legal and support operations.  The role-visible case view appears once: in the prompt's view section for a lawyer or judge, and in the `view` field for a juror.  Support operations and work notes return a summary of the active opportunity, and `submit_decision` returns the engine's acceptance without the engine case state.  Opportunity IDs are local to a state and can recur.  The caller identifies a turn by its role, principal, `state_version`, and `opportunity_id`, returning both fields with work notes, decisions, or failures.  The MCP adapter supplies these fields.  The API rejects supplied fields that do not match the active turn.  Older clients can omit the state version, but then receive no protection against a reused opportunity ID.
 
