@@ -178,6 +178,33 @@ func TestParseJSONReadsNestedVariantParameterSupport(t *testing.T) {
 	}
 }
 
+func TestParseJSONReadsEncodedSpecVariantMetadata(t *testing.T) {
+	t.Parallel()
+
+	spec, err := ParseJSON([]byte(`{
+		"openrouter_model_id":"bytedance-seed/seed-2-1-turbo",
+		"endpoint_tag":"seed/fp8",
+		"persona":"p.txt",
+		"variant":{"input_modalities":["text","image"],"pricing_prompt":"0.0000001"}
+	}`))
+	if err != nil {
+		t.Fatalf("ParseJSON error = %v", err)
+	}
+	encoded, err := json.Marshal(spec)
+	if err != nil {
+		t.Fatalf("marshal spec: %v", err)
+	}
+	decoded, err := ParseJSON(encoded)
+	if err != nil {
+		t.Fatalf("ParseJSON(encoded spec) error = %v", err)
+	}
+	for _, key := range []string{"input_modalities", "pricing_prompt"} {
+		if _, ok := decoded.VariantMetadata[key]; !ok {
+			t.Fatalf("decoded spec variant metadata missing %s: %#v", key, decoded.VariantMetadata)
+		}
+	}
+}
+
 func TestSupportsParameterReportsMissingOrMalformedMetadataUnknown(t *testing.T) {
 	t.Parallel()
 

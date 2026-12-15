@@ -470,10 +470,13 @@ func variantMetadata(raw map[string]any) map[string]any {
 	}
 	out := map[string]any{}
 	variant, _ := raw["variant"].(map[string]any)
+	encoded, _ := raw["variant_metadata"].(map[string]any)
 	for _, key := range keys {
 		if value, ok := raw[key]; ok {
 			out[key] = value
 		} else if value, ok := variant[key]; ok {
+			out[key] = value
+		} else if value, ok := encoded[key]; ok {
 			out[key] = value
 		}
 	}
