@@ -106,7 +106,7 @@ func TestRunJudgeRule58DeterministicWritesReports(t *testing.T) {
 	summary, err := RunJudgeRule58(nil, JudgeRule58Options{
 		FixturesPath: fixturePath,
 		OutputDir:    outDir,
-		Engine:       lean.New([]string{engineScript}),
+		Engine:       lean.New([]string{"/bin/sh", engineScript}),
 		Model:        "test-model",
 		Timeout:      time.Second,
 	})

@@ -62,7 +62,7 @@ printf '%s\n' '{"ok":true,"state":{"case":{"case_files":[{"file_id":"file-0001",
 		t.Fatalf("write engine script: %v", err)
 	}
 	r := &Runner{
-		lean: lean.New([]string{enginePath, requestPath}),
+		lean: lean.New([]string{"/bin/sh", enginePath, requestPath}),
 		state: map[string]any{
 			"case": map[string]any{
 				"case_files": []any{

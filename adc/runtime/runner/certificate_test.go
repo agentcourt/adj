@@ -28,7 +28,7 @@ fi
 		t.Fatalf("write engine script: %v", err)
 	}
 	r := &Runner{
-		lean:  lean.New([]string{enginePath, requestPath}),
+		lean:  lean.New([]string{"/bin/sh", enginePath, requestPath}),
 		state: map[string]any{"case": map[string]any{"case_id": "case-1"}},
 	}
 
@@ -101,7 +101,7 @@ printf '%s\n' '{"ok":true,"state":{"case":{"case_id":"case-1","status":"answered
 	result, err := VerifyReplayCertificate(VerifyReplayCertificateOptions{
 		CertificatePath: certPath,
 		StatePath:       statePath,
-		Engine:          lean.New([]string{enginePath}),
+		Engine:          lean.New([]string{"/bin/sh", enginePath}),
 	})
 	if err != nil {
 		t.Fatalf("VerifyReplayCertificate returned error: %v", err)
@@ -162,7 +162,7 @@ fi
 	if err := os.WriteFile(enginePath, []byte(script), 0o755); err != nil {
 		t.Fatalf("write engine script: %v", err)
 	}
-	engine := lean.New([]string{enginePath})
+	engine := lean.New([]string{"/bin/sh", enginePath})
 	state := map[string]any{"case": map[string]any{"case_id": "case-1", "status": "filed"}}
 	transition := ReplayApplyDecisionTransition{
 		StateVersion:  4,

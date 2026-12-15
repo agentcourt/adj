@@ -412,7 +412,7 @@ esac
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake engine: %v", err)
 	}
-	return lean.New([]string{path, requestLog}), requestLog
+	return lean.New([]string{"/bin/sh", path, requestLog}), requestLog
 }
 
 func writeSlowStepOpportunityRunnerEngine(t *testing.T) lean.Engine {
@@ -439,5 +439,5 @@ esac
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatalf("write slow fake engine: %v", err)
 	}
-	return lean.New([]string{path})
+	return lean.New([]string{"/bin/sh", path})
 }
