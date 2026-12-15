@@ -148,6 +148,16 @@ func TestRoleAPIFailRequiresKnownReason(t *testing.T) {
 	}
 }
 
+func TestRoleAPIFailAcceptsLauncherReasons(t *testing.T) {
+	for _, reason := range []string{"agent_exited", "agent_output_limit_exceeded", "court_submission_error_limit"} {
+		api, turn := testRoleAPIWithActiveTurn(t)
+		response, code := api.failLocked(roleAPIRequest{CaseID: "case-1", RoleID: "plaintiff", Reason: reason, Message: "failed"})
+		if code != http.StatusOK || response["status"] != "failed_recorded" || !turn.completed {
+			t.Fatalf("reason %q: %d %#v, completed=%v", reason, code, response, turn.completed)
+		}
+	}
+}
+
 func TestRoleAPIRejectsStaleOpportunity(t *testing.T) {
 	for _, operation := range []string{"do", "fail"} {
 		for _, staleField := range []string{"state_version", "opportunity_id"} {

@@ -737,8 +737,11 @@ def appendDocket (c : CaseState) (title desc : String) : CaseState :=
 -- jurorFailureReasons names the causes of a juror opportunity failure.  AAR and
 -- AARD use the first five names for council-member failures.  agent_reported
 -- records an agent's own report that it cannot continue.
+-- court_submission_error_limit records that the launcher stopped a Pi juror
+-- after too many rejected court submissions in one opportunity.
 def jurorFailureReasons : List String :=
-  ["deadline_expired", "attempts_exhausted", "request_failed", "agent_exited", "agent_output_limit_exceeded", "agent_reported"]
+  ["deadline_expired", "attempts_exhausted", "request_failed", "agent_exited", "agent_output_limit_exceeded", "agent_reported",
+   "court_submission_error_limit"]
 
 def appendTrace (c : CaseState) (action outcome : String) (citations : List String) : CaseState :=
   { c with decision_traces := c.decision_traces.concat { action := action, outcome := outcome, citations := citations } }

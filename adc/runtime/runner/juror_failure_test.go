@@ -127,7 +127,15 @@ func TestCandidateJurorDeadlineReplacesJuror(t *testing.T) {
 	assertJurorFailureRecorded(t, r, "candidate:J1:deadline_expired")
 }
 
-func TestCandidateJurorOutputLimitReplacesJuror(t *testing.T) {
+func TestCandidateJurorLauncherFailureReplacesJuror(t *testing.T) {
+	for _, reason := range []string{jurorFailureAgentOutputLimit, jurorFailureCourtSubmissions} {
+		t.Run(reason, func(t *testing.T) {
+			testCandidateJurorLauncherFailureReplacesJuror(t, reason)
+		})
+	}
+}
+
+func testCandidateJurorLauncherFailureReplacesJuror(t *testing.T, reason string) {
 	r := newEngineTestRunner(t)
 	caseObj := r.state["case"].(map[string]any)
 	caseObj["status"] = "trial"
@@ -150,7 +158,7 @@ func TestCandidateJurorOutputLimitReplacesJuror(t *testing.T) {
 			"required_payload": map[string]any{"juror_id": "J1"},
 		},
 	}
-	log, handled, err := r.handleJurorFailure(context.Background(), 24, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", jurorFailureAgentOutputLimit, assertionError("agent output limit exceeded"))
+	log, handled, err := r.handleJurorFailure(context.Background(), 24, spec.RoleSpec{Name: "juror"}, opportunity, "openrouter://model", reason, assertionError(reason))
 	if !handled || err != nil {
 		t.Fatalf("handleJurorFailure handled = %t, error = %v", handled, err)
 	}
@@ -167,7 +175,7 @@ func TestCandidateJurorOutputLimitReplacesJuror(t *testing.T) {
 	if second["juror_id"] != "J2" || second["status"] != "candidate" {
 		t.Fatalf("replacement juror = %#v", second)
 	}
-	assertJurorFailureRecorded(t, r, "candidate:J1:agent_output_limit_exceeded")
+	assertJurorFailureRecorded(t, r, "candidate:J1:"+reason)
 }
 
 func TestDeliberatingJurorAttemptsExhaustedAllowsVerdictFromRemainingJurors(t *testing.T) {

@@ -17,11 +17,12 @@ const (
 	jurorFailureAgentExited       = "agent_exited"
 	jurorFailureAgentOutputLimit  = "agent_output_limit_exceeded"
 	jurorFailureAgentReported     = "agent_reported"
+	jurorFailureCourtSubmissions  = "court_submission_error_limit"
 )
 
 // reportedFailureReasons are the reasons a client may give to
 // /roleapi/v1/fail.
-var reportedFailureReasons = []string{jurorFailureAgentExited, jurorFailureAgentOutputLimit, jurorFailureAgentReported}
+var reportedFailureReasons = []string{jurorFailureAgentExited, jurorFailureAgentOutputLimit, jurorFailureAgentReported, jurorFailureCourtSubmissions}
 
 func isCandidateJurorOpportunity(opportunity leanOpportunity) bool {
 	return opportunity.Phase == "voir_dire" &&
