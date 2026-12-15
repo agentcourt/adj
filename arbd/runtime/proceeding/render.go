@@ -44,7 +44,6 @@ func (rc *runContext) recordWorkNotesAtTurn(turn int, opportunity Opportunity, c
 type finalOutputSnapshot struct {
 	evidence           []EvidenceMeta
 	fileByID           map[string]CaseFile
-	workProductDirs    map[string]string
 	certificateInit    ReplayInitializeRequest
 	certificateActions []ReplayAction
 }
@@ -71,14 +70,9 @@ func (rc *runContext) finalOutputSnapshotLocked() (finalOutputSnapshot, error) {
 	for evidenceID, file := range rc.fileByID {
 		fileByID[evidenceID] = file
 	}
-	workProductDirs := make(map[string]string, len(rc.workProductDirs))
-	for role, path := range rc.workProductDirs {
-		workProductDirs[role] = path
-	}
 	return finalOutputSnapshot{
-		evidence:        append([]EvidenceMeta(nil), rc.evidence...),
-		fileByID:        fileByID,
-		workProductDirs: workProductDirs,
+		evidence: append([]EvidenceMeta(nil), rc.evidence...),
+		fileByID: fileByID,
 		certificateInit: ReplayInitializeRequest{
 			State:          initialState,
 			Question:       rc.certificateInit.Question,
@@ -89,9 +83,6 @@ func (rc *runContext) finalOutputSnapshotLocked() (finalOutputSnapshot, error) {
 }
 
 func writeEvidence(cfg Config, result Result, snapshot finalOutputSnapshot) error {
-	if err := exportAttorneyWorkProduct(cfg.OutputDir, snapshot.workProductDirs); err != nil {
-		return err
-	}
 	if err := os.WriteFile(filepath.Join(cfg.OutputDir, "complaint.md"), []byte(spec.ComplaintMarkdown(result.Complaint)), 0o644); err != nil {
 		return fmt.Errorf("write complaint copy: %w", err)
 	}
@@ -121,39 +112,6 @@ func writeEvidence(cfg Config, result Result, snapshot finalOutputSnapshot) erro
 	}
 	if err := os.WriteFile(filepath.Join(cfg.OutputDir, "digest.md"), []byte(renderDigest(result, snapshot.fileByID)), 0o644); err != nil {
 		return fmt.Errorf("write digest: %w", err)
-	}
-	return nil
-}
-
-func exportAttorneyWorkProduct(outputDir string, workProductDirs map[string]string) error {
-	if len(workProductDirs) == 0 {
-		return nil
-	}
-	workRoot := filepath.Join(outputDir, "work-product")
-	roles := make([]string, 0, len(workProductDirs))
-	for role := range workProductDirs {
-		roles = append(roles, role)
-	}
-	sort.Strings(roles)
-	for _, role := range roles {
-		src := strings.TrimSpace(workProductDirs[role])
-		if src == "" {
-			continue
-		}
-		info, err := os.Stat(src)
-		if err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			return fmt.Errorf("stat work-product dir for %s: %w", role, err)
-		}
-		if !info.IsDir() {
-			return fmt.Errorf("work-product path for %s is not a directory", role)
-		}
-		dst := filepath.Join(workRoot, role)
-		if err := copyTree(dst, src); err != nil {
-			return fmt.Errorf("export work product for %s: %w", role, err)
-		}
 	}
 	return nil
 }

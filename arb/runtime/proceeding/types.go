@@ -266,7 +266,6 @@ type runContext struct {
 	attorneys          map[string]AttorneyRunInfo
 	lawyerAPI          *lawyerAPIServer
 	councilAPI         *councilAPIServer
-	workProductDirs    map[string]string
 	events             []Event
 	turn               int
 	providerErrorClass string

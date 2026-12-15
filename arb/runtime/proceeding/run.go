@@ -93,7 +93,6 @@ func runConfigured(ctx context.Context, cfg Config, complaint spec.Complaint) (r
 		evidenceStoreDir:  evidenceStoreDir,
 		uploadSessions:    map[string]*EvidenceUploadSession{},
 		attorneys:         attorneyMap,
-		workProductDirs:   map[string]string{},
 	}
 	if err := rc.initializeEvidenceRegistry(); err != nil {
 		return Result{}, err

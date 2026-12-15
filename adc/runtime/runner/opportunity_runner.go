@@ -177,7 +177,6 @@ func newRunnerCore(
 		cfg:                     cfg,
 		roles:                   roles,
 		courtProfile:            cloneCourtProfile(court),
-		workProductDirs:         map[string]string{},
 		jurorPersonaAssignments: map[string]jurorPersonaPair{},
 		externalRoles:           externalRoleSet(cfg.ExternalRoles),
 		prompts:                 promptCatalog,

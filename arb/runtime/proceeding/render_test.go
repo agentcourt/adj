@@ -1,8 +1,6 @@
 package proceeding
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -53,32 +51,6 @@ func TestRenderDigestUsesExhibitIndex(t *testing.T) {
 	}
 }
 
-func TestExportAttorneyWorkProduct(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	src := filepath.Join(dir, "plaintiff-work")
-	if err := os.MkdirAll(filepath.Join(src, "notes"), 0o755); err != nil {
-		t.Fatalf("create source dir: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(src, "notes", "timeline.md"), []byte("line one\n"), 0o644); err != nil {
-		t.Fatalf("write source note: %v", err)
-	}
-	workProductDirs := map[string]string{
-		"plaintiff": src,
-	}
-	if err := exportAttorneyWorkProduct(filepath.Join(dir, "out"), workProductDirs); err != nil {
-		t.Fatalf("exportAttorneyWorkProduct returned error: %v", err)
-	}
-	raw, err := os.ReadFile(filepath.Join(dir, "out", "work-product", "plaintiff", "notes", "timeline.md"))
-	if err != nil {
-		t.Fatalf("read exported note: %v", err)
-	}
-	if string(raw) != "line one\n" {
-		t.Fatalf("exported note = %q, want %q", string(raw), "line one\n")
-	}
-}
-
 func TestRecordEventUsesUTCTimestamp(t *testing.T) {
 	rc := &runContext{
 		cfg: Config{OutputDir: t.TempDir()},
@@ -104,7 +76,6 @@ func TestFinalOutputSnapshotOwnsMutableData(t *testing.T) {
 		fileByID: map[string]CaseFile{
 			"ev_1": {EvidenceID: "ev_1", Text: "original file"},
 		},
-		workProductDirs: map[string]string{"plaintiff": "original-work"},
 		certificateInit: ReplayInitializeRequest{
 			State:          map[string]any{"case": map[string]any{"phase": "openings"}},
 			Proposition:    "P",
@@ -123,16 +94,12 @@ func TestFinalOutputSnapshotOwnsMutableData(t *testing.T) {
 	}
 	rc.evidence[0].Title = "changed evidence"
 	rc.fileByID["ev_1"] = CaseFile{EvidenceID: "ev_1", Text: "changed file"}
-	rc.workProductDirs["plaintiff"] = "changed-work"
 	mapAny(rc.certificateInit.State["case"])["phase"] = "changed"
 	rc.certificateInit.CouncilMembers[0]["member_id"] = "changed"
 	mapAny(rc.certificateActions[0].Payload["nested"])["text"] = "changed action"
 
 	if snapshot.evidence[0].Title != "Original evidence" || snapshot.fileByID["ev_1"].Text != "original file" {
 		t.Fatalf("record snapshot changed: evidence=%#v file=%#v", snapshot.evidence, snapshot.fileByID)
-	}
-	if snapshot.workProductDirs["plaintiff"] != "original-work" {
-		t.Fatalf("work-product snapshot = %#v", snapshot.workProductDirs)
 	}
 	if mapString(mapAny(snapshot.certificateInit.State["case"])["phase"]) != "openings" ||
 		mapString(snapshot.certificateInit.CouncilMembers[0]["member_id"]) != "C1" ||

@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -994,44 +993,4 @@ func marshalIndented(label string, value any) (string, error) {
 		return "", fmt.Errorf("marshal %s: %w", label, err)
 	}
 	return string(wire), nil
-}
-
-func copyTree(dstRoot string, srcRoot string) error {
-	return filepath.WalkDir(srcRoot, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(srcRoot, path)
-		if err != nil {
-			return fmt.Errorf("relative path for %s: %w", path, err)
-		}
-		dstPath := dstRoot
-		if rel != "." {
-			dstPath = filepath.Join(dstRoot, rel)
-		}
-		if d.IsDir() {
-			if err := os.MkdirAll(dstPath, 0o755); err != nil {
-				return fmt.Errorf("create dir %s: %w", dstPath, err)
-			}
-			return nil
-		}
-		if d.Type()&os.ModeSymlink != 0 {
-			return fmt.Errorf("symlink work product is not allowed: %s", path)
-		}
-		info, err := d.Info()
-		if err != nil {
-			return fmt.Errorf("stat %s: %w", path, err)
-		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("unsupported work-product entry %s", path)
-		}
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", path, err)
-		}
-		if err := os.WriteFile(dstPath, raw, info.Mode().Perm()); err != nil {
-			return fmt.Errorf("write %s: %w", dstPath, err)
-		}
-		return nil
-	})
 }

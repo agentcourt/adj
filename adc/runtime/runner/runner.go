@@ -85,7 +85,6 @@ type Runner struct {
 	courtProfile            courts.Profile
 	certificateInit         ReplayInitializeRequest
 	certificateTransitions  []ReplayTransition
-	workProductDirs         map[string]string
 	jurorPersonaPool        *jurorPersonaPool
 	jurorPersonaAssignments map[string]jurorPersonaPair
 	externalRoles           map[string]bool
