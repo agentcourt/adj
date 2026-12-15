@@ -525,22 +525,46 @@ func (api *roleAPIServer) handleResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.mu.Lock()
-	defer api.mu.Unlock()
-	if !api.terminal {
+	terminal, result, terminalError := api.terminal, api.terminalResult, api.terminalError
+	api.mu.Unlock()
+	if !terminal {
 		writeRoleAPIJSON(w, http.StatusOK, map[string]any{"ok": true, "case_id": api.caseID(), "status": "pending"})
 		return
 	}
 	status := "done"
-	if strings.TrimSpace(api.terminalError) != "" {
+	if strings.TrimSpace(terminalError) != "" {
 		status = "failed"
 	}
+	view, err := api.r.finalStateViewForRole(r.Context(), result.FinalState, req.RoleID)
+	if err != nil {
+		writeRoleAPIJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": roleAPIError("result_view_failed", err.Error())})
+		return
+	}
 	writeRoleAPIJSON(w, http.StatusOK, map[string]any{
-		"ok":      strings.TrimSpace(api.terminalError) == "",
+		"ok":      strings.TrimSpace(terminalError) == "",
 		"case_id": api.caseID(),
 		"status":  status,
-		"error":   api.terminalError,
-		"result":  api.terminalResult,
+		"error":   terminalError,
+		"result":  map[string]any{"scenario": result.Scenario, "view": view},
 	})
+}
+
+// finalStateViewForRole returns the Lean role view of the final state, which is
+// what the role API returns as a case result.  The run result and the
+// certificate keep the full final state.
+func (r *Runner) finalStateViewForRole(ctx context.Context, finalState map[string]any, role string) (map[string]any, error) {
+	resp, err := r.lean.ViewContext(ctx, finalState, role)
+	if err != nil {
+		return nil, err
+	}
+	if ok, _ := resp["ok"].(bool); !ok {
+		return nil, fmt.Errorf("role view failed for %s: %s", role, strings.TrimSpace(stringOrDefault(resp["error"], "unknown error")))
+	}
+	view, _ := resp["view"].(map[string]any)
+	if view == nil {
+		return nil, fmt.Errorf("role view missing payload for %s", role)
+	}
+	return view, nil
 }
 
 func (api *roleAPIServer) handleDo(w http.ResponseWriter, r *http.Request) {
@@ -666,7 +690,6 @@ func (api *roleAPIServer) statusResponseLocked(req roleAPIRequest) (map[string]a
 			response["error"] = roleAPIError("case_failed", api.terminalError)
 		}
 		response["status"] = status
-		response["result"] = api.terminalResult
 		return response, nil
 	}
 	if api.active == nil || api.active.completed {

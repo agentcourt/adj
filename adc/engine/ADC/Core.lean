@@ -111,11 +111,14 @@ structure LimitUsageV1 where
   value : Nat
   deriving Inhabited, ToJson, FromJson
 
+-- target lists the protected file IDs, and scope lists the restricted uses
+-- (`protectiveOrderUses`).  Roles outside allowed_roles lose those uses while
+-- the order is active; `fileAccessAllowed` states the exceptions.
 structure ProtectiveOrder where
   entered_at : String
   order_id : String
-  scope : String
-  target : String
+  scope : List String
+  target : List String
   allowed_roles : List String
   note : String
   active : Bool := true
@@ -891,6 +894,11 @@ def applyOpportunityPassToCase? (c : CaseState) (opportunity : OpportunitySpec) 
       s!"{normalizePartyToken opportunity.role}:{discoveryGenerationFor c opportunity.role}" ["FRCP 37"])
   else if opportunity.pass_effect = "rule56" then
     some (closeRule56WindowFor c opportunity.role)
+  else if opportunity.pass_effect = "protective_order_motion" then
+    some (appendTrace c "pass_protective_order_motion" (normalizePartyToken opportunity.role) ["FRCP 26(c)(1)"])
+  else if opportunity.pass_effect = "protective_order_lift" then
+    (requiredPayloadString? opportunity.constraints "order_id").map fun orderId =>
+      appendTrace c "pass_lift_protective_order" orderId ["FRCP 26(c)"]
   else if opportunity.pass_effect = "voir_dire_question" then
     match requiredPayloadString? opportunity.constraints "asked_by",
           requiredPayloadString? opportunity.constraints "juror_id" with
@@ -1539,6 +1547,56 @@ def subjectMatterJurisdictionFaciallyDefectiveCase (s : CourtState) (c : CaseSta
 def rule56WindowClosedFor (c : CaseState) (party : String) : Bool :=
   c.rule56_window_closed_for.contains (normalizePartyToken party)
 
+-- protectiveOrderUses names the file uses a protective order can restrict:
+-- content covers listing, text, bytes, and model attachments, and exhibit
+-- covers offering the file as an exhibit.
+def protectiveOrderUses : List String := ["content", "exhibit"]
+
+def protectiveOrderRoles : List String := ["plaintiff", "defendant", "judge", "clerk", "juror", "observer"]
+
+def jsonBoolFieldD (entry : Json) (key : String) (fallback : Bool) : Bool :=
+  match entry.getObjVal? key with
+  | .ok value =>
+      match value.getBool? with
+      | .ok b => b
+      | .error _ => fallback
+  | .error _ => fallback
+
+def caseFileImportedBy (c : CaseState) (role fileId : String) : Bool :=
+  c.case_files.any (fun entry =>
+    jsonStringFieldD entry "file_id" "" = fileId &&
+    normalizePartyToken (jsonStringFieldD entry "imported_by" "") = role)
+
+def caseFileProducedBy (c : CaseState) (role fileId : String) : Bool :=
+  c.file_events.any (fun entry =>
+    jsonStringFieldD entry "action" "" = "produce_case_file" &&
+    jsonStringFieldD entry "file_id" "" = fileId &&
+    normalizePartyToken (jsonStringFieldD entry "actor" "") = role)
+
+def admittedExhibitFile (c : CaseState) (fileId : String) : Bool :=
+  c.file_events.any (fun entry =>
+    jsonStringFieldD entry "action" "" = "offer_case_file_as_exhibit" &&
+    jsonStringFieldD entry "file_id" "" = fileId &&
+    jsonBoolFieldD entry "admitted" false)
+
+def protectiveOrderRestricts (o : ProtectiveOrder) (role fileId use : String) : Bool :=
+  o.active && o.target.contains fileId && o.scope.contains use && !o.allowed_roles.contains role
+
+-- fileAccessAllowed decides whether role may make the given use of a case file.
+-- The judge and clerk always may.  A juror may read exactly the admitted
+-- exhibits, whatever the orders say, and may offer nothing.  The role that
+-- imported or produced the file always may.  Any other role may unless an active
+-- protective order restricts that use of the file for it.
+def fileAccessAllowed (c : CaseState) (role fileId use : String) : Bool :=
+  let r := normalizePartyToken role
+  if r = "judge" || r = "clerk" then true
+  else if r = "juror" then use = "content" && admittedExhibitFile c fileId
+  else if caseFileImportedBy c r fileId || caseFileProducedBy c r fileId then true
+  else !(c.protective_orders.any (fun o => protectiveOrderRestricts o r fileId use))
+
+def visibleCaseFiles (c : CaseState) (role : String) : List Json :=
+  c.case_files.filter (fun entry => fileAccessAllowed c role (jsonStringFieldD entry "file_id" "") "content")
+
 def publicCaseFileJson (entry : Json) : Json :=
   Json.mkObj [
     ("file_id", toJson (jsonStringFieldD entry "file_id" "")),
@@ -1550,7 +1608,7 @@ def publicCaseFileJson (entry : Json) : Json :=
     ("size_bytes", toJson (jsonNatFieldD entry "size_bytes" 0))
   ]
 
-def publicCaseJson (c : CaseState) : Json :=
+def publicCaseJson (c : CaseState) (role : String) : Json :=
   Json.mkObj [
     ("case_id", toJson c.case_id),
     ("caption", toJson c.caption),
@@ -1569,7 +1627,7 @@ def publicCaseJson (c : CaseState) : Json :=
     ("hung_jury", toJson c.hung_jury),
     ("local_rule_overrides", toJson c.local_rule_overrides),
     ("limit_usage", toJson c.limit_usage),
-    ("case_files", toJson (c.case_files.map publicCaseFileJson)),
+    ("case_files", toJson ((visibleCaseFiles c role).map publicCaseFileJson)),
     ("docket", toJson c.docket),
     ("decision_traces", toJson c.decision_traces)
   ]
@@ -1593,7 +1651,7 @@ def viewForRole (s : CourtState) (role : String) : Except String Json := do
         ("court_name", toJson s.court_name),
         ("court_profile", toJson s.court_profile),
         ("policy", toJson s.policy),
-        ("case", publicCaseJson s.case)
+        ("case", publicCaseJson s.case normalizedRole)
       ]),
       ("redactions", toJson ["case.jurors", "case.voir_dire_exchanges", "case.for_cause_challenges", "case.juror_votes", "case.juror_explanations", "case.contempt_counts"]),
       ("role_private", Json.mkObj [("own_docket_entries", toJson (roleOwnDocketEntries s.case.docket normalizedRole))])
@@ -1607,7 +1665,7 @@ def viewForRole (s : CourtState) (role : String) : Except String Json := do
         ("schema_version", toJson s.schema_version),
         ("court_name", toJson s.court_name),
         ("policy", toJson s.policy),
-        ("case", publicCaseJson s.case)
+        ("case", publicCaseJson s.case normalizedRole)
       ]),
       ("redactions", toJson redactions),
       ("role_private", Json.mkObj [])
@@ -1953,6 +2011,65 @@ def appendFileEvent (c : CaseState) (recordedAt action fileId actor details : St
   ]
   { c with file_events := c.file_events.concat event }
 
+def appendExhibitFileEvent (c : CaseState) (recordedAt fileId party exhibitId : String) (admitted : Bool) : CaseState :=
+  let event := Json.mkObj [
+    ("recorded_at", toJson recordedAt),
+    ("action", toJson "offer_case_file_as_exhibit"),
+    ("file_id", toJson fileId),
+    ("actor", toJson party),
+    ("details", toJson s!"exhibit_id={exhibitId} admitted={admitted}"),
+    ("admitted", toJson admitted)
+  ]
+  { c with file_events := c.file_events.concat event }
+
+structure ProtectiveOrderTerms where
+  target : List String
+  scope : List String
+  allowed_roles : List String
+
+def cleanTermList (values : List String) (normalize : String → String) : List String :=
+  (values.map normalize).filter (fun v => v != "") |>.eraseDups
+
+def parseProtectiveOrderTerms (c : CaseState) (payload : Json) : Except String ProtectiveOrderTerms := do
+  let target := cleanTermList (← getStringList payload "target") trimString
+  if target.isEmpty then
+    throw "target must name at least one case file"
+  for fileId in target do
+    if !hasCaseFileId c fileId then
+      throw s!"unknown case file: {fileId}"
+  let scope := cleanTermList (← getStringList payload "scope") (fun s => (trimString s).toLower)
+  if scope.isEmpty then
+    throw "scope must name at least one use: content or exhibit"
+  for use in scope do
+    if !protectiveOrderUses.contains use then
+      throw s!"unknown protective order use: {use}; expected content or exhibit"
+  let allowedRoles := cleanTermList (← getStringList payload "allowed_roles") normalizePartyToken
+  if allowedRoles.isEmpty then
+    throw "allowed_roles must contain at least one role"
+  for role in allowedRoles do
+    if !protectiveOrderRoles.contains role then
+      throw s!"unknown role in allowed_roles: {role}"
+  pure { target := target, scope := scope, allowed_roles := allowedRoles }
+
+def protectiveOrderSummary (terms : ProtectiveOrderTerms) : String :=
+  s!"target={",".intercalate terms.target} scope={",".intercalate terms.scope} allowed_roles={",".intercalate terms.allowed_roles}"
+
+def addProtectiveOrder (c : CaseState) (terms : ProtectiveOrderTerms) (note : String) : CaseState × String :=
+  let orderId := assignProtectiveOrderId c.protective_orders
+  let order : ProtectiveOrder := {
+    entered_at := c.filed_on
+    order_id := orderId
+    scope := terms.scope
+    target := terms.target
+    allowed_roles := terms.allowed_roles
+    note := note
+  }
+  ({ c with protective_orders := c.protective_orders.concat order }, orderId)
+
+def protectiveOrderMotionTitle : String := "Protective Order Motion"
+
+def protectiveOrderRulingTitle : String := "Protective Order Ruling"
+
 def caseFileOfferedByParty (c : CaseState) (party fileId : String) : Bool :=
   c.file_events.any (fun entry =>
     jsonFieldEqString entry "action" "offer_case_file_as_exhibit" &&
@@ -1969,7 +2086,7 @@ def hasFileProductionByTo (c : CaseState) (producedBy producedTo : String) (file
 def remainingCaseFilesForParty (c : CaseState) (party : String) : List Json :=
   c.case_files.filter (fun entry =>
     let fileId := jsonStringFieldD entry "file_id" ""
-    fileId != "" && !caseFileOfferedByParty c party fileId)
+    fileId != "" && !caseFileOfferedByParty c party fileId && fileAccessAllowed c party fileId "exhibit")
 
 def partyCanOfferMoreExhibits (c : CaseState) (party : String) (maxExhibits : Nat) : Bool :=
   countExhibitsOfferedByParty c party < maxExhibits &&
@@ -2255,6 +2372,7 @@ def mandatoryOpportunityTool (tool : String) : Bool :=
   tool = "decide_rule12_motion" ||
   tool = "decide_rule37_motion" ||
   tool = "decide_rule56_motion" ||
+  tool = "decide_protective_order_motion" ||
   tool = "resolve_rule59_motion"
 
 def inferMayPass (allowedTools : List String) (requireSuccess : Bool) (deterministicAction : Option Json) : Bool :=
@@ -2381,7 +2499,6 @@ structure TurnFacts where
   hasDefaultJudgment : Bool
   hasRule60Motion : Bool
   hasRule60Order : Bool
-  hasActiveProtectiveOrder : Bool
   hasProtectiveOrderEver : Bool
   hasTechnicalReportPlaintiff : Bool
   hasTechnicalReportDefendant : Bool
@@ -2450,8 +2567,7 @@ def collectTurnFacts (c : CaseState) : TurnFacts :=
   , hasDefaultJudgment := hasDecisionTraceAction c "enter_default_judgment"
   , hasRule60Motion := hasDecisionTraceAction c "file_rule60_motion"
   , hasRule60Order := hasDecisionTraceAction c "resolve_rule60_motion"
-  , hasActiveProtectiveOrder := c.protective_orders.any (fun o => o.active)
-  , hasProtectiveOrderEver := hasDecisionTraceAction c "enter_protective_order"
+  , hasProtectiveOrderEver := !c.protective_orders.isEmpty
   , hasTechnicalReportPlaintiff := c.technical_reports.any (fun r => normalizePartyToken r.party = "plaintiff")
   , hasTechnicalReportDefendant := c.technical_reports.any (fun r => normalizePartyToken r.party = "defendant")
   , hasJuryInstructionProposalPlaintiff := hasDocketTitle c "Proposed jury instruction - plaintiff"
@@ -2634,13 +2750,33 @@ def filedCandidates (req : OpportunityRequest) (c : CaseState) (facts : TurnFact
         (Json.mkObj [("case_id", toJson c.case_id), ("next_status", toJson "pretrial")]))))
   actions
 
+-- protectiveOrderMotionEligible offers each party one motion during pretrial.
+-- Filing or passing closes the party's opportunity.
+def protectiveOrderMotionEligible (c : CaseState) (party : String) : Bool :=
+  c.status = "pretrial" && !c.case_files.isEmpty &&
+    countDocketTitleByField c protectiveOrderMotionTitle "movant" party = 0 &&
+    !c.decision_traces.any (fun t => t.action = "pass_protective_order_motion" && t.outcome = party)
+
 def pretrialCandidates (req : OpportunityRequest) (c : CaseState) (facts : TurnFacts) (maxSteps : Nat) : List OpportunitySpec := Id.run do
   let mut actions : List OpportunitySpec := []
+  match pendingMotionIndex? c protectiveOrderMotionTitle protectiveOrderRulingTitle with
+  | some motionIndex =>
+      if roleAllowsAll req.roles "judge" ["decide_protective_order_motion"] then
+        actions := actions.concat
+          ({ (mkTurn "judge" s!"For case 0, decide protective order motion_index {motionIndex}. Grant it only if the movant shows good cause, and set the protected files, the restricted uses, and the roles that keep access, which may differ from the motion. Otherwise deny it. State the reason." ["decide_protective_order_motion"] true maxSteps) with
+              constraints := fixedPayloadConstraints [("motion_index", toJson motionIndex)]
+           })
+  | none =>
+      for movant in ["plaintiff", "defendant"] do
+        if protectiveOrderMotionEligible c movant && roleAllowsAll req.roles movant ["move_for_protective_order"] then
+          actions := actions.concat
+            ({ (mkTurn movant "For case 0, move for a protective order only if good cause supports limiting another role's access to specific case files. Name the files, the restricted uses, the roles that keep access, and the reason. Otherwise pass." ["move_for_protective_order"] false maxSteps) with
+                pass_effect := "protective_order_motion"
+                constraints := fixedPayloadConstraints [("movant", toJson movant)]
+             })
   if !facts.hasProtectiveOrderEver && roleAllowsAll req.roles "judge" ["enter_protective_order"] then
     actions := actions.concat
-      ({ (mkTurn "judge" "For case 0, enter a narrowly tailored protective order only if the record supports one. Define its scope, target, allowed roles, and reason. Otherwise pass." ["enter_protective_order"] false maxSteps) with
-          constraints := fixedPayloadConstraints [("order_id", toJson "po-0001")]
-       })
+      (mkTurn "judge" "For case 0, enter a narrowly tailored protective order only if the record supports one. Name the protected case files, the restricted uses, the roles that keep access, and the reason. Otherwise pass." ["enter_protective_order"] false maxSteps)
   if !facts.hasPartialJudgment && roleAllowsAll req.roles "judge" ["enter_partial_judgment"] then
     actions := actions.concat
       (mkTurn "judge" "For case 0, enter a Rule 54(b) partial judgment only if the record fully resolves fewer than all claims or issues and supports immediate entry. Identify the resolved issues, amount, and basis. Otherwise pass." ["enter_partial_judgment"] false maxSteps)
@@ -2824,10 +2960,14 @@ def pretrialCandidates (req : OpportunityRequest) (c : CaseState) (facts : TurnF
                })
       | none => ()
   | none => ()
-  if facts.hasActiveProtectiveOrder && facts.hasRfpResponses && facts.hasRfaResponses &&
-      roleAllowsAll req.roles "judge" ["lift_protective_order"] then
-    actions := actions.concat
-      (mkTurn "judge" "For case 0, if confidentiality restrictions are no longer required, lift protective order po-0001." ["lift_protective_order"] false maxSteps)
+  if facts.hasRfpResponses && facts.hasRfaResponses && roleAllowsAll req.roles "judge" ["lift_protective_order"] then
+    for order in c.protective_orders do
+      if order.active && !c.decision_traces.any (fun t => t.action = "pass_lift_protective_order" && t.outcome = order.order_id) then
+        actions := actions.concat
+          ({ (mkTurn "judge" s!"For case 0, lift protective order {order.order_id} only if its restrictions are no longer required. Otherwise pass." ["lift_protective_order"] false maxSteps) with
+              pass_effect := "protective_order_lift"
+              constraints := fixedPayloadConstraints [("order_id", toJson order.order_id)]
+           })
   if facts.hasAnswer && !facts.hasRule41Dismissal && roleAllowsAll req.roles "plaintiff" ["dismiss_case_rule41"] then
     actions := actions.concat
       (mkTurn "plaintiff" "For case 0, dismiss the action under Rule 41 only if the record supports voluntary dismissal or a stipulation. State whether dismissal is with prejudice and why. Otherwise pass." ["dismiss_case_rule41"] false maxSteps)
@@ -4035,37 +4175,66 @@ def step (s : CourtState) (a : CourtAction) : Except String CourtState := do
       pure <| updateCase s c1
   | "enter_protective_order" =>
       requireRole a ["judge"]
-      let scope ← getString a.payload "scope"
-      let target ← getString a.payload "target"
+      let terms ← parseProtectiveOrderTerms c a.payload
       let note := match getStringOpt a.payload "note" with
-        | .ok (some v) => v
+        | .ok (some v) => trimString v
         | _ => ""
-      let allowedRolesRaw ← getStringList a.payload "allowed_roles"
-      let allowedRoles := allowedRolesRaw.map trimString |>.filter (fun r => r != "")
-      if allowedRoles.isEmpty then
-        throw "allowed_roles must contain at least one role"
-      let orderId := match getStringOpt a.payload "order_id" with
-        | .ok (some v) =>
-          let trimmed := trimString v
-          if trimmed = "" then assignProtectiveOrderId c.protective_orders else trimmed
-        | _ => assignProtectiveOrderId c.protective_orders
-      if c.protective_orders.any (fun o => o.order_id = orderId) then
-        throw s!"duplicate protective order id: {orderId}"
-      let order : ProtectiveOrder := {
-        entered_at := c.filed_on
-        order_id := orderId
-        scope := trimString scope
-        target := trimString target
-        allowed_roles := allowedRoles
-        note := trimString note
-        active := true
-        lifted_at := none
-      }
-      let c1 := appendTrace
-        (appendDocket { c with protective_orders := c.protective_orders.concat order }
-          s!"Protective Order {orderId}" s!"scope={order.scope} target={order.target}")
+      let (c1, orderId) := addProtectiveOrder c terms note
+      let c2 := appendTrace
+        (appendDocket c1 s!"Protective Order {orderId}" (protectiveOrderSummary terms))
         "enter_protective_order" orderId ["FRCP 26(c)"]
+      pure <| updateCase s c2
+  | "move_for_protective_order" =>
+      requireRole a ["plaintiff", "defendant"]
+      if c.status != "pretrial" then
+        throw "protective order motion requires pretrial status"
+      let movant ← getValidatedActorPartyField a "movant"
+      if (pendingMotionIndex? c protectiveOrderMotionTitle protectiveOrderRulingTitle).isSome then
+        throw "a protective order motion is already pending"
+      if countDocketTitleByField c protectiveOrderMotionTitle "movant" movant > 0 then
+        throw s!"protective order motion already filed by {movant}"
+      let terms ← parseProtectiveOrderTerms c a.payload
+      let reason := trimString (← getString a.payload "reason")
+      if reason = "" then
+        throw "protective order motion requires a reason"
+      let motionIndex := countDocketTitle c protectiveOrderMotionTitle
+      let description := s!"{movant}: motion_index={motionIndex} {protectiveOrderSummary terms} reason: {reason}"
+      let c1 := appendTrace (appendDocketWithFields c protectiveOrderMotionTitle description [
+          ("movant", movant),
+          ("motion_index", toString motionIndex)
+        ])
+        "move_for_protective_order" "filed" ["FRCP 26(c)(1)"]
       pure <| updateCase s c1
+  | "decide_protective_order_motion" =>
+      requireRole a ["judge"]
+      let motionIndex ← getNat a.payload "motion_index"
+      if pendingMotionIndex? c protectiveOrderMotionTitle protectiveOrderRulingTitle != some motionIndex then
+        throw "protective order motion is not the pending motion"
+      let disposition ← getString a.payload "disposition"
+      let reasoning := trimString (← getString a.payload "reasoning")
+      if reasoning = "" then
+        throw "protective order ruling requires reasoning"
+      if disposition = "granted" then
+        let terms ← parseProtectiveOrderTerms c a.payload
+        let (c1, orderId) := addProtectiveOrder c terms reasoning
+        let description := s!"motion_index={motionIndex} disposition=granted order_id={orderId} {protectiveOrderSummary terms} reasoning: {reasoning}"
+        let c2 := appendTrace (appendDocketWithFields c1 protectiveOrderRulingTitle description [
+            ("motion_index", toString motionIndex),
+            ("disposition", "granted"),
+            ("order_id", orderId)
+          ])
+          "decide_protective_order_motion" s!"granted:{orderId}" ["FRCP 26(c)(1)"]
+        pure <| updateCase s c2
+      else if disposition = "denied" then
+        let description := s!"motion_index={motionIndex} disposition=denied reasoning: {reasoning}"
+        let c1 := appendTrace (appendDocketWithFields c protectiveOrderRulingTitle description [
+            ("motion_index", toString motionIndex),
+            ("disposition", "denied")
+          ])
+          "decide_protective_order_motion" "denied" ["FRCP 26(c)(1)"]
+        pure <| updateCase s c1
+      else
+        throw s!"invalid protective order disposition: {disposition}"
   | "lift_protective_order" =>
       requireRole a ["judge"]
       let orderIdRaw ← getString a.payload "order_id"
@@ -4332,11 +4501,13 @@ def step (s : CourtState) (a : CourtAction) : Except String CourtState := do
       let offeredAt := trimString ((← getStringOpt a.payload "offered_at").getD c.filed_on)
       if fileId != "" && !hasCaseFileId c fileId then
         throw s!"unknown case file: {fileId}"
+      if fileId != "" && !fileAccessAllowed c party fileId "exhibit" then
+        throw s!"a protective order bars {party} from offering {fileId} as an exhibit"
       let usage := setLimitUsage c.limit_usage "trial.exhibits_offered_per_side" party phase nextCount
       let c1 := { c with limit_usage := usage }
       let c2 :=
         if fileId = "" then c1
-        else appendFileEvent c1 offeredAt "offer_case_file_as_exhibit" fileId party s!"exhibit_id={exhibitId} admitted={admitted}"
+        else appendExhibitFileEvent c1 offeredAt fileId party exhibitId admitted
       pure <| updateCase s (appendDocketWithFields c2
         s!"Exhibit {exhibitId} - {if admitted then "admitted" else "excluded"}"
         s!"{party}: {description}"

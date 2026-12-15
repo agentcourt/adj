@@ -224,18 +224,37 @@ func buildActionSchemas() map[string]map[string]any {
 	), "rest_case")
 
 	register(schemaObj(
-		map[string]any{
-			"scope":         map[string]any{"type": "string"},
-			"target":        map[string]any{"type": "string"},
-			"allowed_roles": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-			"note":          map[string]any{"type": "string"},
-			"order_id":      map[string]any{"type": "string"},
-		},
-		"scope",
+		protectiveOrderTermsSchema(map[string]any{
+			"note": map[string]any{"type": "string"},
+		}),
 		"target",
+		"scope",
 		"allowed_roles",
 		"note",
 	), "enter_protective_order")
+
+	register(schemaObj(
+		protectiveOrderTermsSchema(map[string]any{
+			"movant": map[string]any{"type": "string", "enum": []string{"plaintiff", "defendant"}},
+			"reason": map[string]any{"type": "string"},
+		}),
+		"movant",
+		"target",
+		"scope",
+		"allowed_roles",
+		"reason",
+	), "move_for_protective_order")
+
+	register(schemaObj(
+		protectiveOrderTermsSchema(map[string]any{
+			"motion_index": map[string]any{"type": "integer", "minimum": 0},
+			"disposition":  map[string]any{"type": "string", "enum": []string{"granted", "denied"}},
+			"reasoning":    map[string]any{"type": "string"},
+		}),
+		"motion_index",
+		"disposition",
+		"reasoning",
+	), "decide_protective_order_motion")
 
 	register(schemaObj(
 		map[string]any{
@@ -1036,6 +1055,15 @@ func buildActionSchemas() map[string]map[string]any {
 	), "resolve_rule59_motion")
 
 	return m
+}
+
+// protectiveOrderTermsSchema adds the order terms that the engine's
+// parseProtectiveOrderTerms reads to the given properties.
+func protectiveOrderTermsSchema(properties map[string]any) map[string]any {
+	properties["target"] = map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "minItems": 1}
+	properties["scope"] = map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": []string{"content", "exhibit"}}, "minItems": 1}
+	properties["allowed_roles"] = map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": []string{"plaintiff", "defendant", "judge", "clerk", "juror", "observer"}}, "minItems": 1}
+	return properties
 }
 
 func schemaObj(properties map[string]any, required ...string) map[string]any {

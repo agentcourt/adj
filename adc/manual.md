@@ -217,7 +217,7 @@ The Role API listens when `--caseapi-addr` supplies an address.  Every role requ
 | `GET` or `POST` | `/roleapi/v1/status` | Return case status, current turn, and any caller-owned opportunity. |
 | `GET` or `POST` | `/roleapi/v1/get` | Return the caller's current opportunity without waiting. |
 | `GET` or `POST` | `/roleapi/v1/wait_for_opportunity` | Wait up to 30 seconds for an opportunity or terminal status. |
-| `GET` or `POST` | `/roleapi/v1/result` | Return the final result, failure, or pending status. |
+| `GET` or `POST` | `/roleapi/v1/result` | Return the caller's Lean role view of the final state, the failure, or pending status. |
 | `POST` | `/roleapi/v1/do` | Execute a support operation, work-note submission, or legal decision. |
 | `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, or `agent_reported`. |
 
@@ -228,7 +228,7 @@ curl -sS \
   'http://127.0.0.1:9001/roleapi/v1/wait_for_opportunity?case_id=adc-CASE&role_id=plaintiff&timeout_ms=30000'
 ```
 
-`POST /roleapi/v1/do` accepts the case identity, role identity, opportunity identity, operation name, and operation arguments.  `case_status` needs no opportunity id, while `send_work_notes` and `submit_decision` apply to the active opportunity.  Support operations include `get_case`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, and `get_juror_context` when the current role permits them.
+`POST /roleapi/v1/do` accepts the case identity, role identity, opportunity identity, operation name, and operation arguments.  `case_status` needs no opportunity id, while `send_work_notes` and `submit_decision` apply to the active opportunity.  Support operations include `get_case`, `explain_decisions`, `list_case_files`, `read_case_text_file`, `request_case_file`, `read_case_file_bytes`, and `get_juror_context` when the current role permits them.  Jurors do not receive `get_juror_context`, and the case-file operations show each role only the files the [protective-order access rule](docs/protectiveorders.md#access-rule) allows.
 
 ```json
 {

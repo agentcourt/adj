@@ -14,7 +14,7 @@ These documents cover ADC rules, practice, runtime records, and proofs.  The [Ag
 | [Juries](juries.md) | Jury constitution, selection, and failure behavior. |
 | [Limits](limits.md) | Runtime and procedural limits. |
 | [Copyright and Trademark Notices](notices.md) | Copyright and trademark statements. |
-| [Protective Orders](protectiveorders.md) | Order actions, recorded terms, and enforcement limits. |
+| [Protective Orders](protectiveorders.md) | Order actions, party motions, terms, and the file access rule. |
 | [Protective-Order File Access](protective-order-access.md) | Design for enforcing order terms on file access and limiting jurors to admitted exhibits. |
 
 ## Runtime

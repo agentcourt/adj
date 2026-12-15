@@ -7,9 +7,9 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Metric | Value |
 |---|---:|
 | Proof files | 71 |
-| Total proofs | 613 |
-| Total lines | 10889 |
-| Total bytes | 432565 |
+| Total proofs | 631 |
+| Total lines | 11039 |
+| Total bytes | 439322 |
 
 ## By Category
 
@@ -17,7 +17,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 315 | 12959 |
 | Domain | 3 | 25 | 266 | 11084 |
-| Flow/Invariants | 56 | 492 | 9426 | 374586 |
+| Flow/Invariants | 56 | 510 | 9576 | 381343 |
 | Validation | 7 | 69 | 882 | 33936 |
 
 ## By File
@@ -63,7 +63,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | PhaseCompleteness.lean | 18 | 113 | 4303 |
 | Flow/Invariants | PhaseTransitionPlan.lean | 14 | 61 | 2267 |
 | Flow/Invariants | PostJudgmentMotions.lean | 7 | 101 | 3743 |
-| Flow/Invariants | ProtectiveOrders.lean | 6 | 84 | 3134 |
+| Flow/Invariants | ProtectiveOrders.lean | 24 | 229 | 9517 |
 | Flow/Invariants | Reachability.lean | 0 | 103 | 3619 |
 | Flow/Invariants | RecentCourtProfiles.lean | 6 | 159 | 6719 |
 | Flow/Invariants | RecentExhibitLimits.lean | 9 | 173 | 6466 |
@@ -79,7 +79,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | Rule56Eligibility.lean | 3 | 73 | 3092 |
 | Flow/Invariants | Rule56.lean | 10 | 231 | 9786 |
 | Flow/Invariants | Rule56Lifecycle.lean | 4 | 135 | 5862 |
-| Flow/Invariants | Rule56WindowBasics.lean | 4 | 109 | 4874 |
+| Flow/Invariants | Rule56WindowBasics.lean | 4 | 114 | 5248 |
 | Flow/Invariants | Rule68.lean | 6 | 119 | 3770 |
 | Flow/Invariants | RuleWindows.lean | 6 | 83 | 2826 |
 | Flow/Invariants | StateNonInterference.lean | 13 | 70 | 2692 |

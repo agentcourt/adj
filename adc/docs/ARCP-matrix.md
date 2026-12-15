@@ -60,7 +60,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 23.2 | Gap | TBD | Unincorporated association actions not modeled. |
 | 24 | Gap | TBD | Intervention not modeled. |
 | 25 | Gap | TBD | Substitution of parties not modeled. |
-| 26 | Partial | Soon | Initial disclosures and local-rule discovery limits exist; full Rule 26 suite is incomplete. |
+| 26 | Partial | Soon | Initial disclosures, local-rule discovery limits, and Rule 26(c) protective orders with enforced file access exist; full Rule 26 suite is incomplete. |
 | 27 | Gap | Later | Depositions to perpetuate testimony not modeled. |
 | 28 | Gap | Later | Deposition officer rules not modeled. |
 | 29 | Gap | Later | Stipulated discovery-procedure variation not modeled. |
@@ -131,7 +131,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 High-priority incomplete areas for ARCP coverage:
 
 1. Rule 26(e) supplementation and integration with Rule 37 consequences.
-2. Protective-order enforcement in discovery and PACER visibility.
+2. Sealing of the published case record and PACER visibility.  Protective orders restrict file access among participants; see [Protective Orders](protectiveorders.md).
 3. Depositions under Rules 30 through 32.
 4. Rule 50 judgment as a matter of law and its relationship to Rule 59.
 

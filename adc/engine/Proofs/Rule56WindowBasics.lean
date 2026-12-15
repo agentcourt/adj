@@ -61,7 +61,12 @@ private theorem applyOpportunityPassToCase_non_rule56_preserves_window
         · by_cases hproduction : opportunity.pass_effect = "case_file_production"
           · simp [hproduction]
             cases caseFileProductionPassOutcome? opportunity <;> simp [appendTrace]
-          · simp [hrule37, h, hvoir, hcause, hperemptory, hproduction]
+          · by_cases hprotective : opportunity.pass_effect = "protective_order_motion"
+            · simp [hprotective, appendTrace]
+            · by_cases hlift : opportunity.pass_effect = "protective_order_lift"
+              · simp [hlift]
+                cases requiredPayloadString? opportunity.constraints "order_id" <;> simp [appendTrace]
+              · simp [hrule37, h, hvoir, hcause, hperemptory, hproduction, hprotective, hlift]
 
 theorem recordOpportunityPassFor_non_rule56_preserves_window
     (s : CourtState) (opportunity : OpportunitySpec)

@@ -186,7 +186,7 @@ var toolCardPaths = []string{
 
 var directToolNames = []string{
 	"accept_rule68_offer", "add_bench_conclusion", "add_bench_finding", "add_juror", "advance_trial_phase",
-	"answer_juror_questionnaire", "answer_voir_dire_question", "challenge_juror_for_cause", "decide_juror_for_cause_challenge", "decide_rule11_motion",
+	"answer_juror_questionnaire", "answer_voir_dire_question", "challenge_juror_for_cause", "decide_juror_for_cause_challenge", "decide_protective_order_motion", "decide_rule11_motion",
 	"decide_rule12_motion", "decide_rule37_motion", "decide_rule56_motion", "decide_voir_dire_question", "deliver_closing_argument",
 	"deliver_jury_instructions", "dismiss_case_rule41", "dismiss_for_lack_of_subject_matter_jurisdiction", "empanel_jury", "enter_default",
 	"enter_default_judgment", "enter_judgment", "enter_local_rule_override", "enter_partial_judgment", "enter_pretrial_order",
@@ -194,7 +194,7 @@ var directToolNames = []string{
 	"file_amended_complaint", "file_answer", "file_bench_opinion", "file_complaint", "file_rule11_motion",
 	"file_rule12_motion", "file_rule37_motion", "file_rule56_motion", "file_rule59_motion", "file_rule60_motion",
 	"finalize_interrogatory_responses", "get_case", "get_juror_context", "hold_in_contempt", "import_case_file",
-	"issue_juror_questionnaire", "lift_protective_order", "lift_stay", "list_case_files", "make_rule68_offer",
+	"issue_juror_questionnaire", "lift_protective_order", "lift_stay", "list_case_files", "make_rule68_offer", "move_for_protective_order",
 	"object_jury_instruction", "object_to_evidence", "offer_case_file_as_exhibit", "offer_exhibit", "oppose_rule12_motion",
 	"oppose_rule56_motion", "order_discretionary_stay", "pass_turn", "post_supersedeas_bond", "produce_case_file",
 	"propose_jury_instruction", "read_case_text_file", "record_general_verdict_with_interrogatories", "record_jury_demand", "record_offer_of_proof",

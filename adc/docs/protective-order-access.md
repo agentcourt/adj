@@ -1,6 +1,6 @@
 # Protective-Order File Access
 
-Status: approved 2026-12-14, implementation in progress.
+Status: implemented 2026-12-14.
 
 ADC recorded protective orders and enforced none of their terms: every role could list, read, and offer every case file while an order was active.  This design gives an order a list of protected files and a list of restricted uses, lets a party move for an order, and enforces the terms in the Lean role view and in the engine's exhibit check.  The same view limits jurors to admitted exhibits.
 
@@ -30,14 +30,14 @@ The user made these decisions on 2026-12-14.
 | Docket and traces | Unchanged; an order protects file content and exhibit use |
 | Exhibit admitted before an order | Jurors keep access; jurors deliberate on the full admitted record |
 | Free-text fields | `scope` and `target` become structured lists; `note` keeps the description |
-| Publication | No publication class: the run record stores every file's bytes, and nothing in adj publishes run records |
+| Publication | No publication class.  A protective order governs access among case participants; sealing the public record takes a separate motion under local rules (for example, N.D. Cal. Civil L.R. 79-5), which ADC does not implement.  `adjudicate case-record --publish-dir` therefore publishes protected files. |
 | `get_case_result` | Returns the caller's Lean role view of the final state |
 | `get_juror_context` | Lawyers, judge, and clerk only |
 | Earlier certificates | The new pretrial turns change the opportunity sequence, so earlier ADC certificates replay only with the engine from their own commit |
 
 ## Order Terms and Access Rule
 
-An order's `target` lists the protected `file_id` values, and its `scope` lists the restricted uses: `content` (listing, text, bytes, and model attachments) and `exhibit` (offering the file as an exhibit).  `allowed_roles` lists the roles that keep the restricted uses.  The engine assigns order IDs in sequence (`po-0001`, `po-0002`, and so on).
+An order's `target` lists the protected `file_id` values, and its `scope` lists the restricted uses: `content` (listing, text, bytes, and model attachments) and `exhibit` (offering the file as an exhibit).  `allowed_roles` lists the roles that keep the restricted uses.  The engine assigns order IDs in sequence (`po-1`, `po-2`, and so on).
 
 The engine function `fileAccessAllowed c role fileId use` decides each access:
 
@@ -59,7 +59,7 @@ The engine function `fileAccessAllowed c role fileId use` decides each access:
 
 ## Party Motion
 
-`move_for_protective_order` lets the plaintiff or the defendant, during pretrial, ask for an order with `target`, `scope`, `allowed_roles`, and a `reason`.  The scheduler offers each party one motion opportunity, and a pass closes that party's opportunity.  Only one motion may be pending at a time.  `decide_protective_order_motion` lets the judge grant or deny the pending motion with reasoning.  A grant carries the order terms, which may differ from the motion's.  The judge keeps one opportunity to enter an order without a motion while no order exists, and receives one lift opportunity for each active order after discovery responses.
+`move_for_protective_order` lets the plaintiff or the defendant, during pretrial, ask for an order with `target`, `scope`, `allowed_roles`, and a `reason`.  The scheduler offers each party one motion opportunity, and a pass closes that party's opportunity.  Only one motion may be pending at a time.  `decide_protective_order_motion` lets the judge grant or deny the pending motion with reasoning.  A grant carries the order terms, which may differ from the motion's.  The judge keeps an opportunity to enter an order without a motion while no order exists, and receives one lift opportunity for each active order after discovery responses, which a pass closes.  Generated cases had given the judge no protective-order tools, so no generated case had entered an order.  They now give each party the motion tool and the judge the ruling and lift tools.
 
 ## Proofs
 

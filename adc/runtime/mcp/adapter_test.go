@@ -85,7 +85,7 @@ func TestADCAssignmentProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !containsTool(jurorTools, "get_juror_context") || !containsTool(jurorTools, "submit_decision") {
+	if containsTool(jurorTools, "get_juror_context") || !containsTool(jurorTools, "submit_decision") {
 		t.Fatalf("juror tools = %#v", names(jurorTools))
 	}
 	observerAssignment, err := NewAssignment("case-1", "observer", "")

@@ -25,7 +25,7 @@ The Role API lives under `/roleapi/v1` on the address supplied through `--caseap
 | `GET` or `POST /roleapi/v1/status` | Return case status and current-turn information. |
 | `GET` or `POST /roleapi/v1/get` | Return the caller's opportunity without waiting. |
 | `GET` or `POST /roleapi/v1/wait_for_opportunity` | Wait for an opportunity or terminal status. |
-| `GET` or `POST /roleapi/v1/result` | Return a final, failed, or pending result. |
+| `GET` or `POST /roleapi/v1/result` | Return the caller's Lean role view of the final state, a failure, or a pending status. |
 | `POST /roleapi/v1/do` | Execute a support operation, submit work notes, or submit a decision. |
 | `POST /roleapi/v1/fail` | Report failure for the active opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, or `agent_reported`. |
 

@@ -1,6 +1,6 @@
 # ADC Prompt Authoring
 
-ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 213 entries comprise 69 fixed definitions, 92 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
+ADC resolves every model-facing instruction through one prompt catalog.  The catalog covers complaint and case generation, proposition strategies, generated role instructions, direct and external-role turns, corrections, tool results and case-file attachments, reports, probes, tool descriptions, schema-property descriptions, and tool guidance.  Its 215 entries comprise 69 fixed definitions, 94 direct-tool descriptions, and 52 role-specific or shared tool cards.  Court and case data, scenario `RoleSpec` values, schema structure, enum values, validation errors, and record rendering remain runtime data rather than prompt source.
 
 ## Resolution and overrides
 
@@ -116,8 +116,9 @@ Every direct-runtime action has its own description ID `tool-description.direct.
 ```text
 accept_rule68_offer add_bench_conclusion add_bench_finding add_juror
 advance_trial_phase answer_juror_questionnaire answer_voir_dire_question
-challenge_juror_for_cause decide_juror_for_cause_challenge decide_rule11_motion
-decide_rule12_motion decide_rule37_motion decide_rule56_motion
+challenge_juror_for_cause decide_juror_for_cause_challenge
+decide_protective_order_motion decide_rule11_motion decide_rule12_motion
+decide_rule37_motion decide_rule56_motion
 decide_voir_dire_question deliver_closing_argument deliver_jury_instructions
 dismiss_case_rule41 dismiss_for_lack_of_subject_matter_jurisdiction empanel_jury
 enter_default enter_default_judgment enter_judgment enter_local_rule_override
@@ -128,6 +129,7 @@ file_rule11_motion file_rule12_motion file_rule37_motion file_rule56_motion
 file_rule59_motion file_rule60_motion finalize_interrogatory_responses get_case
 get_juror_context hold_in_contempt import_case_file issue_juror_questionnaire
 lift_protective_order lift_stay list_case_files make_rule68_offer
+move_for_protective_order
 object_jury_instruction object_to_evidence offer_case_file_as_exhibit offer_exhibit
 oppose_rule12_motion oppose_rule56_motion order_discretionary_stay pass_turn
 post_supersedeas_bond produce_case_file propose_jury_instruction read_case_text_file

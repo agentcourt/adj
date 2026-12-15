@@ -112,11 +112,13 @@ func (a *adapter) Tools(profile mcpbridge.Profile) ([]mcpbridge.Tool, error) {
 			toolDefinition{name: "read_case_text_file", schema: fileIDSchema(), readOnly: true},
 			toolDefinition{name: "request_case_file", schema: fileIDSchema(), readOnly: true},
 			toolDefinition{name: "read_case_file_bytes", schema: fileIDSchema(), readOnly: true},
-			toolDefinition{name: "get_juror_context", schema: jurorIDSchema(), readOnly: true},
 			toolDefinition{name: "send_work_notes", schema: workNotesSchema()},
 			toolDefinition{name: "submit_decision", schema: submitDecisionSchema()},
 			toolDefinition{name: "report_failure", schema: failureSchema()},
 		)
+		if profile.AssignmentType != "juror" {
+			definitions = append(definitions, toolDefinition{name: "get_juror_context", schema: jurorIDSchema(), readOnly: true})
+		}
 	}
 	tools := make([]mcpbridge.Tool, 0, len(definitions))
 	for _, definition := range definitions {
