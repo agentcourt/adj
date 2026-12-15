@@ -51,6 +51,8 @@ Support operations expose only material visible to the current role.  They inclu
 
 A lawyer's prompt includes the Lean role view once.  After jury selection, the runtime omits the voir dire question, ruling, and answer entries from that view's docket, because they repeat `case.voir_dire_exchanges` and `get_juror_context` returns each juror's questionnaire and voir dire answers.  The case state, `get_case`, and the record keep every entry.
 
+A juror's Lean role view holds the jury record.  Its docket starts at the openings phase and omits the charge conference, which FRCP 51(b)(2) holds outside the jury's hearing, any excluded exhibit (FRE 103(d)), and each ballot entry, which would show a later juror the earlier votes of the same round.  The view carries no decision traces, and `get_case` returns the same view to a juror.  The deliberation prompt gives the prior round's votes and explanations.
+
 `send_work_notes` stores private planning outside the adjudication record.  Each entry records the case, run, role, optional juror principal, opportunity, and note text in `work-notes.ndjson`.  Facts that affect an adjudicative result must enter the record through a permitted legal act rather than through private notes.
 
 ## Failures

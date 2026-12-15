@@ -185,6 +185,11 @@
 | `ADCProofs.JurisdictionScreening.subjectMatterJurisdictionFaciallyDefective_complete_diversity_false` | `Proofs/JurisdictionScreening.lean` | low |  |
 | `ADCProofs.JurisdictionScreening.subjectMatterJurisdictionFaciallyDefective_missing_amount_true` | `Proofs/JurisdictionScreening.lean` | low |  |
 | `ADCProofs.JurisdictionScreening.subjectMatterJurisdictionFaciallyDefective_no_screen_false` | `Proofs/JurisdictionScreening.lean` | medium | Shows that the International Claw profile disables the federal jurisdiction screen in the defect detector. |
+| `ADCProofs.JurorRecord.jurorDocketFrom_not_hidden` | `Proofs/JurorRecord.lean` |  |  |
+| `ADCProofs.JurorRecord.jurorDocketFrom_sublist` | `Proofs/JurorRecord.lean` |  |  |
+| `ADCProofs.JurorRecord.jurorDocket_drops_prefix` | `Proofs/JurorRecord.lean` |  |  |
+| `ADCProofs.JurorRecord.jurorDocket_not_hidden` | `Proofs/JurorRecord.lean` |  |  |
+| `ADCProofs.JurorRecord.jurorDocket_sublist` | `Proofs/JurorRecord.lean` |  |  |
 | `ADCProofs.Jury.countCandidatesFold_bound` | `Proofs/Jury.lean` |  |  |
 | `ADCProofs.Jury.countCandidates_le_length` | `Proofs/Jury.lean` |  |  |
 | `ADCProofs.Jury.countCandidates_swearAvailable_le_length` | `Proofs/Jury.lean` |  |  |

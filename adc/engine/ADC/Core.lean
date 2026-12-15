@@ -1597,6 +1597,33 @@ def fileAccessAllowed (c : CaseState) (role fileId use : String) : Bool :=
 def visibleCaseFiles (c : CaseState) (role : String) : List Json :=
   c.case_files.filter (fun entry => fileAccessAllowed c role (jsonStringFieldD entry "file_id" "") "content")
 
+-- A juror sees the docket entries the jury hears: from the opening
+-- statements through deliberation, without the charge conference, which
+-- FRCP 51(b)(2) holds outside the jury's hearing, an excluded exhibit (FRE
+-- 103(d)), or a ballot of the current round.
+def jurorRecordPhases : List String := [
+  "openings", "plaintiff_case", "plaintiff_evidence", "defense_case", "defense_evidence",
+  "plaintiff_rebuttal", "plaintiff_rebuttal_evidence", "defense_surrebuttal",
+  "defense_surrebuttal_evidence", "closings", "jury_charge", "deliberation", "verdict_return"
+]
+
+def jurorHiddenDocketTitle (title : String) : Bool :=
+  title = "Juror vote filed" || (title.startsWith "Exhibit " && title.endsWith " - excluded")
+
+def jurorRecordAfter (inRecord : Bool) (e : DocketEntry) : Bool :=
+  if e.title.startsWith "Phase: " then jurorRecordPhases.any (fun p => e.title = s!"Phase: {p}")
+  else inRecord
+
+def jurorDocketFrom (inRecord : Bool) : List DocketEntry → List DocketEntry
+  | [] => []
+  | e :: rest =>
+      let next := jurorRecordAfter inRecord e
+      if next && !jurorHiddenDocketTitle e.title then e :: jurorDocketFrom next rest
+      else jurorDocketFrom next rest
+
+def jurorDocket (docket : List DocketEntry) : List DocketEntry :=
+  jurorDocketFrom false docket
+
 def publicCaseFileJson (entry : Json) : Json :=
   Json.mkObj [
     ("file_id", toJson (jsonStringFieldD entry "file_id" "")),
@@ -1628,8 +1655,8 @@ def publicCaseJson (c : CaseState) (role : String) : Json :=
     ("local_rule_overrides", toJson c.local_rule_overrides),
     ("limit_usage", toJson c.limit_usage),
     ("case_files", toJson ((visibleCaseFiles c role).map publicCaseFileJson)),
-    ("docket", toJson c.docket),
-    ("decision_traces", toJson c.decision_traces)
+    ("docket", toJson (if role = "juror" then jurorDocket c.docket else c.docket)),
+    ("decision_traces", toJson (if role = "juror" then [] else c.decision_traces))
   ]
 
 def viewForRole (s : CourtState) (role : String) : Except String Json := do
@@ -1658,7 +1685,8 @@ def viewForRole (s : CourtState) (role : String) : Except String Json := do
     ]
   else
     let redactions :=
-      ["case.jurors", "case.voir_dire_exchanges", "case.for_cause_challenges", "case.juror_votes", "case.juror_explanations", "case.contempt_counts"]
+      ["case.jurors", "case.voir_dire_exchanges", "case.for_cause_challenges", "case.juror_votes", "case.juror_explanations", "case.contempt_counts"] ++
+        (if normalizedRole = "juror" then ["case.docket outside the jury record", "case.decision_traces"] else [])
     pure <| Json.mkObj [
       ("role", toJson normalizedRole),
       ("state", Json.mkObj [

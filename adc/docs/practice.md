@@ -205,7 +205,7 @@ Closing distinguishes proof from argument.  The exhibit proves a document, amoun
 
 ## Deliberation and Juror Practice
 
-Jurors decide from the record exposed to them.  A deliberating juror receives the trial transcript from openings through closings, the final instructions, the visible case view, and operations for inspecting admitted exhibits and visible case files.  The juror uses those materials to vote on the claim, damages, confidence, and explanation.
+Jurors decide from the record exposed to them.  A deliberating juror receives the trial transcript from openings through closings, the final instructions, a case view limited to the jury record, and operations for inspecting admitted exhibits and visible case files.  The juror uses those materials to vote on the claim, damages, confidence, and explanation.
 
 Juror analysis should track the court's instructions.  A vote should state the element findings, the exhibits supporting each finding, any limits on the evidence, and the damages reasoning when voting for plaintiff.  A conclusory vote does not show how the record satisfies or fails the legal elements.
 

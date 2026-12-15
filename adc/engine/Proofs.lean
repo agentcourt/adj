@@ -21,6 +21,7 @@ import Proofs.JurisdictionDismissal
 import Proofs.JurisdictionFlow
 import Proofs.JurisdictionScreening
 import Proofs.Jury
+import Proofs.JurorRecord
 import Proofs.JuryInstructions
 import Proofs.JurySetup
 import Proofs.LimitBasics

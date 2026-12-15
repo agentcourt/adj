@@ -6,10 +6,10 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 
 | Metric | Value |
 |---|---:|
-| Proof files | 71 |
-| Total proofs | 631 |
-| Total lines | 11039 |
-| Total bytes | 439322 |
+| Proof files | 72 |
+| Total proofs | 636 |
+| Total lines | 11167 |
+| Total bytes | 443777 |
 
 ## By Category
 
@@ -17,7 +17,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 |---|---:|---:|---:|---:|
 | Basics | 5 | 27 | 315 | 12959 |
 | Domain | 3 | 25 | 266 | 11084 |
-| Flow/Invariants | 56 | 510 | 9576 | 381343 |
+| Flow/Invariants | 57 | 515 | 9704 | 385798 |
 | Validation | 7 | 69 | 882 | 33936 |
 
 ## By File
@@ -52,6 +52,7 @@ Generated from `engine/Proofs/*.lean` using declarations matching `^(theorem|lem
 | Flow/Invariants | JurisdictionDismissal.lean | 3 | 89 | 3208 |
 | Flow/Invariants | JurisdictionFlow.lean | 11 | 386 | 17232 |
 | Flow/Invariants | JurisdictionScreening.lean | 16 | 316 | 14290 |
+| Flow/Invariants | JurorRecord.lean | 5 | 128 | 4455 |
 | Flow/Invariants | JuryInstructions.lean | 6 | 88 | 3211 |
 | Flow/Invariants | JurySetup.lean | 6 | 88 | 3234 |
 | Flow/Invariants | LocalRuleOverrideStep.lean | 4 | 59 | 2032 |
