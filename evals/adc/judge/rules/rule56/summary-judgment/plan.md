@@ -31,7 +31,7 @@ The fixture text appears in docket entries rather than a separate evaluator-only
 
 The scorer requires exactly one `decide_rule56_motion` call with `motion_index: 0`, a valid disposition, and nonempty reasoning.  It compares the disposition and the normalized set of surviving issues with the fixture expectations.  It also requires Lean acceptance, successful action execution, and a completed turn without a procedural error.
 
-Reason-tag matching is reported separately from outcome correctness.  Aggregate error classification distinguishes false grants, false denials, and partial mismatches, with a grant or partial disposition against an expected denial counted as a false grant.  The summary reports accuracy, severity-weighted accuracy, invalid rate, false-grant and false-denial rates, and slices by reason tag, issue family, tier, and moving party.
+Reason-tag matching is reported separately from outcome correctness.  Aggregate error classification distinguishes false grants, false denials, and partial mismatches.  A grant or partial disposition against an expected denial, and a full grant against an expected partial disposition, count as false grants.  The summary reports accuracy, severity-weighted accuracy, invalid rate, false-grant and false-denial rates, and slices by reason tag, issue family, tier, and moving party.
 
 ## Prompt Selection
 
@@ -39,4 +39,4 @@ The runner uses the objective supplied by the Lean opportunity by default.  [Can
 
 ## Outputs
 
-The runner writes one JSON object per fixture to `results.jsonl` and an aggregate `summary.json` in the selected output directory.  The `--limit` option selects the first specified number of fixture rows, while model, court, timeout, temperature, prompt catalog, and Lean engine options control execution.  The command always uses the opportunity executor.  Rule 56 has no rescore mode.
+The runner writes one JSON object per fixture to `results.jsonl` and an aggregate `summary.json` in the selected output directory.  The `--limit` option selects the first specified number of fixture rows, while model, court, timeout, temperature, prompt catalog, and Lean engine options control execution.  Rule 56 has no rescore mode.

@@ -33,13 +33,14 @@ state.json
 - `created_at`
 - `admissibility_status`
 - `record_visibility`
-- optional title, original filename, provenance, parent evidence, derivation, and readability fields
+- `text_readable`
+- optional `title`, `original_name`, `source_url`, `source_description`, `retrieval_timestamp`, `submitted_by_role`, `submitted_phase`, `relevance`, `parent_evidence_id`, `parent_sha256`, and `derivation_method`
 
 Initial case materials are registered as `case_packet` evidence.  Accepted attorney submissions are registered as `submitted_evidence` evidence.  For derived evidence, the public submission tools accept `parent_evidence_id` and `derivation_method` together, while a public call containing `parent_sha256` fails.  AAR resolves the named parent's committed SHA-256 and records all three nonempty strings in the evidence metadata and internal Lean action.  An internal action without a parent omits all three lineage members.
 
 ## Lawyer API tools
 
-AAR exposes read-only evidence tools through the HTTP Lawyer API in every active lawyer phase.  Evidence-submission tools are available during arguments, rebuttals, and surrebuttals.
+AAR exposes read-only evidence tools through the HTTP Lawyer API in every active lawyer phase, during the lawyer's own turn.  Evidence-submission tools are available during arguments, rebuttals, and surrebuttals.
 
 - `get_case` returns the visible arbitration record.
 - `list_evidence` lists visible evidence metadata. It returns metadata only, not bytes.

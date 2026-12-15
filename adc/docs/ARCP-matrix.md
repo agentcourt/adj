@@ -17,7 +17,7 @@ Roadmap labels:
 
 ## Coverage summary
 
-The current matrix marks 95 rules or rule groups.  Coverage is uneven and still early in many FRCP areas.
+The matrix covers the 95 rules in the ARCP.
 
 | Status | Count |
 |---|---:|
@@ -26,7 +26,7 @@ The current matrix marks 95 rules or rule groups.  Coverage is uneven and still 
 | Gap | 48 |
 | Abrogated | 4 |
 
-Most open work remains in discovery depth, deposition stack, jury-instruction workflows, and post-judgment procedural detail.
+Most open work remains in discovery, depositions, jury instructions, and post-judgment procedure.
 
 | Rule | Status | Roadmap | Implementation notes |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 13 | Gap | TBD | Counterclaims/crossclaims not modeled. |
 | 14 | Gap | TBD | Third-party practice not modeled. |
 | 15 | Partial | Soon | `file_amended_complaint` exists; supplemental pleadings are not complete. |
-| 16 | Partial | Soon | Pretrial management exists via phases and mode resolution; not full scheduling-order practice. |
+| 16 | Partial | Soon | Phases, trial-mode resolution, and the judge's pretrial order (`enter_pretrial_order`) exist.  Scheduling orders and pretrial conferences are not modeled. |
 | 17 | Gap | TBD | Capacity/real-party logic not modeled. |
 | 18 | Gap | TBD | Joinder of claims not modeled. |
 | 19 | Gap | TBD | Required joinder not modeled. |
@@ -75,16 +75,16 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 38 | Done |  | Jury demand tracking. |
 | 39 | Done |  | Jury/bench trial mode resolution. |
 | 40 | Partial | Later | Trial progression exists via phase advancement; no full calendaring layer. |
-| 41 | Partial | Soon | Settlement path exists; full dismissal mechanisms are incomplete. |
+| 41 | Partial | Soon | After the answer, the plaintiff may dismiss under Rule 41(a) with or without prejudice (`dismiss_case_rule41`), and the judge may enter a settlement.  Involuntary dismissal under Rule 41(b) is not modeled. |
 | 42 | Gap | TBD | Consolidation/separate-trial procedure not modeled. |
-| 43 | Partial | Soon | Trial presentations and argument exist; witness/testimony regime is limited. |
+| 43 | Partial | Soon | Openings, case presentations, technical reports, exhibits, and closings exist.  Witness testimony is not modeled. |
 | 44 | Gap | TBD | Official-record proof rules not modeled. |
 | 44.1 | Gap | TBD | Foreign-law determination not modeled. |
 | 45 | Gap | TBD | Subpoenas not modeled. |
-| 46 | Partial | Later | `object_to_evidence` action exists; full preservation/error practice is limited. |
+| 46 | Partial | Later | The engine accepts `object_to_evidence`, but no opportunity offers it.  Preservation and error practice are not modeled. |
 | 47 | Done |  | Voir dire questions, cause challenges, peremptory strikes, jury swearing. |
 | 48 | Done |  | Jury configuration, individual verdict votes, failed-juror threshold adjustment, and derived verdict or hung-jury result. |
-| 49 | Partial | Soon | General verdict with interrogatories action exists; full Rule 49 practice is limited. |
+| 49 | Gap | Soon | The jury returns a general verdict and damages derived from individual votes.  Special verdicts and written questions are not modeled.  The runtime registers a `record_general_verdict_with_interrogatories` tool schema, but the engine has no such action. |
 | 50 | Gap | Later | JMOL/new-trial conditional structure not modeled. |
 | 51 | Partial | Soon | Proposal, objection, settlement, and delivery actions exist.  Timing and preservation detail remain limited. |
 | 52 | Partial | Soon | Bench findings/conclusions/opinion exist; full Rule 52 practice is limited. |
@@ -92,9 +92,9 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 54 | Partial | Later | Judgment entries exist.  Costs and multi-claim judgment details are limited. |
 | 55 | Done |  | Default entry and default judgment. |
 | 56 | Done |  | Motion, opposition, reply, and judicial decision path. |
-| 57 | Gap | TBD | Declaratory judgment process not modeled separately. |
+| 57 | Partial | TBD | A single claim may be declaratory-only: the engine then requires zero damages and records the resolution as `demonstrated`, `not_demonstrated`, or `no_decision`. |
 | 58 | Done |  | `enter_judgment` action with trial-path validation gates. |
-| 59 | Partial | Later | Motion filing and timeliness validation exist; full adjudication/remedy logic is limited. |
+| 59 | Partial | Later | Motion filing, timeliness validation, and a granted-or-denied order exist.  A granted motion records the order and changes no judgment or trial state. |
 | 60 | Partial | Later | Motion filing/timeliness and resolution path exist; full doctrinal detail is limited. |
 | 61 | Gap | TBD | Harmless-error doctrine not modeled. |
 | 62 | Partial | Later | Supersedeas bond, discretionary stay, and stay-lift actions exist.  Enforcement and appellate detail remain limited. |
@@ -124,18 +124,11 @@ Most open work remains in discovery depth, deposition stack, jury-instruction wo
 | 84 | Abrogated |  | Matches FRCP status. |
 | 85 | Partial |  | Title present as normative text; no executable behavior. |
 | 86 | Gap | TBD | Effective-date transition regime not modeled. |
-| 87 | Partial | Soon | Agent-specific judicial directives exist in spirit (local overrides/orders), not as a dedicated Rule 87 engine. |
+| 87 | Partial | Soon | Local-rule overrides and protective orders govern agent conduct in a case.  No action enters a Rule 87 order as such. |
 
-## Priority gaps for ARCP fidelity
-
-High-priority incomplete areas for ARCP coverage:
+## Priority gaps
 
 1. Rule 26(e) supplementation and integration with Rule 37 consequences.
 2. Sealing of the published case record and PACER visibility.  Protective orders restrict file access among participants; see [Protective Orders](protectiveorders.md).
 3. Depositions under Rules 30 through 32.
 4. Rule 50 judgment as a matter of law and its relationship to Rule 59.
-
-## References
-
-- [Agent Rules of Civil Procedure (ARCP)](ARCP.md)
-- [Federal Rules of Civil Procedure (FRCP): U.S. Courts](https://www.uscourts.gov/rules-policies/current-rules-practice-procedure/federal-rules-civil-procedure)

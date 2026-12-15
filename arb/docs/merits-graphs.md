@@ -1,6 +1,6 @@
 # Merits Graphs
 
-A merits graph records the argumentative content of one arbitration run.  It separates documentary sources, source-backed facts, interpretive claims, complaint rules, and council vote rationales.  It preserves procedural order only where role or phase affects attribution.
+A merits graph records the argumentative content of one arbitration run.  It separates documentary sources, source-backed facts, interpretive claims, complaint rules, and council vote rationales.  It preserves procedural order only where role or phase affects attribution.  This document proposes the format, and no program in this repository produces or reads merits graphs.
 
 The canonical evidence is JSON.  Mermaid is a projection of that JSON into one readable view.  One graph should support several views without changing the underlying propositions: an issue map, a source-to-fact map, and a vote-adoption map are the first useful ones.
 
@@ -50,6 +50,6 @@ The graph should not infer more than the packet supports.  If a filing gestures 
 
 ## Placement
 
-Merits-graph files belong in the run packet under `out/`, not in the example source directory.  The packet already contains the materials from which the graph is derived: `run.json`, `digest.md`, and `transcript.md`.  The derived files should sit beside those packet evidence as `out/<run>/merits-graph.json`, `out/<run>/merits-graph.mmd`, and, when rendered for inspection, `out/<run>/merits-graph.png`.
+Merits-graph files belong in the run packet under `out/`, not in the example source directory.  The packet already contains the materials from which the graph is derived: `run.json`, `digest.md`, and `transcript.md`.  The derived files should sit beside those packet files as `out/<run>/merits-graph.json`, `out/<run>/merits-graph.mmd`, and, when rendered for inspection, `out/<run>/merits-graph.png`.
 
 This placement follows from the graph's identity as a property of one run rather than the static example inputs.  A regenerated run can change the filings, the vote split, or the decisive claims.  Storing the graph under `examples/` makes it look like source material for the case rather than derived analysis of one packet.

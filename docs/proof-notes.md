@@ -4,13 +4,7 @@ This note records the maintained proof trees and their operational boundaries.  
 
 ## Current proof surfaces
 
-| Procedure | Proof files | Theorem or lemma declarations | Lines |
-| --- | ---: | ---: | ---: |
-| ARB | 39 | 721 | 22,858 |
-| AARD | 15 | 209 | 6,093 |
-| ADC | 71 | 613 | 10,888 |
-
-The maintained roots contain no `sorry`, `axiom`, or `unsafe` declaration.  ARB has the broadest theorem surface:
+The generated [ARB proof statistics](../arb/docs/proofstats.md), [AARD proof statistics](../arbd/docs/proofstats.md), and [ADC proof statistics](../adc/docs/proofstats.md) count each procedure's proof files, declarations, and lines.  The maintained roots contain no `sorry`, `axiom`, or `unsafe` declaration.  ARB has the broadest theorem surface:
 
 | Area | Anchor theorem or file | Status |
 | --- | --- | --- |
@@ -26,7 +20,7 @@ The maintained roots contain no `sorry`, `axiom`, or `unsafe` declaration.  ARB 
 | Replay certificates | `checkReplayCertificate_terminal_facts` | Accepted terminal replay certificates expose exact replay, exact opportunity authority, filing-time evidence chronology, reachability, record integrity, a fixed initial evidence catalog, bounded length, decision-summary replay, and closed or failed terminal facts. |
 | Failure resilience | `step_fail_opportunity_same_round_resilience` | Same-round opportunity failure preserves stored council votes and does not create a substantive result once no substantive outcome remains viable. |
 | Decision rule | `DecisionRuleFacts`, `DecisionRuleCharacterization` | The executable threshold rule has permutation invariance, neutrality, quota monotonicity, and a count-level characterization. |
-| Due process | `reachable_status_closed_merits_complete`, certificate due-process facts | Closed cases and accepted closed certificates carry the ordered mandatory merits filings and filing-count facts. |
+| Due process | `reachable_closed_merits_complete`, certificate due-process facts | Closed cases and accepted closed certificates carry the ordered mandatory merits filings and filing-count facts. |
 
 ## Certificate Work
 

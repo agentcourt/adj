@@ -14,8 +14,8 @@ Core Lean supplies the tactics used by the maintained ADC proofs.  The mathlib a
 | [The simplifier](https://lean-lang.org/doc/reference/latest/The-Simplifier/) | Authoritative | How `simp` works, rewrite rule orientation, simp attributes, congruence, and tracing. |
 | [Conversion tactics](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Targeted-Rewriting-with--conv/) | Authoritative | `conv` mode and localized rewriting. |
 | [Custom tactics](https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Custom-Tactics/) | Authoritative | Syntax extensions, tactic elaborators, and tactic implementation patterns. |
-| [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_in_lean4/) | Supporting | The best pedagogical path through term proofs, tactic proofs, induction, rewriting, simplification, and structured proofs. |
-| [Metaprogramming in Lean 4](https://leanprover-community.github.io/lean4-metaprogramming-book/) | Supporting | The right guide when you move from using tactics to building tactics. |
+| [Theorem Proving in Lean 4](https://lean-lang.org/theorem_proving_in_lean4/) | Supporting | A tutorial on term proofs, tactic proofs, induction, rewriting, simplification, and structured proofs. |
+| [Metaprogramming in Lean 4](https://leanprover-community.github.io/lean4-metaprogramming-book/) | Supporting | Writing tactics and other metaprograms. |
 | [mathlib docs index](https://leanprover-community.github.io/mathlib4_docs/) | Authoritative for mathlib | Searchable declarations, docstrings, and import paths for mathlib tactics and lemmas. |
 | [mathlib package page](https://reservoir.lean-lang.org/@leanprover-community/mathlib) | Authoritative for packaging | Current package metadata, dependency instructions, and source entry points. |
 | [Reservoir](https://reservoir.lean-lang.org/) | Authoritative for packages | Package registry for Lean libraries and tactics not currently in this repository. |
@@ -27,7 +27,7 @@ The tables below include both core and optional tactics.  Core examples include 
 
 ## First principles
 
-Lean proofs are terms.  Tactic mode is a term construction language with proof-state feedback.  The most important practical consequence is that the best proof is not the cleverest tactic script.  It is the script that leaves behind the clearest term, uses the smallest amount of automation consistent with robustness, and makes later refactors cheap.
+Lean proofs are terms, and tactic mode constructs a term with proof-state feedback.  Prefer the script that leaves the clearest term, uses the least automation that still survives changes to the definitions, and keeps later refactors cheap.
 
 The fastest route through a proof usually has four stages: normalize the goal, expose the structure, solve the routine arithmetic or rewriting, and close the remaining conceptual gap with a short local lemma.  When a tactic script becomes opaque, step back and rewrite the theorem statement or add a named helper lemma.
 
@@ -55,7 +55,7 @@ The fastest route through a proof usually has four stages: normalize the goal, e
 | Tactic or construct | Use | Notes |
 | --- | --- | --- |
 | `by` | Start tactic mode | The proof term is synthesized from the script. |
-| `case` | Focus a named goal after `cases` or `induction` | Use it aggressively.  It keeps branch structure explicit. |
+| `case` | Focus a named goal after `cases` or `induction` | Keeps branch structure explicit. |
 | `next` | Start the next branch in term-style tactic blocks | Useful in `match`-like tactic structure. |
 | `all_goals` | Run the same script on all goals | Safe when the subgoals are truly uniform. |
 | `first \| ...` | Try alternatives in order | Good for small fallback trees. |
@@ -69,13 +69,13 @@ The fastest route through a proof usually has four stages: normalize the goal, e
 
 | Tactic | Use | Notes |
 | --- | --- | --- |
-| `intro`, `intros` | Introduce hypotheses and binders | Use `intro h` when names matter. |
+| `intro`, `intros` | Introduce hypotheses and binders | Use `intro h` to name the hypothesis. |
 | `rintro` | Intro plus immediate pattern matching | Usually the best start for conjunctions, existentials, and inductive hypotheses. |
 | `have` | Create a local lemma or intermediate fact | Prefer this to repeating a hard subproof inline. |
 | `let` | Introduce a local definition | Use when a term is repeated structurally, not propositionally. |
-| `suffices` | Replace the goal with a cleaner subgoal | Excellent when the current target is not in the right shape. |
+| `suffices` | Replace the goal with a cleaner subgoal | Use when the current target has the wrong shape. |
 | `show` | Replace the target with a definitionally equal target | Good for clarifying intent before automation. |
-| `change` | Force a new target shape by definitional equality | One of the most useful and underused tactics. |
+| `change` | Force a new target shape by definitional equality | Makes the intended goal shape explicit. |
 | `specialize` | Apply a hypothesis to arguments | Good when Lean does not infer the intended instantiation cleanly. |
 | `generalize` | Replace a subterm with a named variable | Useful before induction or when you need an invariant. |
 | `revert` | Move hypotheses back into the goal | Often the right move before induction. |
@@ -92,7 +92,7 @@ The fastest route through a proof usually has four stages: normalize the goal, e
 | Disjunction | `left`, `right`, `constructor` | Prefer explicit branch choice. |
 | Existential | `use`, `refine ⟨w, _⟩` | `use` is often the clearest. |
 | Equality of constructors | `rfl`, `constructor`, `cases` | Lean's definitional equality often does more than expected. |
-| Sigma, tuple, or record decomposition | `cases`, `rcases`, `obtain` | `rcases h with ⟨a, b, h₁, h₂⟩` is the normal workhorse. |
+| Sigma, tuple, or record decomposition | `cases`, `rcases`, `obtain` | `rcases h with ⟨a, b, h₁, h₂⟩` is the usual form. |
 | Induction on naturals or inductives | `induction`, `cases`, `case` | Revert dependent hypotheses first if the induction hypothesis is too weak. |
 | Functional extensionality | `funext`, `ext` | `ext` is usually the better first move for structures and maps. |
 | Chain of equalities or inequalities | `calc` | Use `calc` when a proof is primarily a readable algebraic or order chain. |
@@ -142,7 +142,7 @@ The most important `simp` technique is curation.  Add `[simp]` only to lemmas th
 | `rfl` | Close a goal by reflexivity after reduction | Always try this first on definitional equalities. |
 | `congr` | Reduce an equality goal to equality of parts | Good for structured terms. |
 | `congr!` | Stronger congruence with additional simplification | Useful, but inspect the resulting goals. |
-| `gcongr` | Monotone congruence for inequalities and order goals | One of mathlib's best higher-level tactics. |
+| `gcongr` | Monotone congruence for inequalities and order goals | Reduces an order goal to goals about its components. |
 | `apply_fun` | Apply a function to both sides of an equality | Good when an injective or monotone map is the right bridge. |
 | `funext` | Prove equality of functions pointwise | Standard functional extensionality. |
 | `ext` | Apply extensionality lemmas for structures, sets, maps, and more | Often the shortest route to equality of complex objects. |
@@ -185,7 +185,7 @@ When induction feels painful, the first suspect is the theorem statement.  Gener
 | `qify`, `rify` | Move arithmetic into rationals or reals | Useful when field tactics expect those domains | These are preprocessing steps, not finishers. |
 | `bound` | Bound expressions using order facts | Useful for inequality proofs with monotonic structure | Needs a useful library of monotonicity lemmas. |
 
-For Collatz-style proofs, the usual arithmetic stack is `rw` or `simp` to expose the branch, `ring_nf` for explicit formulas, and `omega` or `linarith` for the remaining inequalities.  That is often better than reaching for one giant automation step.
+For arithmetic with case splits, expose each branch with `rw` or `simp` and close the remaining linear goals with `omega`.  This sequence is easier to repair than one large automation call.
 
 ## Search and automation
 
@@ -200,18 +200,18 @@ For Collatz-style proofs, the usual arithmetic stack is `rw` or `simp` to expose
 | `tauto`, `itauto` | Propositional and intuitionistic propositional reasoning | Use when the problem is logical, not algebraic. |
 | `hint` | Ask for tactic suggestions | Good for exploration. |
 
-Automation is only good when the goal is already shaped correctly.  If `aesop` or `grind` stalls, the right response is usually to rewrite or split the goal, not to pile on more automation.
+Automation works when the goal already has the right shape.  If `aesop` or `grind` stalls, rewrite or split the goal before adding automation.
 
 ## `conv` and targeted rewriting
 
-`conv` is the right tool when you want to rewrite one part of an expression and leave the rest untouched.  It shines under binders, inside nested algebraic expressions, and in places where `rw` would pick the wrong occurrence.
+`conv` rewrites one part of an expression and leaves the rest unchanged.  Use it under binders, inside nested expressions, and where `rw` would rewrite the wrong occurrence.
 
 Typical patterns:
 
 ```lean
 conv =>
   lhs
-  simp [Collatz.step]
+  simp [f]
 ```
 
 ```lean
@@ -238,11 +238,11 @@ Use `conv` when you are saying, "the proof is obvious once this exact subterm is
 | `try_this` | Accept machine-suggested replacements | Good for simplifying scripts after experimentation. |
 | `recover` | Explore proof repair around failing steps | Useful during refactors. |
 | `haveI` | Install local instances | Essential when typeclass search needs a local hint. |
-| `set_option trace.Meta.Tactic.simp.rewrite true` | Trace simp rewrites | One of the most useful debugging traces. |
+| `set_option trace.Meta.Tactic.simp.rewrite true` | Trace simp rewrites | Shows each rewrite that `simp` performs. |
 | `set_option diagnostics true` | See elaboration diagnostics | Good for instance search and elaboration issues. |
 | `min_imports` | Find a smaller import surface | Use after the proof is stable. |
 
-Good proof engineering habits matter more than any one tactic.  Normalize early.  Name nontrivial local lemmas.  Avoid brittle occurrence-specific rewrites when a lemma can encode the normalization cleanly.  Prefer a short custom simp lemma over a long pile of repeated rewrites.
+Normalize early.  Name nontrivial local lemmas.  Avoid brittle occurrence-specific rewrites when a lemma can encode the normalization cleanly.  Prefer a short custom simp lemma over a long pile of repeated rewrites.
 
 ## Custom tactics and metaprogramming
 
@@ -278,9 +278,9 @@ These optional mathlib modules group tactics by their use.  They require adding 
 | Logic and finite structure | `Tauto`, `ITauto`, `Finiteness`, `FinCases`, `CasesM`, `MkIffOfInductiveProp`, `Subsingleton` | Propositional, inductive, and finite combinatorial goals. |
 | Domain-specific families | `CategoryTheory/*`, `Continuity`, `Measurability`, `Monotonicity`, `FunProp`, `ContinuousFunctionalCalculus` | Specialist tactics for specific mathematical areas. |
 
-The right way to learn a family is to read its docstring, then inspect two or three proofs that use it well.  mathlib's docs index is the fastest entry point.
+Learn a family from its docstrings and from proofs that use it.  The mathlib docs index provides the docstrings and source links.
 
-## Optional Packages
+## Optional packages
 
 Adding mathlib, Aesop, Duper, or another external library changes ADC's dependencies.  Such a change requires approval and compatibility with the configured Lean version.
 
@@ -301,16 +301,16 @@ Rules for evaluating external tactic packages:
 
 ## Core Lean tactic catalog
 
-The following table groups the core tactic modules available in this toolchain.  Some are user-facing tactics.  Some are support modules behind the user-facing surface.  The point of this catalog is to show the whole proving surface, not to recommend every entry equally.
+This table groups the modules under `src/lean/Lean/Elab/Tactic` in the Lean 4.36.0 toolchain.  The groups mix user-facing tactics with support modules.  `Induction` implements both `cases` and `induction`.
 
 | Group | Core modules |
 | --- | --- |
-| Basic proof mode and control | `Basic`, `BuiltinTactic`, `Calc`, `Do`, `Lets`, `Repeat`, `Try`, `Show`, `ShowTerm`, `Doc`, `Config` |
-| Rewriting and simplification | `Rewrite`, `Rewrites`, `Simp`, `Simpa`, `SimpArith`, `Simproc`, `Conv`, `Cbv`, `Change`, `Delta`, `Unfold`, `NormCast`, `BoolToPropSimps` |
-| Structure and elimination | `RCases`, `Cases`, `Induction`, `Injection`, `Split`, `Match`, `Generalize`, `RenameInaccessibles` |
-| Search and automation | `LibrarySearch`, `SolveByElim`, `Grind`, `Omega`, `BVDecide`, `Decide`, `Monotonicity`, `FalseOrByContra` |
-| Equality and extensionality | `Congr`, `Rfl`, `Symm`, `Ext`, `AsAuxLemma` |
-| Debugging and guards | `Guard`, `ExposeNames`, `Meta`, `TreeTacAttr` |
+| Basic proof mode and control | `Basic`, `BuiltinTactic`, `Calc`, `Classical`, `Config`, `Do`, `Doc`, `ElabTerm`, `Lets`, `Location`, `Repeat`, `Show`, `ShowTerm`, `Try` |
+| Rewriting and simplification | `BoolToPropSimps`, `Cbv`, `CbvSimproc`, `Change`, `Conv`, `Delta`, `NormCast`, `Rewrite`, `Rewrites`, `Rwa`, `Simp`, `Simpa`, `SimpArith`, `SimpTrace`, `Simproc`, `Unfold` |
+| Structure and elimination | `Generalize`, `Impossible`, `Induction`, `Injection`, `Match`, `RCases`, `RenameInaccessibles`, `Split` |
+| Search and automation | `AutoTry`, `BVDecide`, `Decide`, `FalseOrByContra`, `Grind`, `LibrarySearch`, `Monotonicity`, `Omega`, `SolveByElim`, `VCGen` |
+| Equality and extensionality | `AsAuxLemma`, `Congr`, `Ext`, `Rfl`, `Symm` |
+| Debugging and guards | `DiscrTreeKey`, `ExposeNames`, `Guard`, `Meta`, `TreeTacAttr` |
 
 ## mathlib tactic catalog
 
@@ -325,7 +325,7 @@ This catalog lists optional mathlib tactics by function.  Their availability dep
 | Logic and finite structure | `CasesM`, `Constructor`, `Ext`, `FinCases`, `Finiteness`, `ITauto`, `MkIffOfInductiveProp`, `Subsingleton`, `TFAE`, `Tauto` |
 | Domain and specialist families | `CategoryTheory/*`, `Continuity`, `ContinuousFunctionalCalculus`, `FunProp/*`, `Measurability`, `Monotonicity/*`, `Order/*`, `Widget/*` |
 
-## Techniques that matter more than tactic names
+## General techniques
 
 | Technique | What it looks like in practice |
 | --- | --- |
@@ -338,9 +338,9 @@ This catalog lists optional mathlib tactics by function.  Their availability dep
 | Use `conv` for one subterm, not the whole goal | Targeted rewriting is what `conv` is for. |
 | Trim imports after the proof stabilizes | Use `min_imports` or local inspection to reduce the future compile and maintenance cost. |
 
-## A short proving playbook
+## Proving order
 
-When a new goal appears, work in this order.
+Work on a new goal in this order.
 
 1. Read the target and context without touching tactics yet.
 2. Decide whether the proof is structural, rewriting-based, arithmetic, extensional, or search-driven.
@@ -348,5 +348,3 @@ When a new goal appears, work in this order.
 4. If arithmetic remains, choose the narrowest solver that fits: `norm_num`, `omega`, `linarith`, `ring_nf`, `field_simp`, or `positivity`.
 5. If a local abstraction repeats, stop and prove a helper lemma.
 6. Only then reach for `aesop`, `grind`, or package-level automation.
-
-If you follow that order, most Lean proofs become short, local, and repairable.  If you skip it, tactic scripts often become long, global, and fragile.

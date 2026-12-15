@@ -2,16 +2,16 @@
 
 Quick, ARB, ARBD, and ADC select council or juror model configurations from a JSONL pool.  One shared executor sends those requests to OpenAI, Anthropic, Google, xAI, DeepSeek, Hugging Face Inference Providers, or OpenRouter.  The endpoint named in each pool record determines the provider and credential.  The executor does not change endpoints after selection.
 
-Simple has a separate direct-model interface.  It continues to accept `openai://MODEL` and `openrouter://MODEL` because its optional web search uses those providers' Responses APIs.
+Simple has a separate direct-model interface.  It accepts `openai://MODEL` and `openrouter://MODEL` because its optional web search uses those providers' Responses APIs.
 
 ## Pool Records and Selection
 
 Each nonblank pool line contains one request specification.  The `model` value omits the endpoint prefix because `endpoint` is a separate field.
 
 ```jsonl
-{"endpoint":"openai","model":"gpt-5.6-luna","request":{"reasoning_effort":"high","max_output_tokens":4096},"persona":"generic.md"}
-{"endpoint":"anthropic","model":"claude-sonnet-5","request":{"reasoning_effort":"high","max_output_tokens":4096},"persona":"generic.md"}
-{"endpoint":"google","model":"gemini-3.5-flash","request":{"reasoning_effort":"high","max_output_tokens":4096},"persona":"generic.md"}
+{"endpoint":"openai","model":"gpt-5.6-luna","request":{"reasoning_effort":"low","max_output_tokens":4096},"persona":{"id":"generic","path":"personas/generic.md"}}
+{"endpoint":"anthropic","model":"claude-sonnet-5","request":{"reasoning_effort":"low","max_output_tokens":4096},"persona":{"id":"generic","path":"personas/generic.md"}}
+{"endpoint":"google","model":"gemini-3.5-flash","request":{"reasoning_effort":"low","max_output_tokens":4096},"persona":{"id":"generic","path":"personas/generic.md"}}
 ```
 
 | Field | Meaning |
@@ -19,19 +19,17 @@ Each nonblank pool line contains one request specification.  The `model` value o
 | `endpoint` | Registered endpoint name.  Required unless the record sets `openrouter_model_id`. |
 | `model` | Model identifier sent to that endpoint.  Required unless the record sets `openrouter_model_id`. |
 | `openrouter_model_id` | OpenRouter model identifier.  It sets `endpoint` to `openrouter` when `endpoint` is absent and supplies `model` when `model` is absent.  The default pool uses this form. |
-| `persona` | Persona file resolved from the pool directory and then from the shared common tree.  Required by the procedure pool loaders. |
+| `persona` | Persona file path, given as a string or as the `path` of an object.  The loader resolves it from the pool directory and then from the shared common tree, so the value `personas/generic.md` in a pool under `common/data/personas/` selects `common/etc/personas/generic.md`.  Required by the procedure pool loaders. |
 | `request` | Optional `temperature`, `top_p`, `max_tokens`, `max_output_tokens`, `max_tool_calls`, and `reasoning_effort` values. |
 | `provider` | Optional OpenRouter routing constraints.  Other endpoints reject this field. |
 | `headers` | Optional request headers for an OpenAI-compatible endpoint.  The executor rejects authorization and host headers.  Native Anthropic, Google, and DeepSeek requests reject all custom headers. |
-| `variant_metadata` | Optional route, quantization, compatibility, price, and inventory metadata retained with the selected configuration. |
+| `variant_metadata` | Optional route, quantization, compatibility, input-modality, price, and inventory metadata retained with the selected configuration.  The loader also reads these fields from a `variant` object, which the default pool uses. |
 
 The pool may contain the same configuration more than once, and one configuration may occupy more than one seat.  For each seat, the selector chooses an eligible endpoint with the fewest assigned seats, then a configuration for that endpoint with the fewest assigned seats.  It uses cryptographic randomness to break ties.  This ordering balances endpoints before models while preserving variation among equivalent choices.
 
 The default `common/data/personas/pool.jsonl` contains the generated OpenRouter pool.  The optional `common/data/personas/direct-lab-pool.jsonl` contains `openai://gpt-5.6-luna`, `anthropic://claude-sonnet-5`, and `google://gemini-3.5-flash` configurations that completed Quick's availability and vote requests through the named lab services.  Select either file through the procedure's pool option.
 
-Quick and ARB run a bounded availability request before accepting a configuration.  ARBD does the same in direct mode.  ADC runs a `submit_juror_vote` request through the selected configuration before assigning an automatically generated candidate juror.  A failed configuration becomes ineligible.  A missing endpoint credential makes every configuration for that endpoint ineligible.  A configuration that passed an earlier availability request may occupy another seat without a repeated check.  A rejection ends selection when it leaves too few endpoints to meet the configured minimum.  Quick, ARB, and ARBD fail before participant work begins when they cannot fill the requested council.  ADC fails the candidate-assignment action when it cannot select an available configuration.
-
-ARBD's Council API mode selects the roster without making provider requests because the external council clients own those requests.  The complete local runner checks the credentials for the selected endpoints before it starts its Pi council agents.  It records each model request when deliberation begins.
+Quick, ARB, and ARBD run a bounded availability request before accepting a configuration.  ARB and ARBD run it in the core process with either council backend, so the core needs the selected endpoints' credentials even when Pi agents cast the votes.  ADC runs a `submit_juror_vote` request through the selected configuration before assigning an automatically generated candidate juror.  A failed configuration becomes ineligible.  A missing endpoint credential makes every configuration for that endpoint ineligible.  A configuration that passed an earlier availability request may occupy another seat without a repeated check.  A rejection ends selection when it leaves too few endpoints to meet the configured minimum.  Quick, ARB, and ARBD fail before participant work begins when they cannot fill the requested council.  ADC fails the candidate-assignment action when it cannot select an available configuration.
 
 The core commands and complete local-run commands accept these flags:
 
@@ -101,9 +99,9 @@ Quick, ARB, ARBD, and jury ADC load every source declared in `common.provider_cr
 
 Every council and juror request uses function tools for its structured submission.  The executor converts the shared tool definitions, message content, continuation state, response text, tool calls, usage, and provider errors into one internal representation.
 
-The OpenAI, Hugging Face, OpenRouter, and xAI clients send the request through their Responses-compatible APIs.  Their supported reasoning values, content types, and request parameters depend on the selected service and model.  The executor forwards configured `temperature`, `top_p`, output-token limits, `max_tool_calls`, reasoning effort, and ordinary custom headers.  Only OpenRouter accepts the request specification's `provider` routing object.  For an OpenRouter tool exchange, the executor retains the response input and output, sends the full history with the next tool result, and omits `previous_response_id`.  OpenRouter's [Go agent implementation](https://github.com/OpenRouterTeam/go-agent/blob/main/model_result.go) uses the same stateless continuation because the live Responses API rejects a non-null `previous_response_id` on such requests.
+The OpenAI, Hugging Face, OpenRouter, and xAI clients send the request through their Responses-compatible APIs.  Their supported reasoning values, content types, and request parameters depend on the selected service and model.  The executor forwards configured `temperature`, `top_p`, output-token limits, `max_tool_calls`, reasoning effort, and ordinary custom headers.  Only OpenRouter accepts the request specification's `provider` routing object.
 
-OpenRouter's [stateless Responses API](https://openrouter.ai/docs/api_reference/responses/basic-usage) requires the complete conversation on each request and rejects `previous_response_id`.  The client retains the input and complete provider output for each response, including reasoning data and function calls, and appends the next input before sending a continuation.  Other Responses endpoints continue to receive the previous response identifier.
+OpenRouter's [stateless Responses API](https://openrouter.ai/docs/api_reference/responses/basic-usage) requires the complete conversation on each request and rejects `previous_response_id`.  The client retains the input and complete provider output for each response, including reasoning data and function calls, and appends the next input before sending a continuation.  OpenRouter's [Go agent implementation](https://github.com/OpenRouterTeam/go-agent/blob/main/model_result.go) uses the same stateless continuation.  Other Responses endpoints receive the previous response identifier.
 
 The native adapters apply these rules:
 
@@ -123,9 +121,9 @@ Quick calls the executor in the Quick process.  `aar case` and `aard case` call 
 
 The complete local runners `aar-run`, `aard-run`, and `adc-run`, including their use through `adjudicate`, start Pi agents for council or juror opportunities.  The local runner keeps the shared executor and exposes a loopback OpenAI Chat Completions interface that Pi can call.  Each opportunity receives a fresh random model alias and bearer token bound to one upstream request specification.  Pi receives neither the upstream model name nor its credential.  The server accepts streamed and non-streamed Pi requests and preserves append-only continuation history.  It rejects a non-null `tool_choice` field because it cannot enforce that field through every upstream endpoint.  The local runner revokes the opportunity token when its Pi process exits.
 
-When checking returned history, the server treats omitted, null, empty, and whitespace-only assistant content as equivalent for messages containing tool calls.  It compares parsed tool arguments because Pi serializes them again between requests.  When the provider's original argument string is malformed JSON, the comparison accepts Pi's parsed argument object while checking the remaining message fields, including tool names and call identifiers.  Continued provider requests retain the original provider response.  These comparison rules do not replace its arguments with Pi's parsed copy.
+Each Pi council or juror container runs on an isolated rootless-Podman `pasta` network (`internal/pinet`).  The network forwards only the case MCP port and the model server port to the host's loopback interface, and the container has no other network access.  The launcher declares image input in the agent's Pi model configuration when the pool record's `input_modalities` metadata lists `image` (`internal/pimodel`).  Pi treats any other model as text-only and replaces images in read results with text.
 
-Pi parses tool arguments and serializes them again when it repeats the conversation.  The gateway compares the decoded argument values, accepting differences in JSON formatting and object-key order while rejecting changes to arguments or call identifiers.
+When checking returned history, the server treats omitted, null, empty, and whitespace-only assistant content as equivalent for messages containing tool calls.  Pi parses tool arguments and serializes them again when it repeats the conversation, so the server compares decoded argument values.  It accepts differences in JSON formatting and object-key order and rejects changes to arguments, tool names, or call identifiers.  When the provider's original argument string is malformed JSON, the comparison accepts Pi's parsed argument object.  Continued provider requests carry the original provider response, including its argument strings, instead of Pi's parsed copy.
 
 The local runner writes every Pi-to-provider request to JSONL:
 

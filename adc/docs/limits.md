@@ -116,8 +116,8 @@ The Go [runtime limits](../runtime/runner/runtime_limits.go) apply to model and 
 | `max_response_bytes` | 131072 | `--max-response-bytes` |
 | `invalid_attempt_limit` | 3 | `--invalid-attempt-limit` |
 
-`adc case` records these four limits in `runtime.json`.  A juror's output-token limit comes from its pool record.  The direct runtime sends the record's request settings unchanged, and `adc-run` gives a Pi juror the record's limit or 16384 when the record sets none.
+`adc case` and `adc scenario` record these four limits in `runtime.json`.  A juror's output-token limit comes from its pool record.  The direct runtime sends the record's request settings unchanged, and `adc-run` gives a Pi juror the record's limit or 16384 when the record sets none.
 
-An invalid participant decision consumes an invalid attempt.  Exhaustion ends an external juror's turn under the [juror-failure rules](juries.md).  Other participant failures return an error to the case loop.  The current opportunity reports its permitted actions, deadline, attempt allowance, and support budget.  Lawyers plan investigation and filing within those values.
+An invalid participant decision consumes an invalid attempt.  Exhaustion ends an external juror's turn under the [juror-failure rules](juries.md#juror-failure).  Exhaustion by any other role, including a direct-mode juror, returns an error to the case loop and ends the run.  The current opportunity reports its permitted actions, deadline, attempt allowance, and support budget.  Lawyers plan investigation and filing within those values.
 
 Generated scenarios set `loop_policy.max_turns` to 500 and `max_steps_per_turn` to 5.  Reaching the turn limit before the configured stopping condition ends the run with an error.  A supplied scenario can set its own loop limits.  These counts are separate from the per-turn timeouts.

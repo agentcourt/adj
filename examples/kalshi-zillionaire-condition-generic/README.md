@@ -1,4 +1,4 @@
-# kalshi-zillionaire-condition-generic
+# Kalshi Zillionaire condition, generic variant
 
 This is a Kalshi Zillionaire mentions-market arbitration packet.
 
@@ -24,4 +24,4 @@ Rules artifacts:
 - `source-captures/kalshi-series-KXBERNIEMENTION.json`
 
 Closed-record suitability:
-The packet now contains the official Kalshi market/API record and the referenced MENTION.pdf rule text. It remains conditional on the utterance: the proposition assumes Sanders said “multi-zillionaire,” because no official transcript/video excerpt has been preserved here.
+The packet contains the official Kalshi market/API record and the referenced MENTION.pdf rule text.  It contains no official transcript, video, or audio excerpt showing what Sanders said.  The directory has no `complaint.md`, and `aar complain --situation situation.md --out FILE` writes one from the proposition.

@@ -6,7 +6,7 @@ The five procedures resolve model-facing instructions and tool descriptions thro
 
 | Procedure | Core command | Standalone MCP command |
 | --- | --- | --- |
-| Simple | `simple` | — |
+| Simple | `simple` | None |
 | Quick | `quick` | `quick-mcp` |
 | AAR | `aar` | `aar-mcp` |
 | AARD | `aard` | `aard-mcp` |
@@ -80,7 +80,7 @@ The `auto_lawyers` setting accepts `both`, `plaintiff`, `defendant`, or `none` a
 
 ## Core catalogs
 
-The following tables list every Simple and Quick core entry.  Paths are relative to the procedure directory supplied through `--prompt-dir`, and the conventional path prepends `prompts/simple/` or `prompts/quick/`.  The core catalogs contain six Simple entries, 23 Quick entries, 45 AAR entries, 45 AARD entries, and 215 ADC entries.  A dash in either table means that the entry accepts no replacement token.
+The following tables list every Simple and Quick core entry.  Paths are relative to the procedure directory supplied through `--prompt-dir`, and the conventional path prepends `prompts/simple/` or `prompts/quick/`.  The core catalogs contain six Simple entries, 23 Quick entries, 45 AAR entries, 45 AARD entries, and 215 ADC entries.
 
 | Simple ID | Relative path | Available tokens |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ The following tables list every Simple and Quick core entry.  Paths are relative
 | `search.disabled` | `search/off.md` | `{{EVIDENCE_STANDARD}}` |
 | `case` | `case.md` | `{{PROPOSITION}}`, `{{EVIDENCE_STANDARD}}` |
 | `document` | `document.md` | `{{DOCUMENT_PATH}}`, `{{MEDIA_TYPE}}`, `{{SIZE_BYTES}}`, `{{SHA256}}` |
-| `tool.decision` | `tools/decision.md` | — |
+| `tool.decision` | `tools/decision.md` | None |
 
 | Quick ID | Relative path | Available tokens |
 | --- | --- | --- |
@@ -104,18 +104,18 @@ The following tables list every Simple and Quick core entry.  Paths are relative
 | `council.preflight` | `council/preflight.md` | `{{MEMBER_ID}}`, `{{MODEL}}`, `{{PERSONA_FILE}}` |
 | `council.case` | `council/case.md` | `{{PROPOSITION}}`, `{{EVIDENCE_STANDARD}}`, `{{PROPONENT_ARGUMENT}}`, `{{OPPONENT_ARGUMENT}}` |
 | `council.document` | `council/document.md` | `{{DOCUMENT_PATH}}`, `{{MEDIA_TYPE}}`, `{{SIZE_BYTES}}`, `{{SHA256}}` |
-| `council.no_documents` | `council/no-documents.md` | — |
-| `council.submit` | `council/submit.md` | — |
+| `council.no_documents` | `council/no-documents.md` | None |
+| `council.submit` | `council/submit.md` | None |
 | `council.repair` | `council/repair.md` | `{{ERROR}}` |
-| `tool.submit_argument` | `tools/submit-argument.md` | — |
-| `tool.send_work_notes` | `tools/send-work-notes.md` | — |
-| `tool.get_case` | `tools/get-case.md` | — |
-| `tool.get_case_result` | `tools/get-case-result.md` | — |
-| `tool.list_evidence` | `tools/list-evidence.md` | — |
-| `tool.stat_evidence` | `tools/stat-evidence.md` | — |
-| `tool.read_evidence_range` | `tools/read-evidence-range.md` | — |
-| `tool.case_status` | `tools/case-status.md` | — |
-| `tool.council_vote` | `tools/council-vote.md` | — |
+| `tool.submit_argument` | `tools/submit-argument.md` | None |
+| `tool.send_work_notes` | `tools/send-work-notes.md` | None |
+| `tool.get_case` | `tools/get-case.md` | None |
+| `tool.get_case_result` | `tools/get-case-result.md` | None |
+| `tool.list_evidence` | `tools/list-evidence.md` | None |
+| `tool.stat_evidence` | `tools/stat-evidence.md` | None |
+| `tool.read_evidence_range` | `tools/read-evidence-range.md` | None |
+| `tool.case_status` | `tools/case-status.md` | None |
+| `tool.council_vote` | `tools/council-vote.md` | None |
 
 Simple enables provider-hosted search by default, renders `search.enabled` into `decision` through `{{WEB_SEARCH}}`, and removes the search tool while rendering `search.disabled` when `--web-search=false`.  Quick enables lawyer search by default and composes each lawyer prompt from the common, role, document, and selected search entries.  Quick uses `council.preflight` to test candidate availability and vote-tool compliance before the lawyer turns.  Its voting prompts remain separate and receive no search tool.
 
@@ -156,12 +156,12 @@ Every adapter uses the five wait entries shown below for all procedures.  AAR an
 | --- | --- | --- | --- |
 | Quick, AAR, AARD | `mcp.session.instructions` | `mcp/session.md` | `{{CASE_ID}}`, `{{ASSIGNMENT_TYPE}}`, `{{PRINCIPAL_ID}}` |
 | ADC | `mcp.session.instructions` | `mcp/session.md` | `{{CASE_ID}}`, `{{ASSIGNMENT_TYPE}}`, `{{ROLE_ID}}`, `{{PRINCIPAL_ID}}` |
-| All four | `mcp.wait.ready` | `mcp/wait/ready.md` | — |
-| All four | `mcp.wait.waiting` | `mcp/wait/waiting.md` | — |
-| All four | `mcp.wait.done` | `mcp/wait/done.md` | — |
-| All four | `mcp.wait.failed` | `mcp/wait/failed.md` | — |
-| AAR, AARD | `mcp.wait.member_failed` | `mcp/wait/member_failed.md` | — |
-| All four | `mcp.wait.error` | `mcp/wait/error.md` | — |
+| All four | `mcp.wait.ready` | `mcp/wait/ready.md` | None |
+| All four | `mcp.wait.waiting` | `mcp/wait/waiting.md` | None |
+| All four | `mcp.wait.done` | `mcp/wait/done.md` | None |
+| All four | `mcp.wait.failed` | `mcp/wait/failed.md` | None |
+| AAR, AARD | `mcp.wait.member_failed` | `mcp/wait/member_failed.md` | None |
+| All four | `mcp.wait.error` | `mcp/wait/error.md` | None |
 
 Each tool name in the next table defines one complete catalog entry.  Its ID is `mcp.tool.NAME`, its relative path is `mcp/tools/NAME.md`, and it accepts no replacement token.  The table lists every tool-description entry for each adapter, including names shared by several procedures.
 
@@ -176,7 +176,7 @@ An adapter validates its complete MCP subset when it starts.  Repeated `--prompt
 
 ### MCP capabilities
 
-Each MCP command has `keygen`, `issue`, and `serve` modes.  `keygen --signing-key-file PATH` creates a new private key file with mode `0600` and fails when the path exists.  `serve` requires the same `--signing-key-file PATH`, while `--api-bearer-token` remains available for authentication from the adapter to its case API.
+Each MCP command has `keygen`, `issue`, and `serve` modes.  `keygen --signing-key-file PATH` creates a new private key file with mode `0600` and fails when the path exists.  `serve` requires the same `--signing-key-file PATH`.  `quick-mcp serve` also requires `--caseapi-bearer-token-file PATH`, the owner-only file holding the token that the Quick core requires on its lawyer API.  `aar-mcp`, `aard-mcp`, and `adc-mcp` accept an optional `--api-bearer-token TOKEN` for their case APIs, which require none.
 
 `adc-mcp` also has an `import-file` mode that reads a participant's file and submits it through that participant's MCP assignment.  ADC's `participant.pi`, `participant.openclaw`, and `skill.openclaw` prompts describe its invocation and the return to the opportunity loop.  The [ADC manual](../adc/manual.md#legal-tools) documents command options, launcher-provided environment variables, and caller-owned participant setup.
 

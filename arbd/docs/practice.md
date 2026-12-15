@@ -31,7 +31,7 @@ A degree answer often depends on source quality, provenance, and method.  A usef
 
 Source preservation precedes citation.  A lawyer relying on outside material submits the source or a faithful extract through direct submission or chunked upload before offering its `evidence_id` in a filing.  This order is mandatory because Lean checks each offered identifier against the source state of the filing action.
 
-An extract or transformation should identify its admitted parent and describe the derivation method.  The parent digest comes from the runtime's verified record rather than participant input alone.  A technical report should state the extraction, comparison, measurement, or synthesis method without presenting private working material as source evidence.
+An extract or transformation should identify its admitted parent and describe the derivation method.  The parent digest comes from the runtime's verified record rather than participant input alone.  A technical report should state the extraction, comparison, measurement, or synthesis method without presenting private working material as source evidence.  Pi council members started by `aard-run` or `adjudicate` have no network access, and some council models cannot view images.  For a PDF, image, or web page that the council should examine, a lawyer also submits a plain text or Markdown version that names the original as its parent.
 
 ## Evidence Analysis
 

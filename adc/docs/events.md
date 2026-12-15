@@ -16,18 +16,14 @@ ADC writes structured case events to `events.ndjson` and the SQLite `events` tab
 
 ## Structured Events
 
-Action events pass through `persistActionEvent` in `runtime/runner/io.go`.  Each event records the run, turn, step, actor role, action type, payload, response, and timestamp.  The action family includes legal acts and record-access operations that the runtime elects to preserve.
+Action events pass through `persistActionEvent` in `runtime/runner/io.go`.  Each event records the run, turn, step, actor role, action type, payload, response, and timestamp.  The action family covers executed legal and procedural actions, passes, and record reads that run through the runtime's action executor, such as `get_case` and `list_case_files`.
 
 Agent events pass through `persistAgentEvent` in the same package.  The direct runtime records model-completion results, juror failure handling records `juror_failure` with the failure reason, and the Role API records `caseapi_error`.  The step index is the negative of the per-turn sequence, so `caseapi_error`, written with sequence 0, has step 0.
 
-Both event families use the same two sinks.  `appendEventLine` appends an object to `events.ndjson`, and `Store.AppendEvent` inserts a row into the SQLite table.  The duplicate representations support sequential review and database queries without changing event meaning.
+Both event families use the same two sinks.  `appendEventLine` appends an object to `events.ndjson`, and `Store.AppendEvent` inserts a row into the SQLite table.  The file serves sequential review, and the table serves database queries.
 
 ## Work Notes
 
 `send_work_notes` appends private notes to `work-notes.ndjson`.  A note contains the case, run, role, optional juror principal, opportunity, and complete note text.  Work notes never become a legal act or part of the case state.
 
 The notes can preserve plans, source searches, extraction steps, failed approaches, and turn summaries.  They support later evaluation of an external role's work.  A role must submit relevant evidence or argument through a permitted legal tool before the judge or jury can rely on it.
-
-## Review
-
-`run.json`, `digest.md`, and `transcript.md` provide the terminal outcome and written account.  `events.ndjson` or the SQLite `events` table provides the exact recorded sequence.  `work-notes.ndjson` supplies the private planning record when external roles submitted notes.

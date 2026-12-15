@@ -22,4 +22,4 @@ The aggregate summary reports accuracy, weighted accuracy, false-grant and false
 
 ## Limits
 
-The runner requires one Rule 60 opportunity for `motion_index` 0.  The fixture scope covers a single motion seeking grant or denial of relief.  The scorer's deterministic concept and reason checks depend on configured phrases and aliases, so per-row output identifies legally equivalent formulations that fall outside those forms.
+The runner requires one Rule 60 opportunity for `motion_index` 0.  The fixture scope covers a single motion seeking grant or denial of relief.  The scorer's deterministic concept and reason checks depend on configured phrases and aliases and can reject a legally equivalent formulation outside those forms.  The per-row `missing_required_concepts`, `present_prohibited_concepts`, and `matched_reason_tags` fields show which check rejected a row.

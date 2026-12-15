@@ -1,4 +1,4 @@
-# Zelenskyy suit condition — direct factual variant
+# Zelenskyy suit condition: direct factual variant
 
 This AgentCourt case tests the factual condition behind the Polymarket market, without asking whether Polymarket, UMA, or any oracle resolved the market correctly.
 
@@ -20,14 +20,12 @@ Polymarket page metadata reports the canonical URL as the first URL above.
 
 ## Input packet
 
-- `situation.md` — direct factual proposition.
-- `complaint.md` — checked-in copy of the proposition, matching `situation.md`.
-- `market-page.txt` — official Polymarket page/API text, metadata, identifiers, and final/dispute state.
-- `official-source-record.txt` — official or primary source evidence, including Polymarket captures, NATO photo metadata, and Ukrainian President page captures.
-- `official-ukrainian-pages.txt` — rendered Chrome captures and DOM text from official Ukrainian President pages.
-- `primary-evidence.txt` — primary factual evidence and image observation notes.
-- `secondary-reporting.txt` — credible reporting excerpts on the clothing and the dispute.
-- `unresolved-record-gaps.txt` — missing or incomplete records that should not be overclaimed.
-- `source-captures/` — raw captures and representative official image files.
-
-No arbitration runs have been started for this case.
+- `situation.md`: direct factual proposition.
+- `complaint.md`: checked-in copy of the proposition, matching `situation.md`.
+- `market-page.txt`: official Polymarket page/API text, metadata, identifiers, and final/dispute state.
+- `official-source-record.txt`: official or primary source evidence, including Polymarket captures, NATO photo metadata, and Ukrainian President page captures.
+- `official-ukrainian-pages.txt`: rendered Chrome captures and DOM text from official Ukrainian President pages.
+- `primary-evidence.txt`: primary factual evidence and image observation notes.
+- `secondary-reporting.txt`: credible reporting excerpts on the clothing and the dispute.
+- `unresolved-record-gaps.txt`: missing or incomplete records that should not be overclaimed.
+- `source-captures/`: raw captures and representative official image files.

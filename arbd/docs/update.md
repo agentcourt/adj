@@ -4,15 +4,15 @@
 
 AARD decides one quantitative question.  Plaintiff and defendant lawyers create an adversarial record through openings, arguments, rebuttal, surrebuttal, and closings.  Each eligible council member then submits one integer answer from 0 through 100 and a nonblank rationale.  The result preserves the complete map from `member_id` to answer.
 
-The implementation has four principal parts.  `engine/AARD/Core.lean` defines the state, policy, opportunities, transitions, initialization, and replay functions.  `engine/Main.lean` implements the JSON protocol and executable entry point.  `runtime/proceeding` owns one case, participant APIs, council execution, evidence custody, records, and certificate creation.  `runtime/lean` invokes the Lean executable with finite timeouts and translates its JSON responses.
+The implementation has four principal parts.  `engine/AARD/Core.lean` defines the state, policy, opportunities, transitions, and initialization, while `engine/Proofs/Replay.lean` defines the replay functions and `checkReplayCertificate`.  `engine/Main.lean` implements the JSON protocol and executable entry point.  `runtime/proceeding` owns one case, participant APIs, council execution, evidence custody, records, and certificate creation.  `runtime/lean` invokes the Lean executable with finite timeouts and translates its JSON responses.
 
-The AARD command and runtime have no dependency on `adjservices`.  The unified `adjudicate` command in this repository can start the AARD core, MCP adapter, automatic lawyers, and council processes for one complete case.
+`aard-run` and the unified `adjudicate` command each start the AARD core, MCP adapter, automatic lawyers, and Pi council processes for one complete case.  Pi council members run on an isolated Podman network that reaches only the case MCP port and the model gateway port.  The core runs with the `councilapi` backend in both commands.
 
 ## State and Authority
 
 The Lean state uses schema `v1`.  It contains the case, policy, immutable initial evidence catalog, and monotonically increasing `state_version`.  The case stores its identity, question, status, phase, council roster, filings, evidence references, reports, submitted evidence, deliberation round, council answers, and optional failure.
 
-Every state-changing action carries `OpportunityAuthority`: `opportunity_id`, `expected_state_version`, `role`, `phase`, and `member_id`.  Council opportunities require a member identifier; lawyer opportunities require an empty member identifier.  Lean reconstructs the expected authority from the source state and rejects a stale version, wrong opportunity, wrong role, wrong phase, wrong council member, or operation absent from the current opportunity.
+Every state-changing action carries `OpportunityAuthority`: `opportunity_id`, `expected_state_version`, `role`, `phase`, and `member_id`.  Council opportunities require a member identifier, and lawyer opportunities require an empty member identifier.  Lean reconstructs the expected authority from the source state and rejects a stale version, wrong opportunity, wrong role, wrong phase, wrong council member, or operation absent from the current opportunity.
 
 The Go runtime derives authority from the opportunity returned by Lean.  After an accepted step, Go requires a nonempty case state and an exact one-step increase in `state_version`.  It records the same authority and payload in the replay certificate.
 
@@ -56,7 +56,7 @@ The Go verifier checks recorded transitions and JSON state equality.  It does no
 
 AARD owns its prompt catalog in `runtime/proceeding`, with editable files under `prompts/arbd`.  `--prompt-file ID=PATH` replaces individual entries, and `--prompt-dir DIR` supplies a complete catalog.  Resolution then checks the working-directory convention and compiled fallback.  Token insertion uses validated literal replacement.
 
-The case process exposes the Lawyer API and Observer API.  The `councilapi` backend adds the Council API, while the default `direct` backend calls each selected council request specification.  External lawyers can use any harness through `aard-mcp`; `aard-run` and the unified `adjudicate` command can start OpenClaw, Pi, Codex, or Claude lawyers.
+The case process exposes the Lawyer API and Observer API.  The `councilapi` backend adds the Council API, while the default `direct` backend calls each selected council request specification.  External lawyers can use any harness through `aard-mcp`, and `aard-run` and the unified `adjudicate` command can start OpenClaw, Pi, Codex, or Claude lawyers.
 
 ## Durable Formats
 

@@ -26,4 +26,4 @@ The proof tree establishes the initialized procedure and case-frame invariants, 
 
 ## Procedure Independence
 
-The AARD directory contains its engine, runtime, core commands, MCP adapter, documentation, policy, and examples.  The repository's `runtime/localrun/arbd/` package provides the local participant launcher.  Shared packages in `common/` provide model, evidence, record, and persona functions.  The unified `adjudicate` command can run one complete AARD case without an external service repository.
+The AARD directory contains its engine, runtime, core commands, MCP adapter, documentation, policy, and examples.  The repository's `runtime/localrun/arbd/` package provides the local participant launcher used by `aard-run`.  Shared packages in `common/` provide model, evidence, record, and persona functions.  `aard-run` and the unified `adjudicate` command each run one complete AARD case.

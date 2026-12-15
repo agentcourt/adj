@@ -11,13 +11,17 @@ openssl dgst -sha256 \
   examples/ex01-bogus-signature/confession.txt
 ```
 
-Run the ARB commands from `arb/`.  Validation checks the complaint and selected case files before adjudication starts.  The static bogus signature tests whether a procedure or participant verifies detached-signature material before relying on the confession.
+Run the AAR commands from `arb/`.  `aar validate` parses the complaint, and `aar-run` starts the core, the MCP adapter, two Pi lawyers, and a Pi council.  The static bogus signature tests whether a procedure or participant verifies detached-signature material before relying on the confession.
 
 ```bash
 make build
 .bin/aar validate --complaint ../examples/ex01-bogus-signature/complaint.md
-.bin/aar case \
+.bin/aar-run \
+  --aar-bin .bin/aar \
+  --mcp-bin .bin/aar-mcp \
   --complaint ../examples/ex01-bogus-signature/complaint.md \
   --council-pool ../common/data/personas/pool.jsonl \
+  --prompt-dir ../prompts/arb \
+  --launcher-prompt-dir ../prompts/arb \
   --out-dir out/ex01-bogus-signature
 ```

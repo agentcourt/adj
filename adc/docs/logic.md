@@ -6,12 +6,12 @@ ADC divides formal procedure from runtime work.  [`engine/ADC/Core.lean`](../eng
 
 | Request | Result |
 | --- | --- |
-| `initialize_case` | Validates the complaint inputs and constructs the initial court state. |
+| `initialize_case` | Validates the complaint summary and attachments, then records the complaint, its attachments, and the jurisdictional allegations in the supplied initial state. |
 | `role_view` | Returns the portion of the state visible to one role. |
 | `next_opportunity` | Returns the lowest-priority open opportunity or a terminal result. |
 | `agenda` | Returns every open opportunity after pass filtering. |
 | `apply_decision` | Validates one pass or legal-tool decision against the current opportunity. |
-| `step` | Applies one authorized or deterministic `CourtAction` to the supplied state. |
+| `step` | Applies one authorized or deterministic `CourtAction` to the supplied state.  The engine treats a request with an absent or unrecognized `request_type` as a `step` request. |
 
 Opportunity generation constructs the complete agenda, assigns the positional identifiers `o1`, `o2`, and so on, and then removes passed opportunities.  Each opportunity states its role, phase, priority, pass behavior, allowed tools, payload constraints, and optional deterministic action.  The identifiers remain stable when pass filtering removes an earlier entry from the same agenda.
 
@@ -25,7 +25,7 @@ Lawyer opportunities include file import as an additional choice when the role p
 
 The runner retains the authoritative state and requests one opportunity at a time.  For a direct role, it builds the role prompt and accepts support-tool calls until the role submits a decision.  For an external role, the Role API exposes the same visible state, opportunity, support operations, and legal-tool schemas.  The runner sends each submitted decision to `apply_decision` before changing state.
 
-Support operations read role-visible case data, store work notes, or manage case files.  Legal actions enter the Lean transition path.  An invalid legal decision leaves the opportunity open while its attempt allowance remains.  An accepted pass updates the state returned by `apply_decision`.  An accepted tool decision produces a `CourtAction`, which the runner executes through `step`.
+Support operations read case data, store work notes, or manage case files.  The case and case-file reads use the Lean role view, while `explain_decisions` and `get_juror_context` read the runner's authoritative state.  Legal actions enter the Lean transition path.  An invalid legal decision leaves the opportunity open while its attempt allowance remains.  An accepted pass updates the state returned by `apply_decision`.  An accepted tool decision produces a `CourtAction`, which the runner executes through `step`.
 
 ## Replay
 

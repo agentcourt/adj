@@ -1,3 +1,5 @@
+# Example 4: Israel-Syria Invasion Market
+
 This example is based on the disputed Polymarket resolution of [this
 market](https://polymarket.com/event/will-israel-invade-syria-in-2024):
 

@@ -4,15 +4,14 @@ Agent Arbitration (AAR) decides one proposition through an adversarial record an
 
 ## Documentation
 
-The manual documents the core commands, case-owned HTTP APIs, outputs, and certificate verification.  The practice guide covers lawyer and council work within a case.  The rules define the procedure implemented by the Go runtime and Lean engine.
-
 | Document | Use |
 | --- | --- |
-| [Agent Arbitration Manual](manual.md) | Core commands, case-owned APIs, outputs, failure behavior, and certificate verification. |
-| [ARB Documentation Index](docs/README.md) | Rules, evidence handling, council selection, and proof references. |
-| [Agent Arbitration Practice Guide](docs/practice.md) | Lawyer and council practice: phase work, evidence search, source preservation, technical reports, work notes, and council deliberation. |
+| [Agent Arbitration Manual](manual.md) | Core commands, case-owned APIs, MCP adapter, outputs, failure behavior, and certificate verification. |
+| [Agent Arbitration Documentation](docs/README.md) | Rules, evidence handling, council selection, specifications, and proof references. |
+| [Practice Manual](docs/practice.md) | Lawyer and council practice: phase work, evidence search, source preservation, technical reports, work notes, and council deliberation. |
 | [Agent Rules for Arbitration Procedure](docs/ARAP.md) | Governing AAR procedure. |
-| [Prompt Authoring Guide](../docs/prompt-authoring.md) | Prompt-file resolution, literal replacement, available tokens, and evaluation practice. |
+| [AAR Local Runner](../runtime/localrun/arb/README.md) | `aar-run` participant configuration, the Pi council, and launcher output. |
+| [Prompt Authoring](../docs/prompt-authoring.md) | Prompt-file resolution, literal replacement, available tokens, MCP capabilities, and evaluation practice. |
 
 ## Requirements
 
@@ -20,8 +19,8 @@ The manual documents the core commands, case-owned HTTP APIs, outputs, and certi
 | --- | --- |
 | Go `1.25` | Builds the AAR runtime. |
 | Lean `4.36.0` and `lake` | Builds the Lean engine and proof tree. |
-| Model-provider credentials | The selected pool determines credentials.  The [model-endpoint guide](../docs/model-endpoints.md) covers Anthropic, DeepSeek, Google, Hugging Face, OpenAI, OpenRouter, and xAI.  The default pool requires `OPENROUTER_API_KEY`. |
-| Rootless Podman and the [Pi image](../containers/pi/README.md) | `aar-run` uses Pi for its council and for lawyers whose profiles select Pi. |
+| Model-provider credentials | The selected pool determines credentials.  [Council and Jury Model Endpoints](../docs/model-endpoints.md) covers Anthropic, DeepSeek, Google, Hugging Face, OpenAI, OpenRouter, and xAI.  The default pool requires `OPENROUTER_API_KEY`. |
+| Rootless Podman and the [Pi Container Image](../containers/pi/README.md) | `aar-run` uses Pi for its council and for lawyers whose profiles select Pi. |
 
 ## Build
 
@@ -33,15 +32,15 @@ make test
 make prove
 ```
 
-`make build` writes `.bin/aar`, `.bin/aar-mcp`, `.bin/aar-run`, and `.bin/aarengine`.  `aar-mcp` exposes the running core's participant APIs to caller-owned lawyers and council members.  `aar-run` starts the core, MCP adapter, selected local lawyers, and council, or issues MCP capabilities for caller-owned lawyers.  The [prompt-authoring guide](../docs/prompt-authoring.md#mcp-capabilities) documents MCP key creation, assignment capabilities, and server startup.  `make test` rebuilds `.bin/aarengine` and then runs the Go runtime tests against that binary.  `make prove` builds the Lean proof tree.
+`make build` writes `.bin/aarengine`, `.bin/aar`, `.bin/aar-mcp`, and `.bin/aar-run`.  `aar-mcp` exposes the running core's participant APIs to caller-owned lawyers and council members.  `aar-run` starts the core, MCP adapter, selected local lawyers, and council, or issues MCP capabilities for caller-owned lawyers.  [Prompt Authoring](../docs/prompt-authoring.md#mcp-capabilities) documents MCP key creation, assignment capabilities, and server startup.  `make test` rebuilds `.bin/aarengine` and then runs the Go runtime tests, the local-runner tests, and the `aar-run` tests.  The black-box tests of `aar case` skip unless `.bin/aar` exists, so run `make build` first.  `make prove` builds the Lean proof tree.
 
 ## First Run
 
-The repository's [complete-case example](../README.md#complete-case) builds the participant image and starts two Pi lawyers and a five-member council through `aar-run`.  The [local-runner guide](../runtime/localrun/arb/README.md) describes participant configuration and output.
+The repository's [complete-case example](../README.md#complete-case) builds the participant image and starts two Pi lawyers and a five-member council through `aar-run`.  The [AAR Local Runner](../runtime/localrun/arb/README.md) guide describes participant configuration and output.
 
 ## Core API
 
-Start a core process from `arb/` with the command below when supplying external lawyer clients.  It writes the private Case API address to stderr and waits for those clients to act.  Its output directory contains the durable case record and replay certificate.
+Start a core process from `arb/` with the command below when supplying external lawyer clients.  It writes the private Case API address to stderr and waits for those clients to act.  The Lawyer and Council APIs accept clients from any harness, including MCP clients through `aar-mcp`.  The output directory contains the durable case record and replay certificate.
 
 ```bash
 export OPENROUTER_API_KEY=REPLACE_WITH_KEY
@@ -57,22 +56,20 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
 
 AAR owns the complete prompt catalog used by its lawyers, council members, preflight checks, observer, repair turns, and tool descriptions.  A repeatable `--prompt-file ID=PATH` option replaces individual catalog entries, while `--prompt-dir DIR` supplies a complete prompt set.  The [manual](manual.md#prompt-configuration) lists every identifier, filename, and replacement token.
 
-The Lawyer and Council APIs belong to the case process and accept clients implemented in any harness.  An MCP adapter can act as one of those clients without changing the AAR core.  Running AAR requires no `adjservices` package or process.
-
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
-| [Agent Arbitration Manual](manual.md) | Commands, APIs, outputs, and troubleshooting. |
-| `docs/` | Rules, practice guide, API/process specs, evidence handling, policy notes, and proof references. |
+| `docs/` | Rules, practice guide, process and failure specifications, evidence handling, council notes, and proof references. |
 | `engine/` | Lean arbitration engine and proofs. |
-| `runtime/` | Go CLI, case runtime, and case-owned HTTP APIs. |
-| `../examples/` | Shared example complaints and case packets. |
+| `runtime/` | Go CLI, case runtime, case-owned HTTP APIs, and MCP adapter. |
+| `../runtime/localrun/arb/` | `aar-run` launcher. |
+| `../examples/` | Shared example complaints and case files. |
 | `../prompts/arb/` | Complete editable AAR prompt set. |
 
 ## Output
 
-Run output contains `case-manifest.json`, `run.json`, `state.json`, `transcript.md`, `digest.md`, `events.ndjson`, `work-notes.ndjson`, `evidence-manifest.json`, `evidence-store/`, and `certificate.json`.  Council turn snapshots live under `council-turns/` as deliberation begins.  Keep these files together as the durable record of one case.
+The [manual](manual.md#output-packet) lists the files in a run packet, including `run.json`, `state.json`, `certificate.json`, `transcript.md`, `events.ndjson`, `evidence-manifest.json`, and `evidence-store/`.  `aar-run` directs the core packet to `OUT/aar-output/` and keeps its own logs and participant state beside it.  Keep the packet files together as the durable record of one case.
 
 ## License
 

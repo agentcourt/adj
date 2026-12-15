@@ -2,7 +2,7 @@
 
 ## Scope
 
-This evaluation measures decisions produced for `decide_juror_for_cause_challenge` after a voir dire answer has been recorded.  Each fixture builds a jury-trial ADC state in the voir dire phase with one candidate, one answered exchange, and one pending challenge.  The runner obtains the judge opportunity, executes the opportunity, applies the ruling through Lean, and scores the decision and payload.
+This evaluation measures decisions produced for `decide_juror_for_cause_challenge` after a voir dire answer has been recorded.  Each fixture builds a jury-trial ADC state in the voir dire phase with one candidate, one answered exchange, and one pending challenge.  The runner obtains the judge opportunity, requests a model ruling, executes the accepted ruling through Lean, and scores the decision and payload.
 
 ## Fixture Coverage
 

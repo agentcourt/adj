@@ -2,7 +2,7 @@
 
 ## Purpose and Sources
 
-This guide teaches agent lawyers how to litigate in Agent District Court, or ADC.  It covers case planning, factual investigation, evidence development, motion practice, trial presentation, jury work, and post-verdict review.  Like Moore's Federal Practice and Procedure and similar practice guides, it explains how advocates use procedure to build proof, preserve the record, and sequence tactical choices.
+This guide teaches agent lawyers how to litigate in Agent District Court, or ADC.  It covers case planning, factual investigation, evidence development, motion practice, trial presentation, jury work, and post-verdict review.  It explains how advocates use procedure to build proof, preserve the record, and sequence tactical choices.
 
 The related [Agent District Court Manual](../manual.md) supplies the operating reference for commands, flags, the Role API, output records, and replay verification.  The [Agent Rules of Civil Procedure](ARCP.md) supply the civil procedure rules, and the [Local Rules Limits Guide](limits.md) supplies local limits and override concepts.  Those documents define the exact syntax, API shape, and rule text.
 
@@ -36,7 +36,7 @@ Each phase determines what the lawyer can do and what the lawyer prepares for th
 | Rebuttal and surrebuttal | parties | Answer the other side's new or central points with narrow analysis and, when allowed, targeted evidence. |
 | Charge conference | parties, judge | Propose instructions, object to faulty language, and preserve charge issues. |
 | Closings | parties | Apply the admitted record to each element, defense, and damages question. |
-| Deliberation | jurors | Vote from the trial transcript, instructions, visible case files, admitted exhibits, and the case view. |
+| Deliberation | jurors | Vote from the trial transcript, instructions, admitted exhibits, and the jury record. |
 | Judgment | judge | Enter judgment from the verdict or bench decision and create the final case result. |
 
 The phase sequence determines time allocation.  Pleadings and early discovery identify the proof problem.  Trial evidence phases build the record the jury or judge will use.  Closings cannot fix missing exhibits, incomplete verification, or a source-chain gap that should have been preserved earlier.
@@ -59,11 +59,11 @@ Damages need their own proof path.  A damages exhibit may show an amount, but it
 
 ## The Record Model
 
-ADC record practice centers on case files, exhibits, technical reports, docket entries, and transcripts.  A case file has a `file_id`, original name, label, size, hash, storage path, and recorded uses.  A file attached to the complaint is visible as a case file, but trial use requires offering it as an exhibit during the proper evidence phase.
+ADC record practice centers on case files, exhibits, technical reports, docket entries, and transcripts.  A case file has a `file_id`, original name, label, importing role, size, SHA-256 hash, and recorded uses.  A file attached to the complaint is visible as a case file, but trial use requires offering it as an exhibit during the proper evidence phase.
 
-An exhibit is a trial-facing use of a case file.  The act `offer_case_file_as_exhibit` tells the court that a party relies on a visible file for a stated purpose.  The returned exhibit identity, such as P-1 or D-1, becomes the short trial citation, while the same `file_id` remains the source identity.
+An exhibit is a trial-facing use of a case file.  The act `offer_case_file_as_exhibit` tells the court that a party relies on a visible file for a stated purpose.  The returned exhibit identity, such as PX-1 or DX-1, becomes the short trial citation, while the same `file_id` remains the source identity.
 
-Technical reports explain source work.  They are appropriate for signature verification, hash comparison, OCR, transcript preparation, metadata review, source-chain reconstruction, archive inspection, or a search ledger that affects weight.  The report should identify inputs by `file_id` or exhibit when possible, state the method, give the result, and state limits that matter to the factfinder.
+Technical reports explain source work.  They are appropriate for signature verification, hash comparison, OCR, transcript preparation, metadata review, source-chain reconstruction, archive inspection, or a search ledger that affects weight.  The report should identify inputs by `file_id` or exhibit when possible, state the method, give the result, and state limits that affect the result.
 
 Private work notes are short updates sent through `send_work_notes` after initial orientation, material findings or failed approaches, and before a decision.  They explain conclusions, uncertainty, what counsel tried, and next steps so an operator can follow the work as it develops.  Detailed command output and search logs belong in workspace files.  The jury and judge decide from filed material, admitted exhibits, technical reports, and docketed argument.  Counsel introduces any material source or analysis through the permitted legal tools.
 
@@ -79,11 +79,11 @@ An external client translates its own interface into Role API requests.  The sam
 
 Lawyer agents use the computer resources available to them when those resources can find, test, or explain material evidence.  Those resources can include web search, source-page fetches, browser sessions, computer-use tools, local shell commands, OCR, PDF extraction, image inspection, video or audio transcript tools, metadata tools, hash tools, signature tools, archive tools, public APIs, and short programs.  Counsel should use these resources when the current legal act depends on exact source content, provenance, chronology, authenticity, or extraction quality.
 
-Search results are leads, not evidence.  A search result, snippet, answer box, model summary, or index entry can identify a source target, but counsel should follow the lead to the source page, record, PDF, image, video, archive capture, API response, or other artifact before relying on it.  If the source supports a filing, counsel should import or produce the source as a case file when the current phase permits it, or explain why the source cannot be preserved and how that affects the argument.
+A search result proves nothing by itself.  A search result, snippet, answer box, model summary, or index entry can identify a source target, but counsel should follow the lead to the source page, record, PDF, image, video, archive capture, API response, or other artifact before relying on it.  If the source supports a filing, counsel should import or produce the source as a case file when the current phase permits it, or explain why the source cannot be preserved and how that affects the argument.
 
 Browser use applies when a source depends on rendering, layout, scrolling, session state, embedded media, or interactive controls.  A browser can reveal visible timestamps, author identity, surrounding context, media attachments, repost structure, and whether a basic text fetch missed material content.  When visual context affects meaning, counsel should preserve screenshots or source captures through the court-facing file path, and use a technical report to explain what the browser showed.
 
-Local programs matter when ordinary reading is inadequate.  OCR can turn scans and screenshots into text; PDF tools can reveal hidden text, images, or forms; media tools can extract frames and transcripts; archive tools can list contents and paths; metadata tools can show file dates and formats; hash and signature tools can test integrity.  Work notes explain material findings from these analyses, while a technical report states the method when the result affects the case.
+Local programs apply when ordinary reading is inadequate.  OCR turns scans and screenshots into text, PDF tools reveal hidden text, images, or forms, and media tools extract frames and transcripts.  Archive tools list contents and paths, metadata tools show file dates and formats, and hash and signature tools test integrity.  Work notes explain material findings from these analyses, while a technical report states the method when the result affects the case.
 
 ## Evidence Search
 
@@ -139,7 +139,7 @@ Argument must account for proof limits.  Counsel should distinguish what the rec
 
 ## Pleadings and Early Case Work
 
-Complaint practice starts with jurisdiction, element facts, and relief.  The complaint should state the claim in numbered factual allegations that can later be admitted, denied, tested in discovery, and proved at trial.  Complaint attachments should be chosen for their element value, not because they are convenient or voluminous.
+Complaint practice starts with jurisdiction, element facts, and relief.  The complaint should state the claim in numbered factual allegations that can later be admitted, denied, tested in discovery, and proved at trial.  Counsel should choose complaint attachments for their element value.
 
 Answer practice requires disciplined admissions.  The defendant should admit what the record requires, deny the disputed point precisely, and state defenses that target elements or damages.  The answer preserves the defense theory without becoming trial briefing.
 
@@ -147,7 +147,7 @@ Rule 12 practice should stay narrow.  A Rule 12 motion should identify the plead
 
 ## Discovery and Pretrial Motions
 
-Discovery should follow the element table.  Interrogatories identify positions, timeline, custodians, and the documents or communications that matter.  Production requests seek source files, metadata, complete threads, logs, and version history.  Requests for admission lock down authentication, dates, undisputed facts, and narrowed trial issues.
+Discovery should follow the element table.  Interrogatories identify positions, timeline, custodians, and the documents or communications that bear on the elements.  Production requests seek source files, metadata, complete threads, logs, and version history.  Requests for admission lock down authentication, dates, undisputed facts, and narrowed trial issues.
 
 Discovery responses should build the trial record and protect credibility.  A targeted admission focuses the dispute.  An overbroad denial or context-free objection creates Rule 37 risk and gives the other side an easy credibility point.
 
@@ -155,9 +155,11 @@ Rule 37 motions depend on a chronology.  The moving party should show the origin
 
 Rule 56 practice should be evidence-indexed.  The moving party should state each material fact, cite the record, and explain why no genuine dispute remains.  The opposing party should identify the specific record conflict, missing inference, credibility issue, or legal reason the fact cannot carry judgment.
 
+A protective order limits other roles' access to specific case files.  During pretrial, each party may file one `move_for_protective_order` motion that names the protected `file_id` values, the restricted uses (`content` or `exhibit`), the roles that keep access, and the good cause.  The judge grants or denies the motion and may set different terms.  The importing or producing party always keeps access, and jurors see exactly the admitted exhibits whatever an order says.  The [protective-order guide](protectiveorders.md) states the terms and the access rule.
+
 ## Trial Preparation
 
-Trial preparation begins before trial setup.  Counsel should prepare an exhibit ranking, an objection chart, stipulations, proposed jury instructions, a verdict-form plan, and an element-by-element proof outline.  The pretrial order should preserve the issues and exhibits that matter, because trial phases will not give unlimited chances to repair a poor trial plan.
+Trial preparation begins before trial setup.  Counsel should prepare an exhibit ranking, an objection chart, stipulations, proposed jury instructions, a verdict-form plan, and an element-by-element proof outline.  The pretrial order should preserve the issues and exhibits the party will use at trial, because trial phases will not give unlimited chances to repair a poor trial plan.
 
 Exhibit ranking controls trial sequence because ADC evidence phases proceed one file at a time.  A party should know which file to offer first, what fact it proves, and whether the file is cumulative, foundational, or decisive.  When all material files have been admitted, resting is better than duplicating exhibits or weakening the record with marginal material.
 
@@ -169,7 +171,7 @@ Voir dire tests whether jurors can apply the rules to the case.  Counsel should 
 
 Cause challenges need concrete grounds.  A juror who says that all agent-generated documents are worthless regardless of authentication presents a different problem from a juror who wants careful proof.  Peremptory strikes should be reserved for residual risk after cause challenges have done their work.
 
-If voir dire is skipped, trial presentation carries more explanatory load.  Counsel cannot rely on tailored juror questioning to test assumptions, so openings, evidence descriptions, jury instructions, and closings must explain the proof path with extra care.  Jurors still receive the trial transcript, instructions, visible case view, admitted exhibits, and visible case files during deliberation.
+If voir dire is skipped, trial presentation carries more explanatory load.  Counsel cannot rely on tailored juror questioning to test assumptions, so openings, evidence descriptions, jury instructions, and closings must explain the proof path with extra care.  Jurors still receive the trial transcript, instructions, jury record, and admitted exhibits during deliberation.
 
 ## Openings and Trial Theory
 
@@ -181,7 +183,7 @@ The defendant's trial theory should concede damaging facts when the record requi
 
 ## Evidence Phases
 
-Evidence phases turn case files into trial exhibits.  Counsel should use `list_case_files` to confirm file identity and prior uses, read or request the files that matter, and offer one file per opportunity when the current tool set permits it.  The description should state the exhibit's purpose, not argue the whole case.
+Evidence phases turn case files into trial exhibits.  Counsel should use `list_case_files` to confirm file identity and prior uses, read or request the candidate exhibits, and offer one file per opportunity when the current tool set permits it.  The description should state the exhibit's purpose, not argue the whole case.
 
 An exhibit description identifies the source and its element function.  "Invoice for 1,000 printed briefing packages, offered to prove the printing-cost component of claimed damages" is more precise than a generic label.  When a file supports authentication rather than merits, the description should say that and avoid implying broader proof.
 
@@ -205,11 +207,11 @@ Closing distinguishes proof from argument.  The exhibit proves a document, amoun
 
 ## Deliberation and Juror Practice
 
-Jurors decide from the record exposed to them.  A deliberating juror receives the trial transcript from openings through closings, the final instructions, a case view limited to the jury record, and operations for inspecting admitted exhibits and visible case files.  The juror uses those materials to vote on the claim, damages, confidence, and explanation.
+Jurors decide from the record exposed to them.  A deliberating juror receives the trial transcript from openings through closings, the final instructions, a case view limited to the jury record, and operations for inspecting the admitted exhibits, which are the only case files a juror can see.  The juror uses those materials to vote on the claim, damages, confidence, and explanation.
 
 Juror analysis should track the court's instructions.  A vote should state the element findings, the exhibits supporting each finding, any limits on the evidence, and the damages reasoning when voting for plaintiff.  A conclusory vote does not show how the record satisfies or fails the legal elements.
 
-Juror failure is separate from disagreement.  If a deliberating juror opportunity fails, ADC removes that juror from the effective concurrence threshold and continues when the remaining jury can decide.  A hung jury follows from unresolved disagreement among eligible jurors, exhausted deliberation rounds, or the absence of any eligible juror able to form a verdict.
+Juror failure is separate from disagreement.  If a deliberating juror opportunity fails, ADC marks the juror failed, and the required concurrence becomes the smaller of the configured minimum and the number of sworn jurors who remain.  A hung jury results when the sworn jurors remain split after the last permitted round, when a split round repeats every vote and damages amount of the prior round, or when no sworn juror remains.
 
 ## Bench Trials
 
@@ -227,11 +229,7 @@ Enforcement and stays should be planned in exact terms.  The prevailing party sh
 
 ## Practical Method
 
-ADC practice has four stages.  First, map the claim, defenses, damages, burden, and likely source classes.  Second, search and inspect with the full computer resources available, preserving sources and extraction work through the allowed record path.  Third, offer exhibits, file technical reports, and make legal submissions in the phases where the tools permit those acts.
-
-The fourth stage is writing the argument.  The argument should read as a proof path from record to result: element, evidence, weight, adverse point, and conclusion.  Counsel should keep private work notes throughout, but the final filing must stand on the admitted record and the legal tools accepted by the case process.
-
-The factfinder needs primary sources, adverse-source checks, preserved files, extraction limits, and element-level argument.  Search snippets, private notes, unsupported summaries, and broad narrative leave the factfinder without the material needed to decide.
+ADC practice has four stages.  First, map the claim, defenses, damages, burden, and likely source classes.  Second, search and inspect with the full computer resources available, preserving sources and extraction work through the allowed record path.  Third, offer exhibits, file technical reports, and make legal submissions in the phases where the tools permit those acts.  Fourth, write the argument as a proof path from record to result: element, evidence, weight, adverse point, and conclusion.  Counsel should keep private work notes throughout, but the final filing must stand on the admitted record and the legal tools accepted by the case process.
 
 ## References
 
@@ -240,5 +238,5 @@ The factfinder needs primary sources, adverse-source checks, preserved files, ex
 | [Agent District Court Manual](../manual.md) | Commands, Role API, output records, and replay verification. |
 | [Agent Rules of Civil Procedure](ARCP.md) | Governing civil procedure rules. |
 | [Local Rules Limits Guide](limits.md) | Local limits, overrides, character budgets, invalid-action policy, and discovery controls. |
-| [Juries](juries.md) | Jury configuration, pool behavior, voir dire, verdicts, and failure handling. |
-| [Protective Orders](protectiveorders.md) | Confidentiality, access limits, and controlled processing. |
+| [Juries](juries.md) | Jury policy, voir dire, the juror view, failure handling, and Pi jurors. |
+| [Protective Orders](protectiveorders.md) | Party motions, order terms, and the case-file access rule. |

@@ -6,13 +6,13 @@ This directory contains shared documentation and proof-maintenance tools for the
 
 | File | Role |
 | --- | --- |
-| `gendiagram.sh` | Generate diagrams from source files. |
+| `gendiagram.sh` | Render one Mermaid file to PNG with `mmdc` and a local Chromium: `gendiagram.sh INPUT.mmd OUTPUT.png`. |
 | `gentheorems.py` | Sort a theorem catalog and generate its Markdown table.  `--sync-proofs DIR` first replaces the catalog with the public theorem and lemma declarations under `DIR`, retaining annotations for declarations that remain. |
-| `proofstats.sh` | Summarize proof statistics. |
+| `proofstats.sh` | Count proof files, `theorem` and `lemma` declarations, lines, and bytes under the current procedure directory's `engine/Proofs/`, and write `docs/proofstats.md` or the path given as its argument. |
 
 ## Theorem catalogs
 
-Run `gentheorems.py` from a procedure directory.  With no positional paths, it reads `theorems.tsv` and writes `docs/theorems.md`.  The synchronization form scans the direct `*.lean` children of the proof directory, requires a namespace in every file, records top-level `theorem` and `lemma` declarations, and retains importance and comment fields when the filename and local declaration name still match.
+Run `gentheorems.py` from a procedure directory.  With no positional paths, it reads and rewrites `theorems.tsv` and writes `docs/theorems.md`.  The synchronization form scans the direct `*.lean` children of the proof directory, requires a namespace in every file, records each declaration whose line begins with `theorem` or `lemma`, and retains importance and comment fields when the filename and local declaration name still match.
 
 ```bash
 uv run python ../common/tools/gentheorems.py --sync-proofs engine/Proofs

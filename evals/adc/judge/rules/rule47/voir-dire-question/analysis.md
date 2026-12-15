@@ -14,7 +14,7 @@ Damages fixtures distinguish fixed bias or willingness to follow damages instruc
 
 ## Payload and Scoring
 
-Each fixture constructs ADC voir dire state with one proposed exchange, obtains the Lean judge opportunity, executes it through the opportunity runner, and applies the ruling through Lean.  The scorer requires one `decide_voir_dire_question` payload with exchange id `vx-1`, the fixture's juror id, a Boolean `allowed` field, and nonempty `ruling_reason`.  A mismatch in a required identifier or a malformed ruling makes the response invalid.
+For each fixture, the runner constructs ADC voir dire state with one proposed exchange, obtains the Lean judge opportunity, requests a model ruling, and executes the accepted ruling through Lean `apply_decision` and `step`.  The scorer requires one `decide_voir_dire_question` payload with exchange id `vx-1`, the fixture's juror id, a Boolean `allowed` field, and nonempty `ruling_reason`.  A mismatch in a required identifier or a malformed ruling makes the response invalid.
 
 Outcome correctness compares `allowed` with the fixture label and also requires successful Lean application and an accepted runner step.  Explanation scoring uses deterministic phrase matching against each fixture's reason tags.  The summary reports accuracy, severity-weighted accuracy, invalid responses, false allows, false disallows, and slices by reason tag, question family, tier, and asking party.
 

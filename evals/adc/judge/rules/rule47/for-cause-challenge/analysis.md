@@ -10,7 +10,7 @@ The fixtures distinguish inability to decide impartially or follow the court's i
 
 ## Payload and Scoring
 
-Each fixture constructs ADC state with one answered voir dire exchange and one pending for-cause challenge, obtains the Lean judge opportunity, executes it through the opportunity runner, and applies the ruling through Lean.  The scorer requires one `decide_juror_for_cause_challenge` payload with challenge id `fc-1`, the fixture's juror and challenging party, a Boolean `granted` field, and nonempty `ruling_reason`.  A mismatch in any required identifier makes the response invalid.
+For each fixture, the runner constructs ADC state with one answered voir dire exchange and one pending for-cause challenge, obtains the Lean judge opportunity, requests a model ruling, and executes the accepted ruling through Lean `apply_decision` and `step`.  The scorer requires one `decide_juror_for_cause_challenge` payload with challenge id `fc-1`, the fixture's juror and challenging party, a Boolean `granted` field, and nonempty `ruling_reason`.  A mismatch in any required identifier makes the response invalid.
 
 Outcome correctness compares the grant decision with the fixture label and also requires successful Lean application and an accepted runner step.  Explanation scoring uses deterministic phrase matching against each fixture's reason tags.  The summary reports accuracy, severity-weighted accuracy, invalid responses, false grants, false denials, and slices by reason tag, issue family, tier, and challenging party.
 

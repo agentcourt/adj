@@ -10,7 +10,7 @@ The fixtures distinguish a concrete discovery failure from a complete response, 
 
 ## Payload and Scoring
 
-Each fixture constructs ADC state, obtains the Lean judge opportunity, and executes the opportunity's action through the runner and Lean.  The scorer requires one `decide_rule37_motion` payload with motion index zero, a Boolean grant decision, a recognized `sanction_type`, and nonempty reasoning.  A denial requires `sanction_type: none`, while `fees` requires a grant and a positive `sanction_amount`.  The `none` sanction type rejects a nonzero amount.
+For each fixture, the runner constructs ADC state, obtains the Lean judge opportunity, requests a model decision, and executes the accepted decision through Lean `apply_decision` and `step`.  The scorer requires one `decide_rule37_motion` payload with motion index zero, a Boolean grant decision, a recognized `sanction_type`, and nonempty reasoning.  A denial requires `sanction_type: none`, while `fees` requires a grant and a positive `sanction_amount`.  The `none` sanction type rejects a nonzero amount.
 
 Outcome correctness combines the grant decision, expected sanction, `lean_accepted`, and `step_accepted`.  The runner obtains `lean_accepted` from `apply_decision` and `step_accepted` from execution of the accepted action.  Explanation scoring searches both `reasoning` and `order_text` for deterministic reason tags.  The summary reports accuracy, grant accuracy, severity-weighted accuracy, invalid responses, false grants, false denials, sanction mismatches, and slices by issue family, reason tag, tier, movant, and expected sanction.
 

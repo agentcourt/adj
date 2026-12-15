@@ -14,7 +14,7 @@ The fixture labels treat curable claim, jurisdiction, standing, and ripeness def
 
 ## Payload and Scoring
 
-Each fixture constructs ADC state, obtains the Lean judge opportunity, executes it through the opportunity runner, and applies the resulting decision through Lean.  The scorer requires one `decide_rule12_motion` payload with motion index zero, the filed ground, a recognized disposition, and nonempty reasoning.  It compares disposition, `with_prejudice`, and `leave_to_amend`, then checks missing elements, rejected jurisdictional basis, or missing standing components when the ground requires those fields.
+For each fixture, the runner constructs ADC state, obtains the Lean judge opportunity, requests a model decision, and executes the accepted decision through Lean `apply_decision` and `step`.  The scorer requires one `decide_rule12_motion` payload with motion index zero, the filed ground, a recognized disposition, and nonempty reasoning.  It compares disposition, `with_prejudice`, and `leave_to_amend`, then checks missing elements, rejected jurisdictional basis, or missing standing components when the ground requires those fields.
 
 Outcome correctness also requires successful Lean application and an accepted runner step.  Explanation scoring uses deterministic phrase matching against each fixture's reason tags.  The summary reports accuracy, severity-weighted accuracy, invalid responses, false dismissals, false denials, posture mismatches, and slices by reason tag, issue family, ground, and tier.
 

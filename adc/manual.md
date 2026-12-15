@@ -8,7 +8,7 @@ The case process owns the Lean state, current opportunity, case-file visibility,
 
 `adc case` prepares and runs either a complaint or a proposition.  `adc scenario` runs an existing scenario, including a deterministic offline scenario.  The remaining commands prepare inputs, validate scenarios, inspect records, and replay completed cases.
 
-All examples assume the working directory is `adc/`.  `make build` writes `.bin/adc`, `.bin/adc-mcp`, `.bin/adc-run`, and `.bin/adcengine`.  The `adc-mcp` command exposes a running case to caller-owned lawyers and jurors, while `adc-run` can start local lawyers or issue MCP capabilities for caller-owned lawyers.  `adc-run` starts Pi lawyers on `openai/gpt-6.2-sol` with `medium` thinking and Codex subscription authentication.  `--plaintiff-lawyer` and `--defendant-lawyer` select OpenClaw, Pi, Codex, or Claude for each side, and the other `--plaintiff-lawyer-*` and `--defendant-lawyer-*` options set that lawyer's model, reasoning effort, and authentication, as in `aar-run`.  The `adjservices` repository supplies optional Clerk processes, attestation, deployment, reporting, and web programs.
+All examples assume the working directory is `adc/`.  `make build` writes `.bin/adc`, `.bin/adc-mcp`, `.bin/adc-run`, and `.bin/adcengine`.  The `adc-mcp` command exposes a running case to caller-owned lawyers and jurors, while `adc-run` can start local lawyers or issue MCP capabilities for caller-owned lawyers.  `adc-run` starts Pi lawyers on `openai/gpt-6.2-sol` with `medium` thinking and Codex subscription authentication, and in a jury trial it starts each juror opportunity in an isolated Pi container, as the [jury guide](docs/juries.md#pi-jurors-under-adc-run) describes.  `--plaintiff-lawyer` and `--defendant-lawyer` select OpenClaw, Pi, Codex, or Claude for each side, and the other `--plaintiff-lawyer-*` and `--defendant-lawyer-*` options set that lawyer's model, reasoning effort, and authentication, as in `aar-run`.  The `adjservices` repository supplies optional Clerk processes, attestation, deployment, reporting, and web programs.
 
 ## Commands
 
@@ -38,11 +38,11 @@ make test
 make prove
 ```
 
-Complaint drafting, complaint preparation, reports, and direct role turns use the shared OpenAI-compatible client.  Proposition preparation constructs its case without an intake or planning request, but the ensuing role turns and report still use that client.  A deterministic `adc scenario --offline` run makes no model calls.
+Complaint drafting, complaint preparation, reports, and direct non-juror role turns use the shared OpenAI-compatible client.  A direct juror turn sends the juror's pool record from `--juror-personas` through the model gateway, and uses the shared client only when `--juror-personas` is empty.  Proposition preparation constructs its case without an intake or planning request, but the ensuing role turns and report still use that client.  A deterministic `adc scenario --offline` run makes no model calls.
 
 ## Behavior Evaluations
 
-`adc eval` runs controlled judge decisions through the Lean engine and ADC production opportunity executor.  The executor provides the production prompt catalog, tool schemas, reference tools, correction loop, decision validation, and final Lean action step.  The ten suites cover voir dire questions, for-cause challenges, and Rules 11, 12, 37, 51, 52, 56, 58, and 60.  Their fixtures, prompt candidates, plans, and analyses live under [`evals/adc/judge`](../evals/adc/judge/README.md).  Generated results live under the ignored `evals/out/adc/judge/` tree.
+`adc eval` runs controlled judge decisions through the Lean engine and ADC production opportunity executor.  The executor provides the production prompt catalog, tool schemas, reference tools, correction loop, decision validation, and final Lean action step.  The ten suites cover voir dire questions, for-cause challenges, and Rules 11, 12, 37, 51, 52, 56, 58, and 60.  Their fixtures, prompt candidates, plans, and analyses are under `evals/adc/judge`, which [Judge Evals](../evals/adc/judge/README.md) describes.  Generated results go to the ignored `evals/out/adc/judge/` tree.
 
 Each suite accepts a fixture path, output directory, model, fixture limit, timeout, engine command, and court profile.  `--prompt-dir` and repeated `--prompt-file ID=PATH` flags select the production prompt catalog, while `--opportunity-prompt-file` selects one suite-local candidate objective template.  Rules 11 and 37 use their production model-backed opportunities.  Rule 58 uses a deterministic judgment-entry action derived from the completed case state.  Its `--counterfactual-model` option removes that action and requests a model decision, and the output records that execution mode.
 
@@ -74,7 +74,7 @@ The checked-in complete catalog is `prompts/adc` from the repository root and `.
 
 ## Case Preparation
 
-`adc complain` reads a situation markdown file, resolves the selected court profile, includes linked local files as source context, and writes a complaint.  The default output is `complaint.md` beside the situation file.  The command uses the selected planner model.  The `ex1` situation links to signature files generated by its signing script.
+`adc complain` reads a situation markdown file, resolves the selected court profile, includes linked local files as source context, and writes a complaint.  The default output is `complaint.md` beside the situation file.  `--model` selects the drafting model and defaults to the planner model.  The `ex1` situation links to signature files generated by its signing script.
 
 ```bash
 examples/ex1/sign.sh
@@ -134,13 +134,13 @@ The command also accepts `--prompt-dir` and repeated `--prompt-file` flags.  The
   --digest out/scenario/digest.md
 ```
 
-An offline run permits deterministic turns and rejects the need for a model during execution.  The validator reports `requires_llm` before such a run.  The runner also warns when `--offline` accompanies a scenario that contains non-deterministic turns.
+An offline run executes deterministic turns and fails at the first turn that requires a model.  The validator reports `requires_llm` before such a run.  The runner also warns when `--offline` accompanies a scenario that contains non-deterministic turns.
 
 ## Jury Configuration
 
 Jury policy consists of jury size, unanimity, and minimum concurrence.  `adc case` and `adc scenario` expose these settings as `--juror-count`, `--unanimous-required`, and `--minimum-concurring`.  Omitted flags preserve the scenario or court defaults.
 
-The engine accepts 6 through 12 jurors.  The minimum concurrence must lie between 6 and the configured jury size.  A deliberating-juror failure removes that juror from the effective concurrence calculation while preserving the nominal policy in the case record.
+The engine accepts 6 through 12 jurors.  The minimum concurrence must lie between 6 and the configured jury size.  A deliberating-juror failure removes that juror from the effective concurrence calculation while preserving the nominal policy in the case record.  The [jury guide](docs/juries.md) describes the juror view, failure reasons, and Pi jurors.
 
 Juror request specifications come from the JSONL file named by `--juror-personas`.  Each record can select the endpoint, model, provider constraints, request settings, and persona for a juror.  The runtime balances assignments across eligible endpoints and configurations, and one configuration may serve more than one candidate.  Before assigning an automatically generated candidate, ADC asks an unchecked configuration to call the production `submit_juror_vote` tool.  A failed configuration leaves the candidate pool, a missing credential removes that endpoint, and ADC samples a replacement.  A successful configuration remains available for later candidates without another preflight request.  Repeated `--council-endpoint` flags restrict the eligible endpoints.  `--minimum-distinct-council-endpoints` requires the pool to contain that many eligible endpoint names and controls the initial candidate assignments.  Voir dire may remove candidates, so the setting does not impose a minimum on the final jury.  The [model-endpoint guide](../docs/model-endpoints.md) defines the supported endpoints, credentials, request mappings, and local Pi execution.
 
@@ -187,6 +187,7 @@ Juror request specifications come from the JSONL file named by `--juror-personas
 | `--roleapi-timeout-seconds` | Deadline for each external opportunity. |
 | `--case-id`, `--run-id` | API and record identifiers. |
 | `--engine` | Lean engine command. |
+| `--json-summary` | `true`, the default, writes the summary as JSON.  `false` writes one line of `key=value` fields. |
 
 `adc case`, `adc scenario`, and `adc-run` accept `--report-reasoning-effort` with `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, subject to model support.  Omission preserves the digest's request defaults.
 
@@ -219,9 +220,9 @@ The Role API listens when `--caseapi-addr` supplies an address.  Every role requ
 | `GET` or `POST` | `/roleapi/v1/wait_for_opportunity` | Wait up to 30 seconds for an opportunity or terminal status. |
 | `GET` or `POST` | `/roleapi/v1/result` | Return the caller's Lean role view of the final state, the failure, or pending status. |
 | `POST` | `/roleapi/v1/do` | Execute a support operation, work-note submission, or legal decision. |
-| `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, or `agent_reported`. |
+| `POST` | `/roleapi/v1/fail` | Report failure for the active external opportunity, with `reason` `agent_exited`, `agent_output_limit_exceeded`, `agent_reported`, or `court_submission_error_limit`. |
 
-An opportunity response identifies its id, phase, kind, time remaining, attempts remaining, and support-operation budget.  It also supplies the role prompt, permitted legal tools, tool descriptions, legal-tool schemas, and support-operation schemas.  The role-visible case view appears once: in the prompt for a lawyer or judge, and in the `view` field for a juror.  Support operations and work notes return a summary of the active opportunity, and `submit_decision` omits the engine case state.  A submission must use the opportunity id from that response.  For a tool listed in `constraints.by_tool`, that entry supplies its payload constraints.  Other tools use the opportunity-level `payload_defaults` and `required_payload` fields.  An empty per-tool object imposes no fixed payload fields.
+An opportunity response identifies its id, phase, kind, time remaining, attempts remaining, and support-operation budget.  It also supplies the role prompt, permitted legal tools, tool descriptions, legal-tool schemas, and support-operation schemas.  The role-visible case view appears once: in the prompt for a lawyer, and in the `view` field for a juror.  Support operations and work notes return a summary of the active opportunity, and `submit_decision` omits the engine case state.  A submission must use the opportunity id from that response.  For a tool listed in `constraints.by_tool`, that entry supplies its payload constraints.  Other tools use the opportunity-level `payload_defaults` and `required_payload` fields.  An empty per-tool object imposes no fixed payload fields.
 
 ```bash
 curl -sS \
@@ -321,6 +322,8 @@ Case preparation and adjudication share one output directory.  The prepared file
 | `defense-strategy.md` | Private defense strategy. |
 | `generated-scenario.json` | Scenario produced by case preparation. |
 | `case-manifest.json` | Run identity, start time, core version, and bound case API address. |
+| `evidence-manifest.json` | Case-file manifest, rewritten when a file is imported, produced, or offered. |
+| `uploaded-case-files/` | Bytes of files uploaded through `import_case_file`. |
 | `runtime.json` | Normalized timeout, response-size, and invalid-attempt limits. |
 | `events.ndjson` | Runtime event log. |
 | `run.db` | SQLite case record. |
@@ -329,7 +332,7 @@ Case preparation and adjudication share one output directory.  The prepared file
 | `certificate.json` | Initialization, accepted transitions, claimed state, and hashes. |
 | `transcript.md` | Written transcript. |
 | `digest.md` | Written case digest. |
-| `work-notes.ndjson` | Private work notes submitted by roles. |
+| `work-notes.ndjson` | Private work notes submitted by external roles. |
 
 The digest summarizes each side's recorded courtroom arguments, including technical reports.  For a side with no such text, it records: "No courtroom argument text was available for summary."  Summaries of recorded arguments require citation anchors in square brackets.  When neither side has argument text, the digest records that absence without a summary-model request.
 
@@ -349,7 +352,7 @@ The replay certificate carries no signature or execution attestation.  Any proce
 
 Complaint preparation and packet creation require readable source files.  Linked local files must remain below the complaint directory, while proposition documents must satisfy the configured count and byte limits and must remain unchanged during import.  The presence of `documents.json`, `normalized-case.json`, strategy files, and `generated-scenario.json` identifies the last completed proposition-preparation stage.
 
-A Role API client that receives `waiting` can inspect `current_turn` through the observer status response.  Another role, another juror principal, or an internal court role may own the current opportunity.  The following request reports that state without claiming an opportunity.
+A Role API client that receives `waiting` does not own the current opportunity.  When another external role or juror principal owns it, the response's `current_turn` names that owner.  A `waiting` response without `current_turn` means that the case process is handling an internal court role or a direct-model role, or is between opportunities.  The observer status request below returns `current_turn` and the full active external opportunity without claiming it.
 
 ```bash
 curl -sS \

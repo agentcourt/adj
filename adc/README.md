@@ -1,6 +1,6 @@
 # Agent District Court
 
-Agent District Court (ADC) implements civil adjudication with a Lean rule engine and a Go runtime.  The engine validates procedural state transitions under the Agent Rules for Civil Procedure.  The runtime prepares cases, obtains role decisions, stores the record, and writes replay material.
+Agent District Court (ADC) implements civil adjudication with a Lean rule engine and a Go runtime.  The engine validates procedural state transitions under the Agent Rules of Civil Procedure.  The runtime prepares cases, obtains role decisions, stores the record, and writes replay material.
 
 ADC accepts either a complaint or a scenario JSON file.  Complaint intake produces a normalized one-claim case, private party strategies, and a generated scenario before adjudication begins.  A scenario can instead define deterministic turns or model-driven roles directly.
 
@@ -10,25 +10,23 @@ The command can handle roles through direct model calls or expose plaintiff, def
 
 ## Documentation
 
-The manual documents the command-line interface, Role API, records, and replay verification.  The practice guide describes work performed by each procedural role.  The rules state the civil procedure enforced by the runtime and Lean engine.
-
 | Document | Use |
 | --- | --- |
 | [Agent District Court Manual](manual.md) | Commands, Role API, records, verification, and failure diagnosis. |
 | [ADC Documentation Index](docs/README.md) | Rules, runtime references, diagrams, and proof documents. |
 | [Agent District Court Practice Guide](docs/practice.md) | Pleadings, discovery, evidence, trial, and deliberation. |
 | [ADC Prompt Authoring](docs/prompts.md) | Prompt IDs, paths, replacement tokens, and overrides. |
-| [Agent Rules for Civil Procedure](docs/ARCP.md) | Governing ADC procedure. |
+| [Agent Rules of Civil Procedure](docs/ARCP.md) | Governing ADC procedure. |
 
 ## Requirements
 
 ADC builds with Go 1.25 and Lean 4.36.0.  The Lean build uses `lake`.  The Makefile supplies the standard build, test, proof, and example targets.  The `ex1` acceptance fixture also requires OpenSSL to generate its linked signature inputs.
 
-`adc-run` and jury ADC through `adjudicate` require rootless Podman and the [Pi container image](../containers/pi/README.md) for jurors.  A Pi lawyer uses the same image.  The [unified command reference](../adjudication-cli.md) describes complete-case setup, participant profiles, and credentials.
+`adc-run` and jury ADC through `adjudicate` require rootless Podman and the [Pi container image](../containers/pi/README.md) for jurors.  A Pi lawyer uses the same image.  Each Pi juror container reaches only the case MCP port and the model gateway port, as the [jury guide](docs/juries.md#pi-jurors-under-adc-run) describes.  The [unified command reference](../adjudication-cli.md) describes complete-case setup, participant profiles, and credentials.
 
 ## Build
 
-Run the build from `adc/`.  It writes the core command to `.bin/adc`, the participant adapter to `.bin/adc-mcp`, and the Lean engine to `.bin/adcengine`.  `adc-mcp` exposes a running case to caller-owned lawyers and jurors.  The [prompt-authoring guide](../docs/prompt-authoring.md#mcp-capabilities) documents MCP key creation, assignment capabilities, and server startup.  The test and proof targets check the Go runtime and Lean proof tree separately.
+Run the build from `adc/`.  It writes the core command to `.bin/adc`, the participant adapter to `.bin/adc-mcp`, the local launcher to `.bin/adc-run`, and the Lean engine to `.bin/adcengine`.  `adc-mcp` exposes a running case to caller-owned lawyers and jurors.  The [prompt-authoring guide](../docs/prompt-authoring.md#mcp-capabilities) documents MCP key creation, assignment capabilities, and server startup.  The test and proof targets check the Go runtime and Lean proof tree separately.
 
 ```bash
 make build
@@ -69,14 +67,16 @@ A deterministic scenario can run without model access when every turn specifies 
 
 ## Repository Layout
 
-The ADC directory contains the complete procedure-specific implementation.  Shared model, record, and diagram code remains under the repository-level `common/` directory.  The table identifies the principal ADC components.
+The `adc/` directory holds the Lean engine, the core runtime, and the procedure documents.  The local launcher and shared model, record, and diagram code are under the repository root.
 
 | Path | Purpose |
 | --- | --- |
 | `engine/ADC/Core.lean` | Reusable Lean state, validation, opportunity, decision, and transition definitions. |
 | `engine/Main.lean` | JSON executable protocol for the Lean engine. |
 | `engine/Proofs/` and `engine/Proofs.lean` | Namespaced proof modules and their complete build root. |
-| `runtime/` | Go command, case preparation, runner, Role API, reports, and storage. |
+| `runtime/` | Go command, case preparation, runner, Role API, MCP adapter, reports, and storage. |
+| `../cmd/adc-run/` and `../runtime/localrun/adc/` | Local launcher for lawyers and Pi jurors. |
+| `../common/` | Shared model, record, and diagram code. |
 | `etc/` | Court profiles. |
 | `examples/` | Example case inputs. |
 | `docs/` | Rules, practice material, proof notes, and procedure analysis. |

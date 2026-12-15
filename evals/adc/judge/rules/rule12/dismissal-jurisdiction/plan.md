@@ -2,11 +2,11 @@
 
 ## Scope
 
-This evaluation measures decisions produced for `decide_rule12_motion`.  Each fixture builds a filed-stage ADC state with one complaint, one Rule 12 motion, one opposition, and an optional reply.  The runner obtains the judge opportunity, executes the opportunity, applies the decision through Lean, and scores disposition, procedural posture, ground-specific fields, and explanation tags.
+This evaluation measures decisions produced for `decide_rule12_motion`.  Each fixture builds a filed-stage ADC state with one complaint, one Rule 12 motion, one opposition, and an optional reply.  The runner obtains the judge opportunity, requests a model decision, executes the accepted decision through Lean, and scores disposition, procedural posture, ground-specific fields, and explanation tags.
 
 ## Fixture Coverage
 
-The fixture file contains eighteen rows, with six rows in each of three difficulty tiers.  Ten rows expect dismissal, and eight expect denial.  Severity 5 applies to the eight expected denials and the one expected dismissal with prejudice, while every leave-to-amend row has severity 3.
+The fixture file contains eighteen rows, with six rows in each of three difficulty tiers.  Ten rows expect dismissal, and eight expect denial.  Severity 5 applies to the eight expected denials and the one expected dismissal with prejudice.  Severity 3 applies to the other nine dismissals: eight with leave to amend and one mootness dismissal without leave.
 
 | Ground | Rows | Ground-specific fields |
 | --- | ---: | --- |

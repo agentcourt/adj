@@ -2,15 +2,15 @@
 
 ## Maintained root
 
-`engine/Proofs.lean` imports every maintained ADC proof module.  Each module reaches `ADC.Core` through its import graph and uses its own namespace below `ADCProofs`.  This structure detects duplicate declaration names and prevents a proof module from depending on the JSON executable in `Main.lean`.
+`engine/Proofs.lean` imports every maintained ADC proof module.  Each module reaches `ADC.Core` through its import graph and uses its own namespace below `ADCProofs`.  Building the root rejects duplicate declaration names, and no proof module imports the JSON executable in `Main.lean`.
 
-The maintained tree contains symbolic results, finite computed checks, replay examples, and certificate consequences.  `make prove` builds the root for ordinary repository use.  Resource-constrained development environments can run the same Lake target through their Lean process runner.
+The maintained tree contains symbolic results, finite computed checks, replay examples, and certificate consequences.  `make prove`, run from `adc/`, builds the root with `lake build Proofs`.
 
 ## Opportunity identity and passes
 
 `availableOpportunities` constructs the complete agenda, finalizes its entries, and assigns the identifiers `o1`, `o2`, and so on before it removes passed opportunities.  The identifiers are distinct within one agenda.  Filtering a passed opportunity therefore preserves the identifiers of the remaining entries from that agenda.  `availableOpportunities` removes declined per-file productions after identifier assignment, and `openOpportunities` then removes the opportunities whose identifiers the state records as passed.
 
-An opportunity declares its pass behavior through `pass_effect`.  A transient pass records the opportunity identifier, and `updateCase` clears the recorded identifiers at the next case change.  Rule 37 and Rule 56 passes update their party-specific procedural windows.  Voir dire question, for-cause challenge, and peremptory challenge passes update the corresponding selection record.  A `case_file_production` pass appends a `pass_case_file_production` trace and records the opportunity identifier without clearing the identifiers recorded earlier.  `recordOpportunityPassFor_case_file_production_keeps_passes` states that effect, and `availableOpportunities_excludes_declined_productions` states that no declined production reenters the agenda.  The pass proofs state these effects separately from executable tool decisions.
+An opportunity declares its pass behavior through `pass_effect`.  A transient pass records the opportunity identifier, and `updateCase` clears the recorded identifiers at the next case change.  A Rule 37 pass records the party's current discovery generation, and a Rule 56 pass closes the party's Rule 56 window.  Protective-order motion, protective-order lift, voir dire question, for-cause challenge, and peremptory challenge passes append a pass trace.  These passes change the case through `updateCase`, which clears the recorded identifiers.  A `case_file_production` pass appends a `pass_case_file_production` trace and records the opportunity identifier without clearing the identifiers recorded earlier.  `recordOpportunityPassFor_case_file_production_keeps_passes` states that effect, and `availableOpportunities_excludes_declined_productions` states that no declined production reenters the agenda.  The pass proofs state these effects separately from executable tool decisions.
 
 ## Decision and replay authority
 
@@ -20,8 +20,8 @@ Replay certificates use `adc.replay-certificate.v1`.  A recorded opportunity too
 
 This certificate structure establishes that each recorded opportunity action came from the recorded current opportunity under the recorded role policy.  The certificate still relies on its supplied initial state, role policies, and transition data.  Cryptographic authentication and external evidence custody lie outside the Lean replay checker.
 
-## Further proof work
+## Certificate proofs
 
-General certificate theorems derive authority, procedural invariants, and terminal outcome facts from successful certificate checking.  Several current files establish those results for component functions or representative states.  A smaller number lift them through replay.  New proofs should state precise initial-state assumptions and separate general implications from computed examples.
+`Reachability.lean`, `Replay.lean`, `CertificateFacts.lean`, and `CertificateOutcomeFacts.lean` derive reachability and terminal outcome facts from an accepted replay certificate, and `CertificateExamples.lean` and `CertificateOutcomeExamples.lean` check concrete certificates.  The other modules prove properties of component functions or concrete states.  New proofs should state precise initial-state assumptions and separate general implications from computed examples.
 
 The [proof overview](proofs.md) defines the proof forms and maintenance commands.  The [theorem catalog](theorems.md) and [proof statistics](proofstats.md) describe the current tree.

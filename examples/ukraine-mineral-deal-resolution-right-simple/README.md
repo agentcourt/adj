@@ -1,4 +1,4 @@
-# Ukraine mineral deal — simplest resolution-right variant
+# Ukraine mineral deal: simplest resolution-right variant
 
 This variant strips the prior negative/no-resolution framing down to the direct pro-resolution claim.
 

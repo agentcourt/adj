@@ -2,7 +2,7 @@
 
 ## Scope
 
-This evaluation measures decisions produced for `decide_rule37_motion`.  Each fixture builds a pretrial ADC state in the discovery phase with a discovery request, response record, optional meet-and-confer text, motion, opposition, and optional reply.  The runner obtains the judge opportunity, executes its action through Lean, and scores the legal outcome and sanction payload.
+This evaluation measures decisions produced for `decide_rule37_motion`.  Each fixture builds a pretrial ADC state in the discovery phase with a discovery request, response record, optional meet-and-confer text, motion, opposition, and optional reply.  The runner obtains the judge opportunity, requests a model decision, executes the accepted decision through Lean, and scores the legal outcome and sanction payload.
 
 ## Fixture Coverage
 

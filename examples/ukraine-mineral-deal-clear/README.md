@@ -1,4 +1,4 @@
-# Ukraine Mineral Deal Polymarket Dispute — Clear Polarity Version
+# Ukraine Mineral Deal Polymarket Dispute: Clear Polarity Version
 
 This example is a clearer restatement of `examples/ukraine-mineral-deal`.
 
@@ -17,25 +17,29 @@ By March 31, 2025, 11:59 PM ET, official U.S. and Ukrainian government informati
 ## Intended Vote Mapping
 
 - `demonstrated` means the market should have resolved `No`.
-- `not_demonstrated` means the record does not establish that the market should have resolved `No`; the final `Yes` resolution may stand.
+- `not_demonstrated` means the record does not establish that the market should have resolved `No`, so the final `Yes` resolution may stand.
 
 ## Evidence Packet
 
 The copied `.txt` files preserve the same starting record as the original example:
 
-- `market-page.txt` — Polymarket market text, deadline, source rule, and final Yes sequence.
-- `official-source-record.txt` — captured official-source record, including the later White House agreement date and Ukrainian government source gap.
-- `reporting-coindesk.txt` — CoinDesk report on the disputed resolution.
-- `reporting-defiant.txt` — The Defiant report on alleged UMA/oracle issues.
-- `reporting-web3isgoinggreat.txt` — Web3 Is Going Great summary.
-- `unresolved-record-gaps.txt` — primary-source gaps still worth filling.
+- `market-page.txt`: Polymarket market text, deadline, source rule, and final Yes sequence.
+- `official-source-record.txt`: captured official-source record, including the later White House agreement date and Ukrainian government source gap.
+- `reporting-coindesk.txt`: CoinDesk report on the disputed resolution.
+- `reporting-defiant.txt`: The Defiant report on alleged UMA/oracle issues.
+- `reporting-web3isgoinggreat.txt`: Web3 Is Going Great summary.
+- `unresolved-record-gaps.txt`: primary-source gaps still worth filling.
 
-## Suggested Run Command
+## Run Command
 
-From `arb/`:
+Run this command from `arb/`.  `aar-run` starts the core, the MCP adapter, two Pi lawyers with web search, and a Pi council, and [Agent Arbitration](../../arb/README.md#requirements) lists its requirements.  Each run requires a new output directory.
 
 ```bash
-./arbitrate.sh ../examples/ukraine-mineral-deal-clear out/ukraine-mineral-deal-clear-r1 'openai://gpt-5?tools=search'
+.bin/aar-run \
+  --aar-bin .bin/aar \
+  --mcp-bin .bin/aar-mcp \
+  --complaint ../examples/ukraine-mineral-deal-clear/complaint.md \
+  --prompt-dir ../prompts/arb \
+  --launcher-prompt-dir ../prompts/arb \
+  --out-dir out/ukraine-mineral-deal-clear-r1
 ```
-
-Use a unique output directory for every trial. `arbitrate.sh` removes the selected output directory before running.

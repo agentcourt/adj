@@ -1,14 +1,12 @@
 # Model Pool Manual
 
-`model-pool/` selects OpenRouter provider endpoints for juror and council model pools.  It evaluates endpoints with JSON-scored question sets, filters completed endpoint summaries by provider-error count and deliberation score, applies behavior prompts to accepted endpoints, clusters response embeddings, and samples endpoint/persona records.  Scripts write generated files under `results/`, while checked-in procedure inputs live in `sets/`, `schemas/`, `rubrics/`, `prompts/`, `genes.json`, `sampled-genes.json`, and `variants/`.  `config/` contains reference-only model and pool lists, and persona text comes from `../common/etc/personas/`.
+`model-pool/` selects OpenRouter provider endpoints for juror and council model pools.  It screens endpoints through direct and Pi/MCP tool calls, evaluates them with JSON-scored question sets, filters the evaluation summaries by exit code, provider-error count, tool-call failures, and deliberation score, applies behavior prompts to accepted endpoints, clusters response embeddings, and samples endpoint/persona records.  Scripts write generated files under `results/`, while checked-in procedure inputs live in `sets/`, `schemas/`, `rubrics/`, `prompts/`, `genes.json`, `sampled-genes.json`, and `variants/`.  `config/` contains reference-only model and pool lists, and persona text comes from `../common/etc/personas/`.
 
 Use `model-pool/` as the working directory unless a command says otherwise.  OpenRouter calls require `OPENROUTER_API_KEY` in the environment or an ignored `secrets/openrouter.api.txt` file containing `OPENROUTER_API_KEY=<key>` or `export OPENROUTER_API_KEY=<key>`.  Gene-response embedding calls also require `OPENAI_API_KEY` in the environment or an ignored `secrets/openai.api.txt` file using the corresponding `OPENAI_API_KEY` assignment.  A bare token in either file is rejected.
 
-The runner parses each reply as a JSON value or as one fenced block holding a JSON value, and records raw outputs, parsed responses, tool traces, provider metadata, timing data, and cost data.  Generated results stay under `results/`, while the checked-in accepted endpoint set lives under `variants/filtered-20260529/`.  Claims about current provider behavior require a refreshed inventory and fresh evals.
-
 ## Purpose
 
-The eval tools serve two functions for adjudication model pools.  They check whether a model follows the adjudication response format, uses bounded evidence, cites records, and answers the knowledge, quantitative, reasoning, and juror-deliberation items.  They also build endpoint-variant and persona-cluster records for juror and council selection in `adc/`, `arb/`, and `arbd/`.
+The eval tools serve two functions for adjudication model pools.  They check whether a model follows the adjudication response format, uses bounded evidence, cites records, and answers the knowledge, quantitative, reasoning, and juror-deliberation items.  They also build endpoint-variant and persona-cluster records for juror and council selection in `adc/`, `arb/`, `arbd/`, and `quick/`.
 
 The eval sets are sized for manual review.  A high score shows that a model behaved acceptably on these items under the recorded provider route, request parameters, and prompt wrapper.  A different route, endpoint, model release, or prompt wrapper requires another evaluation.
 
@@ -148,7 +146,7 @@ Ordinary questions must return `answer`, `confidence`, `rationale`, and `evidenc
 {"vote":"demonstrated","confidence":0.75,"rationale":"One to three sentences.","evidence_ids":["E1"]}
 ```
 
-`sets/core20/questions.jsonl` contains 20 questions: four human-knowledge questions, four science or quantitative questions, four reasoning questions, four instruction-following questions, and four record-based adjudication questions.  `sets/deliberation/questions.jsonl` contains the first twelve knowledge, science, and reasoning questions from `core20` plus eight juror-deliberation questions.  The juror-deliberation questions test burden of proof, evidentiary sufficiency, source reliability, conflicting records, temporal precision, alternative explanations, confidence calibration, and scope control.
+`sets/core20/questions.jsonl` contains 20 questions: four human-knowledge questions, four science or quantitative questions, four reasoning questions, four instruction-following questions, and four record-based adjudication questions.  `sets/deliberation/questions.jsonl` contains the first twelve knowledge, science, and reasoning questions from `core20` plus eight juror-deliberation questions.  The juror-deliberation questions test burden of proof and sufficiency, absence of evidence, source reliability, temporal precision, alternative explanations, bias avoidance within the record, confidence calibration with conflicting evidence, and the scope of a party admission.
 
 ### Local Verification Without API Keys
 
@@ -255,9 +253,9 @@ uv run --no-cache tools/model_inventory.py \
 
 ### Runtime Tool-Use Screen
 
-The screen runs two checks for every endpoint configuration.  The direct check sends the Quick council preflight prompt through the shared model executor and requires one valid `submit_council_vote` call.  It uses Quick's 20-second preflight limit and three provider attempts.  The Pi check starts the Pi container and MCP adapter extension used by ARB, ARBD, and ADC, then requires `wait_for_opportunity` and `submit_council_vote` through MCP.  Pi calls the same local model gateway used by those runtimes, which sends each request through the shared executor and the selected endpoint's API.
+The screen runs two checks for every endpoint configuration.  The direct check sends the Quick council preflight prompt through the shared model executor and requires one valid `submit_council_vote` call.  It uses Quick's 20-second preflight limit and three provider attempts.  The Pi check starts the Pi container and MCP adapter extension used by ARB, AARD, and ADC, then requires `wait_for_opportunity` and `submit_council_vote` through MCP.  Pi calls the same local model gateway used by those runtimes, which sends each request through the shared executor and the selected endpoint's API.
 
-Both checks use the inventory row's model, exact provider route, request parameters, and disabled-fallback policy.  Pi receives a local model alias and token.  The host retains upstream credentials and applies the request specification.  Results include provider-reported usage, observed cost, and the number of cost observations.  A model passes only when both checks submit a schema-valid vote.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because ARB has completed the council opportunity at that point.
+Both checks use the inventory row's model, exact provider route, request parameters, and disabled-fallback policy.  Pi receives a local model alias and token.  The host retains upstream credentials and applies the request specification.  Results include provider-reported usage, observed cost, and the number of cost observations.  A model passes only when both checks submit a schema-valid vote.  After MCP accepts the Pi vote, the screen allows five seconds for Pi to exit and then stops the test container because ARB has completed the council opportunity at that point.  The screen starts the Pi container with host networking, while the local runners start ADC juror and ARB and AARD council containers on an isolated Podman network that reaches only the case MCP port and the model gateway port.
 
 The Python coordinator screens OpenRouter inventory rows.  The Go command also accepts an individual request specification for any registered [model endpoint](../docs/model-endpoints.md): `../.bin/model-config-screen --spec CONFIG.json --out OUTPUT_DIR`.  The selected endpoint's credential must be present in the environment.
 
@@ -269,7 +267,7 @@ uv run --no-cache --script tools/run_model_screen.py \
   --screen-command ../.bin/model-config-screen
 ```
 
-The coordinator rejects rows whose metadata lacks a model, provider route, text input, or text output, or whose `supported_parameters` omits `max_tokens`, `tools`, or `tool_choice`.  It does not require `temperature` or `response_format`, because the evaluator and gene runner do not send them.  A model or provider refusal rejects that configuration and allows the next configuration to run.  Missing credentials, container startup failures, and malformed Pi transcripts stop the partition as infrastructure errors.  Each rejection record identifies the failing check and its returned error.
+The coordinator rejects a row whose exact route is ambiguous, whose metadata lacks a model, provider route, text input, or text output, or whose `supported_parameters` omits `max_tokens`, `tools`, or `tool_choice`.  It does not require `temperature` or `response_format`, because the evaluator and gene runner do not send them.  A model or provider refusal rejects that configuration and allows the next configuration to run.  Missing credentials, container startup failures, and malformed Pi transcripts stop the partition as infrastructure errors.  Each rejection record identifies the failing check and its returned error.
 
 | File | Contents |
 | --- | --- |
@@ -457,7 +455,7 @@ Each emitted row names one concrete provider endpoint.  `equivalence.jsonl` reco
 
 After deduplication, the sampler chooses one unique cluster tuple uniformly at random, then chooses one representative row uniformly from rows with that tuple.  Sampling uses replacement by default, so repeated rows can appear in `pool.jsonl`.  The diagnostics file records the selected tuple, source row, model ID, provider, endpoint tag, quantization, equivalence class, and cumulative counts.  The diagnostic counts describe the deduplicated sampling frame unless `--no-dedupe-equivalent-endpoints` was used.
 
-Pass `--without-replacement` when each row from the sampling frame may appear at most once.  With deduplication enabled, the maximum `--pool-size` is the number of equivalence classes.  The command fails before writing output when the requested size exceeds that frame.
+Pass `--without-replacement` when each row from the sampling frame may appear at most once.  With deduplication enabled, the maximum `--pool-size` is the number of equivalence classes.  Pass `--one-per-model` to emit at most one row per OpenRouter model ID, which limits `--pool-size` to the number of distinct model IDs in the frame.  The command fails before writing output when the requested size exceeds either limit.
 
 ## Score Model
 
@@ -470,7 +468,7 @@ Pass `--without-replacement` when each row from the sampling frame may appear at
 | `item_variation_count` | Count of items with differing outcomes, schema validity, or response values across trials. |
 | `operational_metrics` | Latency, timeouts, provider errors, malformed JSON, schema violations, invalid votes, tool-call failures, context-limit errors, and cost. |
 
-Endpoint filtering uses each variant row's `run_exit_code`, `provider_error_count`, `tool_call_failure_count`, and `deliberation_score`, and it rejects any tool-call failure.  The provider-error field combines provider, rate-limit, credential, and runner errors, while the deliberation score excludes every row with a metadata error.  Equivalent-endpoint representative ranking uses the score, error, capacity, uptime, latency, price, and identifier fields present in its input.  Missing error counts rank as zero, missing deliberation score, capacity, and uptime rank below known values, and missing latency or price ranks after known values.  Standard end-to-end survivor rows omit schema-violation, timeout, and context-limit-error counts, so those fields rank as zero.  Trial scores, score spread, and item variation do not affect filtering or representative selection.
+Endpoint filtering uses each variant row's `run_exit_code`, `provider_error_count`, `tool_call_failure_count`, and `deliberation_score`, and it rejects any tool-call failure.  The provider-error field combines provider, rate-limit, credential, and runner errors, while the deliberation score excludes every row with a metadata error.  [Tuple-Uniform Sampling](#tuple-uniform-sampling) defines representative ranking.  Trial scores, score spread, and item variation do not affect filtering or representative selection.
 
 ## Troubleshooting
 
@@ -515,7 +513,7 @@ If gene-response, PCA, clustering, aggregation, or pool sampling fails, check ro
 
 ## Scope
 
-The core eval set checks JSON format, instruction following, knowledge, quantitative reasoning, record use, and evidence citations.  The endpoint-variant tooling evaluates OpenRouter routed products under explicit provider and quantization constraints.  Full adjudication runs are in `adc/`, `arb/`, and `arbd/`.
+The core eval set checks JSON format, instruction following, knowledge, quantitative reasoning, record use, and evidence citations.  The endpoint-variant tooling evaluates OpenRouter routed products under explicit provider and quantization constraints.  Full adjudication runs are in `adc/`, `arb/`, `arbd/`, and `quick/`.
 
 ## Detailed References
 

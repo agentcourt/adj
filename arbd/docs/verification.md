@@ -14,7 +14,7 @@ All proof declarations belong to the `ArbdProofs` namespace.  `engine/Proofs.lea
 |---|---|
 | `phaseShape` | Each phase contains the exact completed and partial filing sequences allowed by the procedure. |
 | `councilIdsUnique` | Council member identifiers remain unique. |
-| `answerIntegrity` | Current-round answer owners are unique; every stored answer belongs to the current round, lies from 0 through 100, has a nonempty rationale, and belongs to a seated member. |
+| `answerIntegrity` | Current-round answer owners are unique.  Every stored answer belongs to the current round and to a seated member, lies from 0 through 100, and has a nonempty rationale. |
 | `RecordIntegrity` | The catalog, submitted-evidence history, offers, lineage, and technical reports satisfy their recorded limits and reference rules. |
 
 The frame component fixes the initialized case identifier, caption, trimmed question, policy, initial evidence catalog, and council identities.  Council status may change after a member failure, but each member's identifier, model, and persona filename remain fixed.
@@ -64,4 +64,4 @@ The command executes the same Lean initialization and step functions used during
 
 ## Limits
 
-The proofs establish properties of Lean state, transitions, replay, and recorded commitments.  They do not establish the truth of the case question, the quality of a lawyer's work, or an aggregate derived from the independent council answers.  Evidence lineage proves the recorded parent relationship and digest agreement; it does not prove that child bytes result from the stated transformation.
+The proofs establish properties of Lean state, transitions, replay, and recorded commitments.  They do not establish the truth of the case question, the quality of a lawyer's work, or an aggregate derived from the independent council answers.  Evidence lineage proves the recorded parent relationship and digest agreement.  It does not prove that child bytes result from the stated transformation.

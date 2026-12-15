@@ -2,7 +2,7 @@
 
 ## Scope
 
-This evaluation measures decisions produced for `decide_rule11_motion`.  Each fixture builds a filed-stage ADC state containing a complaint, the challenged filing, safe-harbor notice and dates, an optional correction, the sanctions motion, and the opposition.  The runner obtains the judge opportunity, executes its action through Lean, and scores the legal outcome and payload.
+This evaluation measures decisions produced for `decide_rule11_motion`.  Each fixture builds a filed-stage ADC state containing a complaint, the challenged filing, safe-harbor notice and dates, an optional correction, the sanctions motion, and the opposition.  The runner obtains the judge opportunity, requests a model decision, executes the accepted decision through Lean, and scores the legal outcome and payload.
 
 ## Fixture Coverage
 

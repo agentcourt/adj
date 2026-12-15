@@ -10,7 +10,7 @@ This specification defines the external behavior of one `aard case` process and 
 
 Startup claims the output directory before writing any case record.  The command rejects a nonempty directory, creates `.aard-output-claim` exclusively, writes `case-manifest.json`, and removes the claim after that first publication.  An abrupt stop before claim removal can leave a claim that requires manual inspection and cleanup.
 
-The command captures the initial evidence catalog, samples and validates the council, initializes Lean, and then starts the private API.  It writes `caseapi listening on BASE_URL` to standard error after the listener and initialized case are ready.  It writes one JSON summary line to standard output when the case ends or when a process error is reported.
+The command captures the initial evidence catalog, samples the council, checks each selected configuration with a short provider request under either council backend, initializes Lean, and then starts the private API.  It writes `caseapi listening on BASE_URL` to standard error after the listener and initialized case are ready.  It writes one JSON summary line to standard output when the case ends or when a process error is reported.
 
 A normal procedural result uses `status: "ok"` and includes the member answer map.  A recorded plaintiff or defendant opportunity failure uses `status: "failed"` and may still exit zero after writing a terminal packet.  Startup, configuration, engine, storage, publication, and other process failures return a nonzero exit status.
 
@@ -110,7 +110,7 @@ Every completed or procedurally failed case writes a terminal packet, while an e
 
 The verifier hashes the claimed final state, compares `state.json` with that hash, replays initialization and every action through bounded Lean engine calls, and hashes the replayed state.  It validates each authority shape and source version before the engine step and checks council member payloads against council authority.  Successful verification requires the claimed, packet, and replay hashes to agree.
 
-The Go verifier replays and hashes but does not invoke Lean's theorem `checkReplayCertificate` as an exported proof checker.  In Lean, successful `checkReplayCertificate` implies exact replay, exact authority, source-state offer chronology, reachability, record integrity, and fixed catalog equality.  The closed and failed certificate facts additionally require the corresponding claimed-state status premise.  The [verification guide](verification.md) describes this formal and operational boundary.
+The Go verifier replays and hashes but does not call `checkReplayCertificate`, the Lean function defined in `engine/Proofs/Replay.lean`.  In Lean, successful `checkReplayCertificate` implies exact replay, exact authority, source-state offer chronology, reachability, record integrity, and fixed catalog equality.  The closed and failed certificate facts additionally require the corresponding claimed-state status premise.  The [verification guide](verification.md) describes this formal and operational boundary.
 
 Certificate verification does not inspect `evidence-store/`, work notes, events, council snapshots, transcript, or digest.  It therefore verifies recorded engine transitions and JSON state equality rather than packet-wide evidence-byte custody.  A separate custody verifier would be required to rehash stored evidence files.
 

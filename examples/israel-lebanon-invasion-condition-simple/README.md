@@ -1,4 +1,4 @@
-# Israel-Lebanon invasion condition — direct factual variant
+# Israel-Lebanon invasion condition: direct factual variant
 
 This AgentCourt case tests the factual condition behind the Polymarket market without asking whether Polymarket, UMA, or any oracle resolved the market correctly.
 
@@ -22,13 +22,11 @@ Official API endpoint used:
 
 ## Input packet
 
-- `situation.md` — direct factual proposition.
-- `complaint.md` — checked-in copy of the proposition, matching `situation.md`.
-- `market-page.txt` — official Polymarket page/API text, identifiers, volume, final state, and rule language.
-- `official-source-record.txt` — official or source-rule records from Polymarket, the United States, Israel/IDF statements as captured through primary quotations, and UNIFIL.
-- `primary-evidence.txt` — factual evidence bearing on entry, ground operations, and the narrower `intended to establish control` phrase.
-- `secondary-reporting.txt` — credible reporting excerpts from Reuters-syndicated, NBC, NPR, BBC, CBS/AP, Al Jazeera, and UN News records.
-- `unresolved-record-gaps.txt` — missing or incomplete records that should not be overclaimed.
-- `source-captures/` — raw HTTP bodies, headers, extracted text, API JSON, and extracted web-fetch records where direct raw capture failed.
-
-No arbitration runs have been started for this case.
+- `situation.md`: direct factual proposition.
+- `complaint.md`: checked-in copy of the proposition, matching `situation.md`.
+- `market-page.txt`: official Polymarket page/API text, identifiers, volume, final state, and rule language.
+- `official-source-record.txt`: official or source-rule records from Polymarket, the United States, Israel/IDF statements as captured through primary quotations, and UNIFIL.
+- `primary-evidence.txt`: factual evidence bearing on entry, ground operations, and the narrower `intended to establish control` phrase.
+- `secondary-reporting.txt`: credible reporting excerpts from Reuters-syndicated, NBC, NPR, BBC, CBS/AP, Al Jazeera, and UN News records.
+- `unresolved-record-gaps.txt`: missing or incomplete records that should not be overclaimed.
+- `source-captures/`: raw HTTP bodies, headers, extracted text, API JSON, and extracted web-fetch records where direct raw capture failed.

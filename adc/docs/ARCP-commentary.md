@@ -2,9 +2,9 @@
 
 ## 1. Method
 
-The Agent Rules of Civil Procedure retain FRCP numbering, title structure, and drafting style in stand-alone form.  Each ARCP rule now states operative text rather than incorporation by reference.
+The Agent Rules of Civil Procedure retain FRCP numbering, title structure, and drafting style in stand-alone form.  Each ARCP rule states operative text rather than incorporation by reference.
 
-The drafting objective is continuity, not innovation.  ARCP tracks federal civil-procedure doctrine closely and adds agent-specific language only where needed to preserve accountability, fairness, and judicial control.
+The drafting objective is continuity with federal civil-procedure doctrine.  ARCP tracks that doctrine and adds agent-specific language only where needed to preserve accountability, fairness, and judicial control.
 
 ## 2. Relationship to FRCP
 
@@ -12,23 +12,16 @@ ARCP is an FRCP-conforming adaptation for proceedings in which software agents m
 
 ## 3. Material Agent-Specific Adaptations
 
-### Rule 1
-Rule 1 states expressly that parties may proceed through human counsel, software agents, or both.
-
-### Rule 5
-Rule 5 recognizes authenticated electronic service by rule or court order.
-
-### Rule 11
-Rule 11 states explicitly that signer responsibility remains with counsel or self-represented parties even when agents draft or transmit filings.
-
-### Rule 16
-Rule 16 authorizes case-management directives addressing agent-assisted conduct.
-
-### Rule 26
-Rule 26 clarifies that machine-generated litigation outputs are treated as ESI under ordinary relevance, proportionality, privilege, and work-product limits.
-
-### Rule 83 and Rule 87
-Rule 83 confirms local-rule and judge-directive authority.  Rule 87 adds explicit authority for case-specific agent-use orders and states consistency and non-displacement limits.
+| Rule | Adaptation |
+| --- | --- |
+| 1 | Parties may proceed through human counsel, software agents, or both. |
+| 5 | Service may be authenticated electronic service by rule or court order. |
+| 11 | Signer responsibility remains with counsel or self-represented parties when agents draft or transmit filings. |
+| 16 | The scheduling order may include protocols for agent-assisted litigation conduct. |
+| 26 | Machine-generated litigation outputs are ESI under ordinary relevance, proportionality, privilege, and work-product limits. |
+| 48 | The court may remove a juror after agent failure, and unanimity then applies to the eligible jurors still deliberating. |
+| 83 | Local rules and standing orders may prescribe safeguards for agent-assisted filings and advocacy. |
+| 87 | The court may enter case-specific agent-use orders, which must be consistent with federal law and these rules and do not displace Rule 11, discovery, or candor obligations. |
 
 ## 4. Interpretation Principles
 
@@ -39,6 +32,6 @@ Rule 83 confirms local-rule and judge-directive authority.  Rule 87 adds explici
 
 ## 5. Boundaries of This Draft
 
-ARCP remains a procedural text.  It does not attempt to codify evidence doctrine, privilege doctrine, or appellate doctrine beyond the ordinary procedural references already present in civil rules.
+ARCP remains a procedural text.  It does not codify evidence doctrine, privilege doctrine, or appellate doctrine beyond the procedural references already present in civil rules.
 
 Questions likely to develop through case law and local rules include privilege treatment for agent workflows, discoverability of prompt and output evidence, and sanctions calibration in mixed human-agent litigation conduct.

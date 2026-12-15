@@ -12,14 +12,15 @@ The other commands prepare complaints and deterministic case packets or verify a
 
 A case process owns the arbitration, including phase, turn order, deadlines, attempt budgets, evidence, work notes, council roster, and final output.  Lawyer and observer clients read the case and act through its HTTP APIs.  Council clients use those APIs only under the `councilapi` backend, while the direct backend calls council models from the case process.  Clients do not need access to the case output directory.  The case process writes every accepted procedural action to the durable record.
 
-The case command selects the council before it starts the HTTP listener.  With the default `direct` council backend, it checks each selected model and calls that model when deliberation begins.  With the `councilapi` backend, external clients own model execution, read deliberation opportunities, and submit answers through the case process.
+The case command selects the council and checks each selected configuration with a short provider request before it starts the HTTP listener.  With the default `direct` council backend, it calls each seated model when deliberation begins.  With the `councilapi` backend, external clients own model execution, read deliberation opportunities, and submit answers through the case process.
 
 ## Choosing A Command
 
 | Goal | Command |
 | --- | --- |
 | Run one case and expose its Lawyer and optional Council APIs. | `aard case --complaint FILE --out-dir DIR`. |
-| Build a deterministic case packet for an external service. | `aard case-packet --complaint FILE --packet case.tar.gz --manifest case-packet.json`. |
+| Run one complete case with local lawyers and a Pi council. | `aard-run --complaint FILE --out-dir DIR`. |
+| Build a deterministic archive of the complaint and initial evidence. | `aard case-packet --complaint FILE --packet case.tar.gz --manifest case-packet.json`. |
 | Normalize or check a complaint file. | `aard complain` and `aard validate`. |
 | Check a completed packet against its recorded engine actions. | `aard verify-certificate --dir DIR`. |
 
@@ -42,19 +43,21 @@ The packet records the outcome, engine state, procedural sequence, off-record pl
 | Path | Meaning |
 | --- | --- |
 | `runtime/cmd/aard/` | Go command-line package for `aard`. |
+| `runtime/cmd/aard-mcp/`, `runtime/mcp/` | MCP adapter for caller-owned lawyers and council members. |
 | `runtime/proceeding/` | Case runner, Lawyer API, Council API, evidence storage, rendering, and policy logic. |
 | `runtime/lean/` | Go client for the Lean engine. |
 | `runtime/spec/` | Complaint parser. |
-| `engine/AARD/Core.lean` | Lean state, policy, opportunities, transitions, initialization, and replay. |
+| `../cmd/aard-run/`, `../runtime/localrun/arbd/` | Local runner for the core, MCP adapter, lawyers, and Pi council. |
+| `engine/AARD/Core.lean` | Lean state, policy, opportunities, transitions, and initialization. |
 | `engine/Main.lean` | JSON protocol and executable entry point. |
-| `engine/Proofs/` | Namespaced Lean proofs over the executable core. |
+| `engine/Proofs/` | Replay functions, including `checkReplayCertificate`, and proofs about the executable core. |
 | `etc/policy.json` | Default case policy. |
 | `../prompts/arbd/` | Complete editable AARD prompt set. |
 | `examples/` | Complaints and initial case files. |
 
 ## Build And Environment
 
-Build from `arbd/` with `make build`.  The target builds the Lean engine and the Go command into `.bin/`, and `make test` depends on that build before running the Go tests.  A direct Go build can rebuild the command after a Go-only change.
+Build from `arbd/` with `make build`.  The target builds `aardengine`, `aard`, `aard-mcp`, and `aard-run` into `.bin/`, and `make test` depends on that build before running the Go tests.  A direct Go build can rebuild the command after a Go-only change.
 
 ```bash
 make build
@@ -92,7 +95,7 @@ How strongly does the case record support the claim that the defendant sent the 
 
 When `aard case` starts without `--file`, it scans the complaint directory for initial case files and skips directories and names ending in `~`.  It excludes the configured complaint by file identity and the exact names `.gitignore`, `README.md`, `complaint.md`, `situation.md`, `sign.sh`, `confession.sig`, and `samantha_private.pem`.  Every selected input must be a regular file, and text-like files enter as readable evidence while other files enter as byte-bearing evidence.
 
-The repeatable `--file` flag selects explicit initial evidence.  Supplying any `--file` value replaces automatic directory scanning.  Every file required in the initial record must therefore appear in the explicit selection.
+The repeatable `--file` flag selects explicit initial evidence.  Supplying any `--file` value replaces automatic directory scanning.  Every file required in the initial record must therefore appear in the explicit selection.  The command rejects a glob that matches no file, a path with extension `.gitignore`, `.sh`, or `.sig`, and two selected files with the same base name.
 
 For each input, the runtime checks that the path and opened descriptor identify the same regular file.  It reads and hashes that one descriptor, rewinds it for publication, and rejects replacement, size drift, or digest drift.  The runtime publishes the verified bytes into `evidence-store/` and builds the Lean initial catalog before council selection or initialization.
 
@@ -100,7 +103,7 @@ For each input, the runtime checks that the path and opened descriptor identify 
 .bin/aard case --complaint work/my-case/complaint.md --file work/my-case/source-a.pdf --file 'work/my-case/captures/*.png' --out-dir out/my-case
 ```
 
-`aard case-packet` applies the same complaint and initial-evidence selection without starting a case.  It writes a deterministic gzip archive and a JSON manifest using schema `aard.case-packet.v0`.  The service can transport those files without importing the proceeding implementation.
+`aard case-packet` applies the same complaint and initial-evidence selection without starting a case.  It writes a deterministic gzip archive and a JSON manifest using schema `aard.case-packet.v0`.  Another program can transport those files without importing the proceeding implementation.
 
 ```bash
 .bin/aard case-packet --complaint work/my-case/complaint.md --packet /tmp/case.tar.gz --manifest /tmp/case-packet.json
@@ -112,7 +115,7 @@ For each input, the runtime checks that the path and opened descriptor identify 
 | --- | --- |
 | `aard complain` | Write a canonical complaint from a situation Markdown file. |
 | `aard validate` | Validate that a complaint parses. |
-| `aard case-packet` | Build deterministic `case.tar.gz` and `case-packet.json` inputs for an external service. |
+| `aard case-packet` | Build a deterministic case archive and its JSON manifest. |
 | `aard case` | Run one case and expose the private Lawyer and optional Council APIs. |
 | `aard verify-certificate` | Replay `certificate.json` against `state.json` using the Lean engine. |
 
@@ -206,9 +209,9 @@ The Case API provides `GET /health` on the listener.  It returns HTTP `200` with
 
 Prompt resolution follows four levels: an individual file override, the complete `--prompt-dir` set, the conventional file under the process working directory, and the compiled fallback.  `--prompt-file ID=PATH` may repeat and provides partial overrides.  A supplied prompt directory must contain every catalog filename that an individual override does not replace.
 
-Conventional files live under `prompts/arbd/` relative to the process working directory.  The checked-in set has that layout from the repository root; a command run from `arbd/` selects it with `--prompt-dir ../prompts/arbd`.  Each source undergoes token validation before runtime values are inserted, so unknown `{{...}}` sequences fail while brace text inside a runtime value remains literal.
+Conventional files live under `prompts/arbd/` relative to the process working directory.  The checked-in set has that layout from the repository root, so a command run from `arbd/` selects it with `--prompt-dir ../prompts/arbd`.  Each source undergoes token validation before runtime values are inserted, so unknown `{{...}}` sequences fail while brace text inside a runtime value remains literal.
 
-A template may omit any available token, and replacement uses literal strings rather than Go template evaluation.  The `--prompt-dir` paths in the tables are relative to the supplied directory.  The case-runtime catalog contains 45 IDs: 27 instruction entries and 18 tool or schema-description entries.  Every entry in the second table accepts `{{TOOL_NAME}}` and `{{READ_ONLY}}`; the checked-in files contain the complete description and need neither token.
+A template may omit any available token, and replacement uses literal strings rather than Go template evaluation.  The `--prompt-dir` paths in the tables are relative to the supplied directory.  The case-runtime catalog contains 45 IDs: 27 instruction entries and 18 tool or schema-description entries.  Every entry in the second table accepts `{{TOOL_NAME}}` and `{{READ_ONLY}}`, and the checked-in files contain the complete description without either token.
 
 | Prompt ID | `--prompt-dir` path | Available replacement tokens |
 | --- | --- | --- |
@@ -261,7 +264,7 @@ A template may omit any available token, and replacement uses literal strings ra
 | `tool.submit_council_answer` | `tools/submit-council-answer.md` |
 | `tool.send_work_notes.property.notes` | `tools/send-work-notes/property-notes.md` |
 
-The Go API exposes the same partial map as `Options.PromptFiles` and `Config.PromptFiles`; `PromptIDs` returns the accepted identifiers.  The case-owned Lawyer API supplies all lawyer prompts and tools to external clients, including clients reached through an MCP adapter.  Neither prompt resolution nor role execution depends on `adjservices`; the broader [prompt authoring guide](../docs/prompt-authoring.md) covers editing and evaluation practice.
+The Go API exposes the same partial map as `Options.PromptFiles` and `Config.PromptFiles`, and `PromptIDs` returns the accepted identifiers.  The case-owned Lawyer API supplies all lawyer prompts and tools to external clients, including clients reached through an MCP adapter.  The [prompt authoring guide](../docs/prompt-authoring.md) covers editing and evaluation practice.
 
 ## Lawyer API
 
@@ -316,7 +319,7 @@ curl -sS -X POST "$BASE/do" -H 'content-type: application/json' --data '{
 }'
 ```
 
-Lawyer tools include `case_status`, `get_case`, `send_work_notes`, evidence inspection and upload tools, and `submit_decision`.  Filing actions are `record_opening_statement`, `submit_argument`, `submit_rebuttal`, `submit_surrebuttal`, `deliver_closing_statement`, and `pass_phase_opportunity` when the procedure permits a pass.  Evidence submission, offered evidence, and technical reports are available during arguments, rebuttals, and surrebuttals.
+Lawyer tools include `case_status`, `get_case`, `send_work_notes`, evidence inspection and upload tools, and `submit_decision`.  Filing actions are `record_opening_statement`, `submit_argument`, `submit_rebuttal`, `submit_surrebuttal`, and `deliver_closing_statement`.  In rebuttals and surrebuttals, `submit_decision` with `kind: "pass"` records `pass_phase_opportunity`.  Evidence submission, offered evidence, and technical reports are available during arguments, rebuttals, and surrebuttals.
 
 Evidence reads verify a regular-file descriptor against the committed full digest and size before returning a bounded range.  The runtime rechecks the opportunity after file input and rejects a stale result without committing its budget or procedural effects.  Successful Lawyer reads create `evidence_read` events.
 
@@ -332,7 +335,7 @@ Council tools include `get_case`, evidence inspection tools, and `submit_council
 
 The runtime derives the member's exact opportunity authority, and Lean checks that authority before recording the answer or failure.  A successful answer completes that member's participation, while a stale or mismatched request leaves state unchanged.  Successful Council API evidence reads consume the member's opportunity budget and create `evidence_read` events.
 
-`POST /councilapi/v1/fail` reports a council-member failure for an active opportunity.  The request reason must identify an agent exit or output-limit failure accepted by the API.  The case marks that unanswered member failed and continues with the remaining seated members unless the complete-answer rule closes the case.  A later `wait` by the failed member returns `status: "failed"` with `failure_scope: "member"`, which the MCP wait tool reports with the `mcp.wait.member_failed` text.
+`POST /councilapi/v1/fail` reports a council-member failure for an active opportunity.  The request requires `opportunity_id`, and its optional `reason` is `agent_exited`, the default, or `agent_output_limit_exceeded`.  The case marks that unanswered member failed and continues with the remaining seated members unless the complete-answer rule closes the case.  A later `wait` by the failed member returns `status: "failed"` with `failure_scope: "member"`, which the MCP wait tool reports with the `mcp.wait.member_failed` text.
 
 ## Output Packet
 
@@ -402,10 +405,25 @@ Storage, engine, event, and related infrastructure faults use `runtime_failure` 
 
 ## Running Examples
 
-The repository examples contain complaint and initial-evidence files.  They do not start lawyer clients.  List them with the following command.
+The repository examples contain complaint and initial-evidence files.  `aard case` starts no lawyer clients, while `aard-run` starts the lawyers and council for a complete run.  List the examples with the following command.
 
 ```bash
 find examples -maxdepth 2 -name complaint.md -printf '%h\n' | sort
+```
+
+### Complete Local Run
+
+`aard-run` starts the core with the `councilapi` backend, the MCP adapter, two Pi lawyers, and a Pi council agent for each council opportunity.  The default Pi lawyers use `openai/gpt-6.2-sol` with Codex subscription credentials from `~/.codex/auth.json`, and the council needs the credential for its pool endpoints.  Pi council agents run under rootless Podman on an isolated network that reaches only the case MCP port and the local model gateway port, while Pi lawyers use host networking.  The core record appears in `aard-output/` under the launcher output directory, beside `agents/` and `logs/`.
+
+```bash
+export OPENROUTER_API_KEY=REPLACE_WITH_KEY
+.bin/aard-run \
+  --aard-bin .bin/aard \
+  --mcp-bin .bin/aard-mcp \
+  --complaint examples/ex1/complaint.md \
+  --prompt-dir ../prompts/arbd \
+  --launcher-prompt-dir ../prompts/arbd \
+  --out-dir out/ex1-local
 ```
 
 ### Direct Council
@@ -419,7 +437,7 @@ export OPENROUTER_API_KEY=REPLACE_WITH_KEY
 
 ### External Council
 
-The `councilapi` backend uses external clients for final answers.  It exposes the Council API on the same address as the Lawyer API.  The case selects and validates the configured roster before opening its listener without making provider requests.
+The `councilapi` backend uses external clients for final answers.  It exposes the Council API on the same address as the Lawyer API.  The case checks each selected configuration with a provider request before opening its listener, so this backend requires the same endpoint credentials as the direct backend.
 
 ```bash
 .bin/aard case --complaint examples/ex1/complaint.md --council-backend councilapi --council-pool ../common/data/personas/pool.jsonl --out-dir out/ex1-councilapi

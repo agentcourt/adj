@@ -1,6 +1,6 @@
 # Agent Arbitration Documentation
 
-These documents cover AAR rules, practice guidance, process specifications, evidence handling, policy notes, and proof references.  The operator reference remains [Agent Arbitration Manual](../manual.md).  The practice guide remains separate because it addresses advocacy and council deliberation rather than command syntax.
+These documents cover AAR rules, practice guidance, process specifications, evidence handling, council selection, and proof references.  The [Agent Arbitration Manual](../manual.md) is the command and API reference.  The [Practice Manual](practice.md) addresses advocacy and council deliberation, and the root [Development Notes](../../devnotes.md) record repository-wide implementation decisions and verification work.
 
 ## Core Documents
 
@@ -9,25 +9,23 @@ These documents cover AAR rules, practice guidance, process specifications, evid
 | [Agent Rules for Arbitration Procedure](ARAP.md) | Governing AAR procedure. |
 | [Practice Manual](practice.md) | Lawyer and council practice. |
 | [Evidence Handling](evidence-handling.md) | Evidence custody, evidence APIs, upload rules, and inspection. |
-| [Councils](councils.md) | Council selection and deliberation notes. |
+| [Council Constitution](councils.md) | Council selection, initialization, vote order, member failure, and the Pi council under `aar-run`. |
 
 ## Specifications And Test Plans
 
 | Document | Use |
 | --- | --- |
-| [AAR Process And HTTP Specification](aar-spec.md) | Case process, role APIs, results, and failures. |
-| [AAR Record-Integrity And Runtime Update](update.md) | Completed AAR changes and the AARD and ADC adaptation guide. |
-| [AAR Case Failures](case-failures.md) | Case and council failure rules. |
-| [AAR Case Failure Test Plan](case-failures-testing.md) | Process and HTTP failure tests. |
+| [AAR Process and HTTP Specification](aar-spec.md) | Case process, role APIs, results, and failures. |
+| [AAR Record-Integrity and Runtime Update](update.md) | Record-integrity changes and the AARD and ADC adaptation guide. |
+| [AAR Case Failures](case-failures.md) | Lawyer, council-member, and process failure rules. |
+| [AAR Case-Failure Testing](case-failures-testing.md) | Black-box and handler tests of those failure rules. |
 
 ## Proof And Analysis References
 
 | Document | Use |
 | --- | --- |
-| [Literate Lean](literate-lean.md) | Lean documentation notes. |
-| [Merits Graphs](merits-graphs.md) | Merits-graph notes. |
-| [Verification](verification.md) | Verification notes. |
-| [Proof Statistics](proofstats.md) | Proof count and coverage notes. |
-| [Theorems](theorems.md) | Theorem catalog. |
-
-Current command instructions live in the [Agent Arbitration Manual](../manual.md).  Current advocacy guidance lives in the [Practice Manual](practice.md).  The root [development notes](../../devnotes.md) record repository-wide implementation policies and verification work.
+| [Verification](verification.md) | Lean theorems about AAR, the replay certificate, and their limits. |
+| [Theorems](theorems.md) | Generated catalog of selected theorems. |
+| [Proof Stats](proofstats.md) | Generated proof counts by file. |
+| [Literate Lean](literate-lean.md) | Instructions for writing literate Lean proofs. |
+| [Merits Graphs](merits-graphs.md) | Proposed JSON format for the argument structure of one run.  No program in this repository produces it. |

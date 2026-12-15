@@ -26,6 +26,20 @@ quick case \
 
 An explicit `--council-pool` selects that file.  Without that option, Quick selects `./pool.jsonl` when it exists, then `<common-root>/data/personas/pool.jsonl`.  `--common-root` overrides the shared `common` directory, whose default comes from the working directory and its ancestors.  Repeated `--council-endpoint` flags restrict selection to the named endpoints.  `--minimum-distinct-council-endpoints` requires that many endpoint names in the completed council.
 
+Other optional flags set the listen address, identifiers, and runtime limits:
+
+| Flag | Default |
+| --- | --- |
+| `--caseapi-addr` | `127.0.0.1:0` |
+| `--case-id` | `quick-1` |
+| `--run-id` | Generated |
+| `--lawyer-timeout` | `15m` for each lawyer turn |
+| `--council-timeout` | `3m` for each council request |
+| `--council-request-attempts` | 3 provider attempts for each council response, from 1 through 4 |
+| `--invalid-attempt-limit` | 3 invalid submissions for each lawyer or council member |
+| `--max-argument-chars` | 40000 characters in one argument |
+| `--max-response-bytes` | 1048576 bytes in one lawyer or council response |
+
 The two lawyer agents use role IDs `plaintiff` and `defendant`.  Each calls `submit_decision` with `kind=tool`, `tool_name=submit_argument`, and an argument in `payload.text`.  The opponent receives the proponent's accepted argument, and each lawyer can read the immutable documents through the evidence-list, stat, and range-read tools.
 
 Quick enables lawyer web search by default.  `--lawyer-web-search=false` selects the disabled search instructions, while repeated `--prompt-file ID=PATH` options override selected prompts.  The [prompt-authoring guide](../docs/prompt-authoring.md) lists the prompt IDs and conventional paths.  The council receives only the proposition, documents, arguments, and decision tool.
@@ -36,7 +50,7 @@ The constituted vote requirement remains fixed after a member failure.  The coun
 
 Quick excludes a pool record before selection when its endpoint metadata states that the model does not support `tools`, which the vote request requires.  It selects among the least-used endpoints and then the least-used configurations, using cryptographic randomness for ties.  Each candidate must return a valid `submit_council_vote` call in a bounded availability request.  A request, protocol, transient, or request-specific authentication failure advances to the next candidate.  A missing endpoint credential excludes the remaining candidates for that endpoint while candidates for other endpoints remain eligible.  `council_candidate_rejected` events record the safe route identity of each failed candidate and its replacement, and provider accounting includes every availability request.
 
-Each council request contains the proposition and accepted arguments followed by verified documents in path order.  UTF-8 documents use text content items, `image/*` documents use image data URLs, and PDFs use file content items.  Another binary media type fails during initialization, before the lawyer API opens or a provider request begins.  Request-spec metadata does not describe input modalities, so a provider or model can reject an encoded image or PDF through the normal provider error path.
+Each council request contains the proposition and accepted arguments followed by verified documents in path order.  UTF-8 documents use text content items, `image/*` documents use image data URLs, and PDFs use file content items.  Another binary media type fails during initialization, before the lawyer API opens or a provider request begins.  Quick does not check a configuration's input modalities, so a provider or model can reject an encoded image or PDF through the normal provider error path.
 
 ## Records
 
@@ -45,7 +59,7 @@ The output directory must be empty.  The core writes the current result as the c
 | Path | Contents |
 | --- | --- |
 | `case-manifest.json` | Procedure, case, run, version, start time, and case API address. |
-| `input.json` | Resolved proposition, policy, lawyer web-search setting, limits, identifiers, and council mode. |
+| `input.json` | Resolved proposition, council pool path, policy, lawyer web-search setting, limits, identifiers, and council mode. |
 | `runtime.json` | Local case API address and runtime identity. |
 | `documents.json` and `documents/` | Imported document metadata, hashes, and bytes. |
 | `events.ndjson` | Ordered procedure events. |

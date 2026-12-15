@@ -2,7 +2,7 @@
 
 ## Scope
 
-The judge eval system measures ten ADC judge actions across nine ARCP rule directories.  Each fixture describes a controlled procedural posture, expected decision fields, accepted reason tags, and a severity weight.  The runner constructs ADC state from that fixture and scores the decision produced by the corresponding production opportunity.
+The judge eval system measures ten ADC judge actions across nine rule directories of the [Agent Rules of Civil Procedure](../../../adc/docs/ARCP.md) (ARCP).  Each fixture describes a controlled procedural posture, expected decision fields, accepted reason tags, and a severity weight.  The runner constructs ADC state from that fixture and scores the decision produced by the corresponding production opportunity.
 
 The fixture and prompt assets live under `evals/adc/judge/rules/`, while the Go runners live under `adc/runtime/eval`.  `adc eval` exposes one subcommand per suite and supplies default fixture paths.  Generated `results.jsonl` and `summary.json` files belong under `evals/out/adc/judge/`.
 
@@ -10,7 +10,7 @@ The fixture and prompt assets live under `evals/adc/judge/rules/`, while the Go 
 
 For each fixture, the runner validates the row, constructs the ADC state and roles, applies the selected court profile, and asks the Lean engine for the current opportunity.  A model-backed turn renders the judge role, role view, objective, allowed tool, constraints, and tool schema.  It processes the model decision through correction requests, Lean `apply_decision`, and Lean `step`.  A deterministic production turn executes the action supplied by the opportunity through `step` without rendering a role view or calling a model, the correction loop, or `apply_decision`.
 
-Rules 11 and 37 receive model-backed production opportunities.  Rule 58 receives a deterministic judgment-entry action derived from the completed case state.  Its default eval mode executes that action, while `--counterfactual-model` removes it and requests a model decision.  The Rule 58 command accepts an eval-local opportunity prompt only in counterfactual mode.
+Rule 58 receives a deterministic judgment-entry action derived from the completed case state.  Its default eval mode executes that action, while `--counterfactual-model` removes it and requests a model decision.  The Rule 58 command accepts an eval-local opportunity prompt only in counterfactual mode.
 
 The other nine suites use the selected model in their default mode.  `--opportunity-prompt-file` replaces the opportunity objective with a validated suite template, and `--opportunity-prompt-name` records its name.  The objective override retains the production role view, allowed tool, constraints, tool schema, and direct-turn execution.
 

@@ -22,6 +22,8 @@ The case command selects and checks the council before it starts the HTTP listen
 | Build a deterministic case packet for an external service. | `aar case-packet --complaint FILE --packet case.tar.gz --manifest case-packet.json`. |
 | Normalize or check a complaint file. | `aar complain` and `aar validate`. |
 | Check a completed packet against its recorded engine actions. | `aar verify-certificate --dir DIR`. |
+| Run a complete local case with Pi, Codex, Claude, OpenClaw, or manual lawyers and a Pi council. | `aar-run`, described in the [AAR Local Runner](../runtime/localrun/arb/README.md) guide. |
+| Serve a running case's Lawyer and Council APIs to MCP clients. | `aar-mcp keygen`, `aar-mcp issue`, and `aar-mcp serve`, described under [MCP capabilities](../docs/prompt-authoring.md#mcp-capabilities). |
 
 ## Core Concepts
 
@@ -56,7 +58,7 @@ Treat the output directory as the case record for one run.  Preserve `case-manif
 
 ## Build And Environment
 
-Build from `arb/`.  `make build` builds the Lean engine and Go executable into `.bin/`.  The executable looks for `aarengine` in its directory unless `--engine` specifies another path.
+Build from `arb/`.  `make build` writes the Lean engine `aarengine` and the Go executables `aar`, `aar-mcp`, and `aar-run` into `.bin/`.  The `aar` executable looks for `aarengine` in its directory unless `--engine` specifies another path.
 
 ```bash
 make build
@@ -68,7 +70,7 @@ The direct Go build is:
 go build -o .bin/aar ./runtime/cmd/aar
 ```
 
-The Go runtime tests do not build the Lean proof tree.  The real-engine cases require a current `.bin/aarengine`; `make test` builds that binary before running the tests.  After `make aarengine`, the tests may also run directly from `arb/`:
+The Go runtime tests do not build the Lean proof tree.  The real-engine cases require a current `.bin/aarengine`; `make test` builds that binary before running the tests.  The black-box tests of `aar case` also require `.bin/aar` and skip without it, so run `make build` to include them.  After `make aarengine`, the tests may also run directly from `arb/`:
 
 ```bash
 go test -count=1 ./runtime/...
@@ -108,9 +110,9 @@ On success, `aar complain` prints the output path.
 
 ## Initial Evidence
 
-When `aar case` starts without `--file`, the case runner scans the complaint directory for initial case files.  It identifies the configured complaint by file identity and skips it, a situation file, `README.md`, editor backup files ending in `~`, signing evidence, and directories.  Every selected source must be a regular file; a symbolic link to a regular file is accepted.  Before Lean initializes the case, the runtime copies each selected file into the evidence store and verifies the copy.  The runtime constructs the case's file view and immutable evidence catalog from that stored snapshot.  Files ending in `.txt`, `.md`, `.pem`, or `.b64` enter that view as readable text; other file types enter as byte-bearing evidence.
+When `aar case` starts without `--file`, the case runner scans the complaint directory for initial case files.  It identifies the configured complaint by file identity and skips it, directories, editor backup files ending in `~`, and files named `.gitignore`, `README.md`, `complaint.md`, `situation.md`, `sign.sh`, `confession.sig`, or `samantha_private.pem`.  Every selected source must be a regular file; a symbolic link to a regular file is accepted.  Before Lean initializes the case, the runtime copies each selected file into the evidence store and verifies the copy.  The runtime constructs the case's file view and immutable evidence catalog from that stored snapshot.  Files ending in `.txt`, `.md`, `.pem`, or `.b64` enter that view as readable text; other file types enter as byte-bearing evidence.
 
-Use `--file` to provide explicit initial evidence.  The flag may be repeated.  Supplying any `--file` value replaces automatic complaint-directory scanning, so list every initial evidence file that belongs in the starting packet.  Explicit selection requires a regular source but includes the complaint when the caller names it.
+Use `--file` to provide explicit initial evidence.  The flag may be repeated.  Supplying any `--file` value replaces automatic complaint-directory scanning, so list every initial evidence file that belongs in the starting packet.  Explicit selection requires a regular source, includes the complaint when the caller names it, and rejects two files with the same base name.
 
 ```bash
 .bin/aar case \
@@ -172,7 +174,7 @@ Important flags:
 | `--minimum-distinct-council-endpoints` | Minimum endpoint names represented in the completed council. |
 | `--caseapi-addr` | Private Case API listen address.  Default: `127.0.0.1:0`. |
 | `--council-backend` | `direct` or `councilapi`. |
-| `--timeout-seconds` | Council LLM timeout override for direct council. |
+| `--timeout-seconds` | Council opportunity timeout override.  It bounds a direct council member's opportunity and sets the Council API turn deadline. |
 | `--council-request-attempts` | Provider attempts per direct council request, from 1 through 4. |
 | `--lawyer-timeout-seconds` | Lawyer turn timeout override. |
 | `--engine-timeout-seconds` | Lean engine call timeout override. |
@@ -192,7 +194,7 @@ Prompt resolution follows four levels: an individual file override, the complete
 
 Conventional files live under `prompts/arb/` relative to the process working directory.  The checked-in set has that layout from the repository root; a command run from `arb/` selects it with `--prompt-dir ../prompts/arb`.  Each source undergoes token validation before runtime values are inserted, so unknown `{{...}}` sequences fail while brace text inside a runtime value remains literal.
 
-A template may omit any available token, and replacement uses literal strings rather than Go template evaluation.  The `--prompt-dir` paths in the tables are relative to the supplied directory.  The case-runtime catalog contains 45 IDs: 27 instruction entries and 18 tool or schema-description entries.  Every entry in the second table accepts `{{TOOL_NAME}}` and `{{READ_ONLY}}`; the checked-in files contain the complete description and need neither token.
+A template may omit any available token, and replacement uses literal strings rather than Go template evaluation.  The `--prompt-dir` paths in the tables are relative to the supplied directory.  Every entry in the second table accepts `{{TOOL_NAME}}` and `{{READ_ONLY}}`; the checked-in files contain the complete description and need neither token.
 
 | Prompt ID | `--prompt-dir` path | Available replacement tokens |
 | --- | --- | --- |
@@ -245,7 +247,7 @@ A template may omit any available token, and replacement uses literal strings ra
 | `tool.submit_council_vote` | `tools/submit-council-vote.md` |
 | `tool.send_work_notes.property.notes` | `tools/send-work-notes/property-notes.md` |
 
-The Go API exposes the same partial map as `Options.PromptFiles` and `Config.PromptFiles`; `PromptIDs` returns the accepted identifiers.  The case-owned Lawyer API supplies all lawyer prompts and tools to external clients, including clients reached through an MCP adapter.  Neither prompt resolution nor role execution depends on `adjservices`; the broader [prompt authoring guide](../docs/prompt-authoring.md) covers editing and evaluation practice.
+The Go API exposes the same partial map as `Options.PromptFiles` and `Config.PromptFiles`; `PromptIDs` returns the accepted identifiers.  The case-owned Lawyer API supplies all lawyer prompts and tools to external clients, including clients reached through an MCP adapter.  The broader [Prompt Authoring](../docs/prompt-authoring.md) guide covers editing and evaluation practice.
 
 ## Lawyer API
 
@@ -311,9 +313,9 @@ The Lawyer and Council `/do` request formats accept `call_id` but do not use it 
 
 The Council API is available when a case starts with `--council-backend councilapi`.  Calls go to `/councilapi/v1` and include `case_id` and `member_id`.  A council member uses `GET /councilapi/v1/wait` or `GET /councilapi/v1/get` to receive its deliberation opportunity, reads the record through evidence tools, and submits one vote through `POST /councilapi/v1/do`.
 
-Council tools include `get_case`, `list_evidence`, `stat_evidence`, `read_evidence_range`, and `submit_council_vote`.  A council vote payload has `vote` and `rationale`.  The vote must be `demonstrated` or `not_demonstrated`, and the rationale should explain the vote from the admitted record.  After `submit_council_vote` succeeds, that council member is finished and should stop; it should not wait for later council opportunities assigned to other members.
+Council tools include `get_case`, `list_evidence`, `stat_evidence`, `read_evidence_range`, and `submit_council_vote`.  A council vote payload has `vote` and `rationale`.  The vote must be `demonstrated` or `not_demonstrated`, and the rationale should explain the vote from the admitted record.  A successful `submit_council_vote` completes the member's opportunity.  If the round ends without a resolution and the policy allows another round, the member receives a new opportunity in the next round.
 
-The `POST /councilapi/v1/fail` endpoint lets a supervising process report council-member failure for an active opportunity.  The request reason must be `agent_exited` or `agent_output_limit_exceeded`.  An accepted failure dismisses that member, records the failure, and continues the case under the council rules.
+The `POST /councilapi/v1/fail` endpoint lets a supervising process report council-member failure for an active opportunity.  The request reason must be `agent_exited` or `agent_output_limit_exceeded`, and an omitted reason means `agent_exited`.  An accepted failure dismisses that member, records the failure, and continues the case under the council rules.  The member's later `get` and `wait` responses report `status: "failed"` and `failure_scope: "member"` with no tools, and [AAR Case Failures](docs/case-failures.md#api-reporting) describes the MCP response.
 
 ## `aar verify-certificate`
 
@@ -365,7 +367,7 @@ Every completed or failed case writes a run packet under its output directory.  
 | `run.json` | Final structured result, including provider request, usage, and cost accounting and the last council `error_class`. |
 | `state.json` | Final case state. |
 | `certificate.json` | Initialization request, accepted public actions, claimed final state, and final-state hash for replay checking. |
-| `council.json` | Council roster and related council metadata. |
+| `council.json` | Council roster selected at initialization. |
 | `digest.md` | Human-readable summary. |
 | `transcript.md` | Human-readable transcript with filings and council votes. |
 | `events.ndjson` | Event log.  Timestamps are UTC. |
@@ -391,15 +393,15 @@ Use `transcript.md` when reading the full procedural record.  Use `digest.md` wh
 
 The default policy has five council members, a preponderance evidence standard, and three required votes for a decision.  It allows three deliberation rounds, limits lawyer filings, offered exhibits, and technical reports, and sets evidence custody limits.  A policy JSON file can override those fields.  The complaint controls the proposition, while command flags set runtime limits such as turn deadlines, response bytes, and invalid attempts.  The output packet records the effective policy in `policy.json` and runtime limits in `runtime.json`.
 
-Policy validation rejects a zero council size, a zero decision threshold, a threshold above the council size, and any threshold that is not a strict majority.  The strict-majority rule prevents one vote distribution from satisfying both substantive outcomes.  The engine enforces rules that change the legal state, including phase order, filing limits, vote thresholds, deliberation rounds, and admitted-material counts.  Go enforces transport limits and byte-transfer budgets before material reaches the engine.
+Policy validation rejects a council size or decision threshold below one, a threshold above the council size, and any threshold that is not a strict majority.  The strict-majority rule prevents one vote distribution from satisfying both substantive outcomes.  The engine enforces rules that change the legal state, including phase order, filing limits, vote thresholds, deliberation rounds, and admitted-material counts.  Go enforces transport limits and byte-transfer budgets before material reaches the engine.
 
-The default runtime allows 900 seconds per lawyer turn, 240 seconds per direct council model call, 30 seconds per Lean engine call, four provider attempts per request, a 128 KiB non-content request or response budget, three invalid attempts per opportunity, and 4096 council output tokens.  Lawyer `/do` adds enough request-body allowance for direct evidence at the policy limit after base64 encoding, while Council `/do` request bodies retain the configured byte limit.  A request specification may set its own output-token limit; otherwise the runtime uses the 4096-token value.  `aar case` flags override the lawyer deadline, council timeout, engine timeout, provider attempts, response byte limit, and invalid-attempt limit.
+The default runtime allows 900 seconds per lawyer turn, 240 seconds per council opportunity with at most 90 seconds per direct council provider request, 30 seconds per Lean engine call, four provider attempts per request, a 128 KiB non-content request or response budget, three invalid attempts per opportunity, and 4096 council output tokens.  Lawyer `/do` adds enough request-body allowance for direct evidence at the policy limit after base64 encoding, while Council `/do` request bodies retain the configured byte limit.  A request specification may set its own output-token limit; otherwise the runtime uses the 4096-token value.  `aar case` flags override the lawyer deadline, council timeout, engine timeout, provider attempts, response byte limit, and invalid-attempt limit.
 
 A lawyer failure fails the case.  Examples include deadline expiration and exhausting invalid attempts.  A council member failure dismisses that member, records the failure, and lets the case continue under council rules.
 
 ## Failure And Status
 
-Case status can be `draft`, an active phase name, `closed`, or `failed`.  `aar case` exits `0` for a procedural failure after it records the failure and writes the final packet.  Its stdout summary then contains `status: "failed"`, an error, and a structured failure object.
+Case status can be `draft`, `active`, `closed`, or `failed`, and the separate `phase` field names the current phase.  `aar case` exits `0` for a procedural failure after it records the failure and writes the final packet.  Its stdout summary then contains `status: "failed"`, an error, and a structured failure object.
 
 A process-level error exits nonzero.  Examples include an unreadable complaint, an invalid policy, an unavailable council pool, missing model credentials, or an unavailable Lean engine.  The command writes a JSON error summary to stdout and a diagnostic to stderr.
 

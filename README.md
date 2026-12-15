@@ -16,7 +16,7 @@ The three formal procedures use Lean to control procedural phases, opportunities
 
 ## Build and Test
 
-Go 1.25 builds all five procedures, and Lean 4.36.0 builds the ADC, ARB, and AARD engines and proof trees.  The root Makefile builds the procedure commands, the three formal local-run commands, and `.bin/adjudicate`.  Each procedure Makefile writes its commands beneath that procedure's `.bin/` directory, including `aar-run`, `aard-run`, or `adc-run` for a complete formal case with local or remote lawyers.
+Go 1.25 builds all five procedures, and Lean 4.36.0 builds the ADC, ARB, and AARD engines and proof trees.  The root Makefile builds the procedure commands, the three formal local-run commands, `.bin/adjudicate`, and `.bin/model-config-screen`, which the model-pool tools use to screen configurations.  Each procedure Makefile writes its commands beneath that procedure's `.bin/` directory, including `aar-run`, `aard-run`, or `adc-run` for a complete formal case with local or remote lawyers.
 
 ```bash
 make build
@@ -33,7 +33,7 @@ The shared `common/` tree contains document import and verification, record writ
 
 ## Complete Case
 
-ARB, ARBD, and jury ADC local runs require rootless Podman and the [Pi container image](containers/pi/README.md) for council or juror processes.  Quick requires that image when a lawyer profile selects Pi.  The image has a separate build command, run from the repository root after `make build`:
+Local runs require rootless Podman and the [Pi container image](containers/pi/README.md) for ARB and ARBD council members, ADC jurors, and Pi lawyers, which `aar-run`, `aard-run`, and `adc-run` start by default.  Quick requires that image when a lawyer profile selects Pi.  The image has a separate build command, run from the repository root after `make build`:
 
 ```bash
 containers/pi/build-image.sh
