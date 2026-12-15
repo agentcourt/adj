@@ -45,10 +45,10 @@ func (r *runner) requestVote(ctx context.Context, member CouncilMember) (Vote, e
 	invalidReasons := make([]string, 0, r.cfg.InvalidAttemptLimit)
 	for attempt := 0; attempt < r.cfg.InvalidAttemptLimit; attempt++ {
 		response, err := r.client.CreateResponseWithRequestSpec(requestCtx, requestSpec, input, tools, previousResponseID)
-		if contextErr := councilRequestContextError(ctx, requestCtx, err); contextErr != nil {
-			return Vote{}, contextErr
-		}
 		if err != nil {
+			if contextErr := councilRequestContextError(ctx, requestCtx, err); contextErr != nil {
+				return Vote{}, contextErr
+			}
 			if isCouncilTimeoutError(err) {
 				return Vote{}, &councilMemberFailureError{reason: councilFailureDeadline, err: err}
 			}
@@ -60,8 +60,8 @@ func (r *runner) requestVote(ctx context.Context, member CouncilMember) (Vote, e
 		previousResponseID = response.ResponseID
 		vote, err := parseVote(member, response, r.cfg.MaxResponseBytes)
 		if err == nil {
-			if contextErr := councilRequestContextError(ctx, requestCtx, nil); contextErr != nil {
-				return Vote{}, contextErr
+			if cause := context.Cause(requestCtx); errors.Is(cause, context.DeadlineExceeded) {
+				return Vote{}, &councilMemberFailureError{reason: councilFailureDeadline, err: cause}
 			}
 			return vote, nil
 		}
