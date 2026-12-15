@@ -1326,7 +1326,7 @@ func TestContainerNameSanitizesAndBounds(t *testing.T) {
 	if piContainerName(longPrefix+"-a", "C1", "opportunity-1") == piContainerName(longPrefix+"-b", "C1", "opportunity-1") {
 		t.Fatal("distinct long container inputs have the same name")
 	}
-	args := piRunArgs(Options{PiImage: "pi-image", PiMCPAdapter: "adapter"}, got, "/home", "model", "instructions")
+	args := piRunArgs(Options{PiImage: "pi-image", PiMCPAdapter: "adapter"}, got, "/home", "model", "instructions", "pasta:-4,-o,127.0.0.1,-T,41000")
 	if !strings.Contains(strings.Join(args, "\n"), "--name\n"+got) {
 		t.Fatalf("Pi args do not name container %q: %#v", got, args)
 	}

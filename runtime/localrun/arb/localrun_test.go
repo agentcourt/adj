@@ -784,13 +784,13 @@ func TestApplyDefaultsCouncilOutputLimit(t *testing.T) {
 
 func TestPiRunArgsIncludesContainerName(t *testing.T) {
 	opts := applyDefaults(Options{PiImage: "agentcourt-pi-sandbox"})
-	args := piRunArgs(opts, "aar-case-1-c1", "/tmp/pi-C1", "model-1", "instructions")
+	args := piRunArgs(opts, "aar-case-1-c1", "/tmp/pi-C1", "model-1", "instructions", "pasta:-4,-o,127.0.0.1,-T,41000")
 	got := "\x00" + strings.Join(args, "\x00") + "\x00"
 	for _, want := range []string{
 		"\x00run\x00",
 		"\x00--rm\x00",
 		"\x00--name\x00aar-case-1-c1\x00",
-		"\x00--network\x00host\x00",
+		"\x00--network\x00pasta:-4,-o,127.0.0.1,-T,41000\x00",
 		"\x00agentcourt-pi-sandbox\x00",
 		"\x00--model\x00model-1\x00",
 		"\x00-e\x00/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter\x00",

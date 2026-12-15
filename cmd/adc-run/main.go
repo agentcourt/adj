@@ -101,7 +101,7 @@ func runLocal(ctx context.Context, args []string, stdout io.Writer, stderr io.Wr
 	piMCPAdapter := fs.String("pi-mcp-adapter", "", "Pi MCP adapter path or package source")
 	jurorOutputLimitBytes := fs.Int64("juror-output-limit-bytes", localrun.DefaultJurorOutputLimitBytes, "Total stdout plus stderr byte limit per Pi juror agent")
 	dockerMCPHost := fs.String("docker-mcp-host", "", "Host name used by Docker containers to reach MCP")
-	podmanMCPHost := fs.String("podman-mcp-host", "", "Host name used by Podman containers to reach MCP")
+	podmanMCPHost := fs.String("podman-mcp-host", "", "Host name Pi lawyer containers use to reach MCP; Pi jurors and council members use 127.0.0.1")
 	fs.Usage = func() {
 		fmt.Fprintf(flagOutput, "Usage: adc-run (--complaint FILE | --scenario FILE) [options]\n\n")
 		fs.PrintDefaults()

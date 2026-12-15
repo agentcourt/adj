@@ -289,6 +289,8 @@ The lawyer HTTP paths and MCP tools match the lawyer subset of `arb`, allowing a
 
 The lawyer decides whether to use available search and analysis tools.  Pi runs as container root under rootless Podman, while OpenClaw runs as root through its selected Docker command, allowing either participant to install a needed system program during the invocation.  Their retained workspaces preserve user-installed programs and analysis files, and OpenClaw performs a scoped ownership cleanup after either ordinary exit or forced cancellation.  A lawyer that relies on a web source must put its URL and retrieval date in its private work notes and filed argument.  The Quick core receives those filings as case material, while its council receives no search tool.
 
+Pi jurors in ADC and Pi council members in AAR and AARD run on an isolated network that reaches only the case MCP server and the model gateway on the host's loopback interface (`internal/pinet`).  They have no internet, DNS, LAN, or other host access, so a lawyer who wants them to examine a PDF, an image, or a web page should also submit a plain text or Markdown version.  `--podman-mcp-host` applies to Pi lawyers only.  [Case API Authorization](docs/case-api-authorization.md) records the tests behind this setting.
+
 ## Participant Profiles
 
 A named lawyer profile selects OpenClaw, Pi, Codex, or Claude and resolves the runner's command, model, authentication source, and resumption setting.  Automatic `arbd`, `arb`, `adc`, and `quick` lawyers use their role profile or inherit `common.lawyer_profile`.  The settings loader validates profiles only for roles selected by `auto_lawyers` and writes the resolved values to the case record before it starts a participant.

@@ -59,6 +59,8 @@ Before relying on outside source content, admit the source or a faithful capture
 
 Submit evidence through its own tool.  After admission, use the returned evidence_id in offered_evidence.  Use technical_reports for analysis and methods, with source material admitted separately.  Ground filings in visible record material and state uncertainty where support is incomplete.
 
+Council members have no network access.  They examine only the record through the case tools, and some council models cannot view images.  For evidence that the council should examine, such as a PDF, an image, or a web page, also submit a plain text or Markdown version that states its content and identifies the original as its parent.
+
 ## Filing
 
 Reserve time to admit required evidence and file before the deadline.  Follow the current filing limits and submit one permitted legal act through submit_decision.  Read any returned error and address the stated defect before another attempt.

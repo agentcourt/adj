@@ -32,6 +32,7 @@ import (
 	"github.com/agentcourt/adj/internal/mcpchild"
 	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pimodel"
+	"github.com/agentcourt/adj/internal/pinet"
 	headless "github.com/agentcourt/adj/runtime/agent"
 	"github.com/agentcourt/adj/runtime/corehealth"
 	"github.com/agentcourt/adj/runtime/runstate"
@@ -1943,7 +1944,7 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 		return fmt.Errorf("council opportunity id is required for %s", entry.MemberID)
 	}
 	server := defaultPiMCPServer
-	mcpURL := mcpEndpoint("http://" + net.JoinHostPort(s.opts.PodmanMCPHost, mcpPort))
+	mcpURL := mcpEndpoint("http://" + net.JoinHostPort("127.0.0.1", mcpPort))
 	capability, err := s.issueMCPCapability("council", entry.MemberID)
 	if err != nil {
 		return err
@@ -1958,6 +1959,10 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	}
 	if s.modelServer == nil {
 		return fmt.Errorf("council model server is not running")
+	}
+	network, err := pinet.IsolatedNetwork(mcpURL, s.modelServer.URL())
+	if err != nil {
+		return err
 	}
 	spec, _, err := validatedPiRequest(entry)
 	if err != nil {
@@ -1984,7 +1989,7 @@ func (s *runState) startPiCouncil(ctx context.Context, entry councilRosterEntry,
 	}
 	processName := councilProcessName(entry.MemberID, opportunityID)
 	name := piContainerName(s.opts.CaseID, entry.MemberID, opportunityID)
-	args := piRunArgs(s.opts, name, home, model, instructions)
+	args := piRunArgs(s.opts, name, home, model, instructions, network)
 	environment := councilModelEnvironment(s.opts.CoreEnvironment, binding.Token)
 	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, environment, name, &councilProcessTarget{
 		memberID:      entry.MemberID,
@@ -2063,11 +2068,11 @@ func piContainerName(caseID string, memberID string, opportunityID string) strin
 	return containerName("aar-" + caseID + "-" + councilProcessName(memberID, opportunityID))
 }
 
-func piRunArgs(opts Options, name string, home string, model string, instructions string) []string {
+func piRunArgs(opts Options, name string, home string, model string, instructions string, network string) []string {
 	return []string{
 		"run", "--rm",
 		"--name", name,
-		"--network", "host",
+		"--network", network,
 		"--user", "0:0",
 		"-e", "HOME=/home/user",
 		"-e", "TMPDIR=/home/user",

@@ -34,6 +34,7 @@ import (
 	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pievent"
 	"github.com/agentcourt/adj/internal/pimodel"
+	"github.com/agentcourt/adj/internal/pinet"
 	headless "github.com/agentcourt/adj/runtime/agent"
 	"github.com/agentcourt/adj/runtime/corehealth"
 	"github.com/agentcourt/adj/runtime/runstate"
@@ -2212,7 +2213,7 @@ func isConnectionRefused(err error) bool {
 
 func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportunity, mcpPort string) error {
 	server := defaultPiMCPServer
-	url := mcpEndpoint("http://" + net.JoinHostPort(s.opts.PodmanMCPHost, mcpPort))
+	url := mcpEndpoint("http://" + net.JoinHostPort("127.0.0.1", mcpPort))
 	capability, err := s.issueMCPCapability("juror", active.principalID)
 	if err != nil {
 		return err
@@ -2227,6 +2228,10 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 	}
 	if s.modelServer == nil {
 		return fmt.Errorf("juror model server is not running")
+	}
+	network, err := pinet.IsolatedNetwork(url, s.modelServer.URL())
+	if err != nil {
+		return err
 	}
 	spec := active.requestSpec.WithFallbackMaxOutputTokens(pimodel.MaxOutputTokens)
 	instructions, err := s.renderLauncherPrompt("juror.pi", instructionData{
@@ -2252,7 +2257,7 @@ func (s *runState) startPiJuror(ctx context.Context, active activeJurorOpportuni
 		return errors.Join(err, s.modelServer.Unbind(binding.Token))
 	}
 	container := piContainerName(s.opts.CaseID, active)
-	args := piRunArgs(s.opts, container, home, model, instructions)
+	args := piRunArgs(s.opts, container, home, model, instructions, network)
 	environment := jurorModelEnvironment(s.opts.CoreEnvironment, binding.Token)
 	proc, err := s.startProcess(ctx, processName, "podman", s.opts.PodmanCommand, args, environment, container, &jurorProcessTarget{
 		jurorTurn:  active.jurorTurn,
@@ -2276,11 +2281,11 @@ func piContainerName(caseID string, active activeJurorOpportunity) string {
 	return containerName("adc-" + caseID + "-" + jurorProcessName(active))
 }
 
-func piRunArgs(opts Options, name string, home string, model string, instructions string) []string {
+func piRunArgs(opts Options, name string, home string, model string, instructions string, network string) []string {
 	return []string{
 		"run", "--rm",
 		"--name", name,
-		"--network", "host",
+		"--network", network,
 		"--user", "0:0",
 		"-e", "HOME=/home/user",
 		"-e", "TMPDIR=/home/user",

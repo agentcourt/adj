@@ -529,7 +529,7 @@ func TestPiContainerOwnership(t *testing.T) {
 	if piContainerName(longPrefix+"-a", active) == piContainerName(longPrefix+"-b", active) {
 		t.Fatal("distinct long container inputs have the same name")
 	}
-	args := piRunArgs(Options{PiImage: "pi-image", PiMCPAdapter: "adapter"}, name, "/home", "model", "instructions")
+	args := piRunArgs(Options{PiImage: "pi-image", PiMCPAdapter: "adapter"}, name, "/home", "model", "instructions", "pasta:-4,-o,127.0.0.1,-T,41000")
 	if !strings.Contains(strings.Join(args, "\n"), "--name\n"+name) {
 		t.Fatalf("Pi args do not name container %q: %#v", name, args)
 	}
