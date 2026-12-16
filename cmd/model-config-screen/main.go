@@ -25,6 +25,7 @@ import (
 	openaiapi "github.com/agentcourt/adj/common/openai"
 	"github.com/agentcourt/adj/internal/piadapter"
 	"github.com/agentcourt/adj/internal/pimodel"
+	"github.com/agentcourt/adj/internal/pinet"
 	"github.com/agentcourt/adj/runtime/agent"
 )
 
@@ -43,7 +44,6 @@ type options struct {
 	podmanCommand string
 	piImage       string
 	piMCPAdapter  string
-	piMCPHost     string
 }
 
 type checkResult struct {
@@ -173,7 +173,6 @@ func parseOptions(argv []string) (options, error) {
 	fs.StringVar(&opts.podmanCommand, "podman-command", "podman", "Podman command")
 	fs.StringVar(&opts.piImage, "pi-image", "agentcourt-pi-sandbox", "Pi container image")
 	fs.StringVar(&opts.piMCPAdapter, "pi-mcp-adapter", "/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter", "Pi MCP adapter path")
-	fs.StringVar(&opts.piMCPHost, "pi-mcp-host", "127.0.0.1", "host used by Pi to reach MCP")
 	if err := fs.Parse(argv); err != nil {
 		return options{}, err
 	}
@@ -193,7 +192,6 @@ func parseOptions(argv []string) (options, error) {
 		"--podman-command": opts.podmanCommand,
 		"--pi-image":       opts.piImage,
 		"--pi-mcp-adapter": opts.piMCPAdapter,
-		"--pi-mcp-host":    opts.piMCPHost,
 	} {
 		if strings.TrimSpace(value) == "" {
 			return options{}, fmt.Errorf("%s must be non-empty", name)
@@ -581,8 +579,15 @@ func runPiCheck(parent context.Context, opts options, spec modelrequest.Spec) (r
 		return result
 	}
 
+	mcpURL := "http://" + addr + "/mcp"
+	network, err := pinet.IsolatedNetwork(mcpURL, modelServer.URL())
+	if err != nil {
+		result.Error = err.Error()
+		result.InfrastructureError = true
+		return result
+	}
 	home := filepath.Join(opts.outputDir, "pi-home")
-	if err := writePiConfig(home, spec, modelServer.URL()+"/v1", binding.Model, "http://"+mcpAddress(opts.piMCPHost, addr)+"/mcp", capability); err != nil {
+	if err := writePiConfig(home, spec, modelServer.URL()+"/v1", binding.Model, mcpURL, capability); err != nil {
 		result.Error = err.Error()
 		result.InfrastructureError = true
 		return result
@@ -596,7 +601,7 @@ func runPiCheck(parent context.Context, opts options, spec modelrequest.Spec) (r
 	result.ContainerName = containerName
 	stdoutPath := filepath.Join(opts.outputDir, "pi.stdout.jsonl")
 	stderrPath := filepath.Join(opts.outputDir, "pi.stderr.log")
-	exitCode, stoppedAfterVote, runErr := runPiProcess(parent, opts, home, binding, containerName, stdoutPath, stderrPath, adapter.accepted())
+	exitCode, stoppedAfterVote, runErr := runPiProcess(parent, opts, home, binding, network, containerName, stdoutPath, stderrPath, adapter.accepted())
 	result.ExitCode = &exitCode
 	result.StoppedAfterVote = stoppedAfterVote
 	cancelServer()
@@ -650,22 +655,6 @@ func runPiCheck(parent context.Context, opts options, spec modelrequest.Spec) (r
 	}
 	result.Status = "passed"
 	return result
-}
-
-func mcpAddress(host, listenerAddress string) string {
-	_, port, err := splitHostPort(listenerAddress)
-	if err != nil {
-		return listenerAddress
-	}
-	return strings.TrimSpace(host) + ":" + port
-}
-
-func splitHostPort(address string) (string, string, error) {
-	last := strings.LastIndex(address, ":")
-	if last < 0 {
-		return "", "", fmt.Errorf("address has no port")
-	}
-	return address[:last], address[last+1:], nil
 }
 
 func writePiConfig(home string, spec modelrequest.Spec, modelURL, model, mcpURL, capability string) error {
@@ -743,7 +732,7 @@ When the result has state: ready, follow the returned instructions and submit th
 Stop after the vote is accepted. Report the terminal state. Do not ask the user for another turn, create a scheduled job, or listen for inbound HTTP.`
 }
 
-func runPiProcess(parent context.Context, opts options, home string, binding modelgateway.Binding, containerName, stdoutPath, stderrPath string, submissionAccepted <-chan struct{}) (int, bool, error) {
+func runPiProcess(parent context.Context, opts options, home string, binding modelgateway.Binding, network, containerName, stdoutPath, stderrPath string, submissionAccepted <-chan struct{}) (int, bool, error) {
 	stdout, err := os.Create(stdoutPath)
 	if err != nil {
 		return -1, false, fmt.Errorf("create Pi stdout: %w", err)
@@ -757,7 +746,7 @@ func runPiProcess(parent context.Context, opts options, home string, binding mod
 	ctx, cancel := context.WithTimeout(parent, opts.piTimeout)
 	defer cancel()
 	args := []string{
-		"run", "--rm", "--name", containerName, "--network", "host", "--user", "0:0",
+		"run", "--rm", "--name", containerName, "--network", network, "--user", "0:0",
 		"-e", "HOME=/home/user", "-e", "TMPDIR=/home/user", "-e", "PI_CODING_AGENT_DIR=/home/user/.pi/agent",
 		"-e", "ADJ_MODEL_API_KEY", "-e", "NODE_OPTIONS", "-v", home + ":/home/user", "-w", "/home/user",
 		opts.piImage, "--provider", "adj", "--model", binding.Model, "-e", opts.piMCPAdapter,

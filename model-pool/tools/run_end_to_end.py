@@ -300,8 +300,6 @@ def screen_command(args: argparse.Namespace, variants_path: Path, out_dir: Path)
         args.pi_image,
         "--pi-mcp-adapter",
         args.pi_mcp_adapter,
-        "--pi-mcp-host",
-        args.pi_mcp_host,
     ]
 
 
@@ -943,7 +941,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--podman-command", default="podman")
     parser.add_argument("--pi-image", default="agentcourt-pi-sandbox")
     parser.add_argument("--pi-mcp-adapter", default="/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter")
-    parser.add_argument("--pi-mcp-host", default="127.0.0.1")
     parser.add_argument("--questions", default="sets/core20/questions.jsonl")
     parser.add_argument("--prompt", default="prompts/juror-single.md", help="Prompt file passed through the endpoint-evaluation stage.")
     parser.add_argument("--eval-trials", type=int, default=1)

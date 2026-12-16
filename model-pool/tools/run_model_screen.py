@@ -147,7 +147,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--podman-command", default="podman")
     parser.add_argument("--pi-image", default="agentcourt-pi-sandbox")
     parser.add_argument("--pi-mcp-adapter", default="/opt/pi-extensions/pi-mcp-adapter/node_modules/pi-mcp-adapter")
-    parser.add_argument("--pi-mcp-host", default="127.0.0.1")
     args = parser.parse_args(argv)
     if args.direct_timeout < 1 or args.pi_timeout < 1:
         raise SystemExit("timeouts must be positive")
@@ -224,7 +223,6 @@ def main(argv: list[str]) -> int:
             "--podman-command", args.podman_command,
             "--pi-image", args.pi_image,
             "--pi-mcp-adapter", args.pi_mcp_adapter,
-            "--pi-mcp-host", args.pi_mcp_host,
         ]
         event(
             "configuration_started",
