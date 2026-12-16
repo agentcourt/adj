@@ -1,5 +1,5 @@
 graph TD
-  subgraph CaseStatus["Case status: canTransitionStatusV1"]
+  subgraph CaseStatus["Case status"]
     filed["filed"]
     pretrial["pretrial"]
     trial["trial"]
@@ -15,7 +15,7 @@ graph TD
     judgment_entered --> closed
   end
 
-  subgraph TrialPhase["Trial phase: canAdvancePhaseV1 + validateAdvanceTrialPhase"]
+  subgraph TrialPhase["Trial phase"]
     p_none["none"]
     p_voir["voir_dire"]
     p_open["openings"]
@@ -34,16 +34,20 @@ graph TD
     p_verdict["verdict_return"]
     p_post["post_verdict"]
 
-    p_none --> p_voir --> p_open --> p_pc --> p_pe --> p_dc --> p_de --> p_pr --> p_pre --> p_ds --> p_dse --> p_cc --> p_close --> p_jc --> p_delib --> p_verdict --> p_post
+    p_none -->|jury| p_voir --> p_open
+    p_none -->|bench| p_open
+    p_open --> p_pc --> p_pe --> p_dc --> p_de --> p_pr --> p_pre --> p_ds --> p_dse --> p_cc --> p_close
+    p_close -->|jury| p_jc --> p_delib --> p_post
+    p_close -->|bench| p_verdict --> p_post
   end
 
   note_phase["Phase rule:<br/>canAdvancePhaseV1 allows staying in the same phase or moving to any later-ranked phase.<br/>Backward moves are rejected."]
   note_panel["Jury panel guard:<br/>advance to voir_dire is rejected unless the candidate panel is full."]
   note_empanel["Jury empanelment guard:<br/>advance to openings is rejected unless the jury is empaneled."]
   note_charge["Jury charge guard:<br/>advance to deliberation is rejected unless the judge has delivered jury instructions."]
-  note_bench["Bench-only guard:<br/>advance to post_verdict is rejected unless docket contains 'Bench Opinion'."]
-  note_jury["Jury verdict guard:<br/>advance to post_verdict is rejected unless the record contains a verdict or hung-jury notice."]
-  note_status["Status rule:<br/>only listed status edges are valid; all others are rejected."]
+  note_bench["Bench-only guard:<br/>advance to post_verdict is rejected unless the docket holds a bench opinion."]
+  note_jury["Jury verdict guard:<br/>advance to post_verdict is rejected unless the record holds a verdict or hung-jury notice."]
+  note_status["Status rule:<br/>transition_case accepts only the listed edges, and trial to judgment_entered needs a jury verdict and no hung jury.<br/>Dismissals, judgments, default, settlement, and an accepted Rule 68 offer set the status directly."]
   note_rule56["Rule 56 window:<br/>not a status or phase transition.<br/>Passing closes that party's current pretrial window.<br/>An amended complaint reopens it."]
   note_delib["Deliberation note:<br/>jury trials use rounds of individual sworn-juror votes.<br/>A verdict or hung jury is derived before post_verdict."]
 

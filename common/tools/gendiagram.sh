@@ -27,7 +27,7 @@ if [[ -z "$chromium_bin" ]]; then
   exit 2
 fi
 
-config_file="$(mktemp /tmp/puppeteer-mermaid-XXXXXX.json)"
+config_file="$(mktemp "${TMPDIR:-/tmp}/puppeteer-mermaid-XXXXXX.json")"
 trap 'rm -f "$config_file"' EXIT
 cat > "$config_file" <<JSON
 {

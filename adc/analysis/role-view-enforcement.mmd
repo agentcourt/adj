@@ -11,19 +11,28 @@ sequenceDiagram
     R->>A: prompt with role preamble,<br/>role view, tool cards, current opportunity
 
     loop same opportunity
-        A->>H: get_case, get_juror_context,<br/>list_case_files, read_case_text_file,<br/>request_case_file
-        H->>L: role_view-backed visibility checks
+        A->>H: get_case, explain_decisions,<br/>list_case_files, read_case_text_file,<br/>request_case_file, read_case_file_bytes
+        H->>L: role_view(state, role)
         L-->>H: visible data only
         H-->>A: helper result
+
+        opt role other than juror
+            A->>H: get_juror_context(juror_id)
+            H->>R: read authoritative state
+            R-->>H: one juror's questionnaire<br/>and voir dire answers
+            H-->>A: helper result
+        end
 
         A->>R: submit_decision(pass or legal tool)
         R->>L: apply_decision(state, opportunity, decision)
         alt invalid
             L-->>R: StepErr with actor_message
             R-->>A: correction message
-        else valid
-            L-->>R: accepted action or pass
-            R->>L: step(state, action) when action was accepted
+        else valid pass
+            L-->>R: updated state
+        else valid legal tool
+            L-->>R: accepted action
+            R->>L: step(state, action)
             L-->>R: updated state
         end
     end

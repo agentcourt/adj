@@ -25,7 +25,7 @@ Lawyer opportunities include file import as an additional choice when the role p
 
 The runner retains the authoritative state and requests one opportunity at a time.  For a direct role, it builds the role prompt and accepts support-tool calls until the role submits a decision.  For an external role, the Role API exposes the same visible state, opportunity, support operations, and legal-tool schemas.  The runner sends each submitted decision to `apply_decision` before changing state.
 
-Support operations read case data, store work notes, or manage case files.  The case and case-file reads use the Lean role view, while `explain_decisions` and `get_juror_context` read the runner's authoritative state.  Legal actions enter the Lean transition path.  An invalid legal decision leaves the opportunity open while its attempt allowance remains.  An accepted pass updates the state returned by `apply_decision`.  An accepted tool decision produces a `CourtAction`, which the runner executes through `step`.
+Support operations read case data, store work notes, or manage case files.  The case, decision-trace, and case-file reads use the Lean role view, while `get_juror_context` reads the runner's authoritative state.  Legal actions enter the Lean transition path.  An invalid legal decision leaves the opportunity open while its attempt allowance remains.  An accepted pass updates the state returned by `apply_decision`.  An accepted tool decision produces a `CourtAction`, which the runner executes through `step`.
 
 ## Replay
 

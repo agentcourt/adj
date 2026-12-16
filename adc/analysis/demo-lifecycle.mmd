@@ -1,25 +1,25 @@
 flowchart TD
-    A[example run\nsituation.md plus linked files] --> B[sign.sh\nregenerate keypair,\npublic key, signature]
-    B --> C[adc complain\ndraft complaint.md]
+    A[example run<br/>situation.md plus linked files] --> B[sign.sh<br/>regenerate keypair,<br/>public key, signature]
+    B --> C[adc complain<br/>draft complaint.md]
     C --> D[adc case]
 
-    D --> E[stage complaint files\nand generate case packet]
-    E --> F[generate plaintiff strategy\nand defense strategy]
-    F --> G[build scenario with case_init\nand no case-specific turns]
-    G --> H[Lean initialize_case\nseed complaint and attachments]
+    D --> E[stage complaint files<br/>and generate case packet]
+    E --> F[generate plaintiff strategy<br/>and defense strategy]
+    F --> G[build scenario with case_init<br/>and no case-specific turns]
+    G --> H[Lean initialize_case<br/>seed complaint and attachments]
     H --> I[next_opportunity loop]
-    I --> J[log agent call\nrole, phase, reason,\nallowed tools]
+    I --> J[log agent call<br/>role, phase, reason,<br/>allowed tools]
     J --> K{external role?}
     K -- no --> L[local model call]
-    K -- yes --> M[Role API opportunity\nexternal client decision]
+    K -- yes --> M[Role API opportunity<br/>external client decision]
     L --> N[decision or pass]
     M --> N
-    N --> O[Lean apply_decision\nvalidate opportunity]
+    N --> O[Lean apply_decision<br/>validate opportunity]
     O --> P{accepted?}
-    P -- no --> Q[plain-language correction\nsame opportunity]
+    P -- no --> Q[plain-language correction<br/>same opportunity]
     Q --> N
-    P -- yes --> R[execute accepted act\nLean step or runner action]
-    R --> S[update state,\nsqlite run db,\nand events]
+    P -- yes --> R[execute accepted act<br/>Lean step or runner action]
+    R --> S[update state,<br/>sqlite run db,<br/>and events]
     S --> T{terminal?}
     T -- no --> I
-    T -- yes --> U[write run.json,\ntranscript.md,\ndigest.md]
+    T -- yes --> U[write run.json,<br/>transcript.md,<br/>digest.md]
